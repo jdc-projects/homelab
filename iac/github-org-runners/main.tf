@@ -41,8 +41,9 @@ resource "kubernetes_namespace" "github_org_runners" {
 locals {
   arc_version = "0.15.1"
 
-  # Auto-update is disabled in the runner image (DISABLE_RUNNER_UPDATE), so this
-  # pin is a hard deadline: GitHub stops dispatching jobs to runners once a
+  # The image pins the runner: it ships no auto-update (nothing in it reads
+  # DISABLE_RUNNER_UPDATE, so that env var is not set on the pod), which makes
+  # this pin a hard deadline: GitHub stops dispatching jobs to runners once a
   # version passes its runtime deprecation date. Check with:
   #   gh api /repos/jdc-projects/homelab/actions/runners/deprecations/<version>
   # (2.338.1 expires 2027-01-04; keep this within ~30 days of each upstream

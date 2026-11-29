@@ -98,21 +98,26 @@ resource "helm_release" "runner_scale_set" {
       name  = "template.spec.containers[0].env[1].valueFrom.fieldRef.fieldPath"
       value = "metadata.name"
     },
+    # Jobs without a `container:` (all of this repo's, and others in the org)
+    # run directly in the runner container. The chart defaults this to "true",
+    # which rejects them ("Jobs without a job container are forbidden on this
+    # runner"); they only used to work by accident, because the value was
+    # "\"true\"" — literal quote characters, which the runner compares against
+    # "true" and doesn't match. Make the choice explicit. `type = "string"` is
+    # how to hand over a real string: a bare --set value arrives as a bool,
+    # which is not a valid env var value.
+    # The trade-off: those job steps run where the runner's service-account
+    # token is mounted (it can read secrets and exec into pods in this
+    # namespace). Accepted for the homelab; requiring containers instead means
+    # adding `container:` to every workflow in the org.
     {
       name  = "template.spec.containers[0].env[2].name"
       value = "ACTIONS_RUNNER_REQUIRE_JOB_CONTAINER"
     },
     {
       name  = "template.spec.containers[0].env[2].value"
-      value = "\"true\""
-    },
-    {
-      name  = "template.spec.containers[0].env[3].name"
-      value = "DISABLE_RUNNER_UPDATE"
-    },
-    {
-      name  = "template.spec.containers[0].env[3].value"
-      value = "\"true\""
+      value = "false"
+      type  = "string"
     },
     {
       name  = "template.spec.containers[0].volumeMounts[0].name"
