@@ -1,0 +1,29 @@
+# Exercises docker on the self-hosted runners end to end, the way a job uses
+# it: the dind sidecar in each runner pod (iac/github-org-runners), the work
+# volume it shares with the runner, and the bridge network MTU. Manual only —
+# run it after touching scale-set.tf or the runner image.
+name: Runner Docker Smoke Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  docker:
+    runs-on: self-hosted
+    steps:
+      - name: "Daemon reachable"
+        run: docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
+      - name: "docker run with a bind mount from the workspace"
+        run: |
+          echo "hello from $(hostname)" > bind-test.txt
+          docker run --rm -v "$PWD:/w" alpine:3.24.1 cat /w/bind-test.txt
+      - name: "Container networking (would hang if docker0 MTU > pod MTU)"
+        run: docker run --rm alpine:3.24.1 wget -qO- -T 10 https://api.github.com/zen
+      - name: "docker build with a networked step"
+        run: |
+          mkdir -p ctx
+          printf 'FROM alpine:3.24.1\nRUN apk add --no-cache curl >/dev/null && echo built-on-self-hosted > /f\n' > ctx/Dockerfile
+          docker build -q -t runner-smoke ctx
+          docker run --rm runner-smoke cat /f
+      - name: "buildx"
+        run: docker buildx build --load -q -t runner-smoke-buildx ctx
