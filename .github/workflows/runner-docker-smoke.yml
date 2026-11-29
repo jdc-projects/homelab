@@ -11,6 +11,9 @@ jobs:
   docker:
     runs-on: self-hosted
     steps:
+      - name: "Runner auto-update is off (ARC sets DisableUpdate in .runner)"
+        run: |
+          grep -q -E '"DisableUpdate"\s*:\s*"?[Tt]rue"?' /home/runner/.runner
       - name: "Daemon reachable"
         run: docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
       - name: "docker run with a bind mount from the workspace"

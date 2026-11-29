@@ -89,6 +89,12 @@ changing any of this.
 
 ## Versions
 
+- Auto-update is off, and not through anything in this module's config: ARC
+  creates every scale-set runner with `DisableUpdate` true (`/home/runner/.runner`
+  in a runner pod; the smoke-test workflow asserts it), so the version that
+  runs is whatever the image ships. `DISABLE_RUNNER_UPDATE` is not what does
+  this: it's the legacy ARC image's env var, which that image's startup script
+  turned into `config.sh --disableupdate`. Nothing in this image reads it.
 - `runner_version` — see the comment in `main.tf`; it is a hard deadline.
 - `dind_version` — keep it equal to the docker CLI in the runner image
   (`docker --version` in a runner pod), and bump them together.

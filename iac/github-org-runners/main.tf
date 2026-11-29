@@ -41,10 +41,17 @@ resource "kubernetes_namespace" "github_org_runners" {
 locals {
   arc_version = "0.15.1"
 
-  # The image pins the runner: it ships no auto-update (nothing in it reads
-  # DISABLE_RUNNER_UPDATE, so that env var is not set on the pod), which makes
-  # this pin a hard deadline: GitHub stops dispatching jobs to runners once a
-  # version passes its runtime deprecation date. Check with:
+  # Auto-update is off, so this pin is what actually runs. ARC creates every
+  # scale-set runner with DisableUpdate true (hardcoded in the AutoscalingRunner
+  # Set controller's JIT config: "DisableUpdate":"True" in /home/runner/.runner
+  # in a runner pod, asserted by the smoke-test workflow). The runner reports
+  # it on each poll, and GitHub then never sends the refresh message that
+  # triggers its self-update. DISABLE_RUNNER_UPDATE is unrelated: the legacy
+  # (summerwind) ARC image's startup script read that env var and translated it
+  # into `config.sh --disableupdate`; nothing in this image reads it, so it is
+  # not set.
+  # The pin is a hard deadline: GitHub stops dispatching jobs to runners once
+  # a version passes its runtime deprecation date. Check with:
   #   gh api /repos/jdc-projects/homelab/actions/runners/deprecations/<version>
   # (2.338.1 expires 2027-01-04; keep this within ~30 days of each upstream
   # actions/runner release and rebuild the image in jdc-projects/runner).
