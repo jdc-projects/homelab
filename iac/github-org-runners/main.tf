@@ -49,4 +49,10 @@ locals {
   # (2.338.1 expires 2027-01-04; keep this within ~30 days of each upstream
   # actions/runner release and rebuild the image in jdc-projects/runner).
   runner_version = "2.338.2"
+
+  # Docker-in-Docker sidecar for the runner pods (scale-set.tf). Kept in step
+  # with the docker CLI that ghcr.io/jdc-projects/runner inherits from
+  # ghcr.io/actions/actions-runner (`docker --version` in a runner pod), so the
+  # client never leads or trails the daemon it talks to. Bump with the image.
+  dind_version = "29.9.2"
 }
