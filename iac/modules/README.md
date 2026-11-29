@@ -44,7 +44,8 @@ Per-module coupling notes are in each section below.
 Provisions a Traefik `IngressRoute` (plus a `Service` if needed) for an application, wired
 to the homelab's shared middleware chain (Cloudflare IP restore, geoblock, CrowdSec
 bouncer) and optional authentication: none, interactive OIDC (full login flow via the
-traefik-oidc-auth plugin), API OIDC (bearer-token offload), or static API key.
+traefik-oidc-auth plugin), API OIDC (bearer-token offload), static API key, or HTTP Basic
+auth.
 
 ### Coupling notes
 
@@ -82,9 +83,10 @@ Required: `name`, `namespace`, `domain`, `target_port`, and exactly one of
 `selector` / `external_name` / `existing_service_name` (+ `existing_service_namespace`
 when using an existing service).
 
-Notable optional: `auth_mode` (`none` | `oidc-interactive` | `oidc-api` | `api-key`),
+Notable optional: `auth_mode` (`none` | `oidc-interactive` | `oidc-api` | `api-key` | `basic-auth`),
 `keycloak_auth_realm`, `auth_oidc_provider` (bring-your-own IdP, skips Keycloak client
-provisioning), `do_enable_cloudflare_middleware` / `do_enable_geoblock` /
+provisioning), `auth_basic_users` (username → plaintext password; hashed by the module, only the
+bcrypt hashes reach the cluster), `do_enable_cloudflare_middleware` / `do_enable_geoblock` /
 `do_enable_crowdsec_bouncer*`, `extra_middlewares`, `kubeconfig_path` (override the
 kubeconfig used to read remote state; default `"../cluster.yml"`).
 
@@ -94,7 +96,9 @@ Full reference: [`ingress/variables.tf`](ingress/variables.tf).
 
 `api_key` (sensitive; set only when `auth_mode = "api-key"`),
 `auth_interactive_middleware_name` / `_namespace` (for sharing a session cookie across
-ingresses on the same host), `auth_api_middleware_name` / `_namespace`.
+ingresses on the same host), `auth_api_middleware_name` / `_namespace`,
+`auth_basic_middleware_name` / `_namespace` (for sharing one Basic credential set across
+ingresses on the same host).
 
 Full reference: [`ingress/outputs.tf`](ingress/outputs.tf).
 

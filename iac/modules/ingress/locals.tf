@@ -102,6 +102,10 @@ locals {
       name      = one(kubernetes_manifest.keycloak_auth_api_plugin_middleware[*].manifest.metadata.name)
       namespace = var.namespace
     }] : [],
+    var.auth_mode == "basic-auth" ? [{
+      name      = one(kubernetes_manifest.basic_auth_middleware[*].manifest.metadata.name)
+      namespace = var.namespace
+    }] : [],
     var.extra_middlewares
   )
 }

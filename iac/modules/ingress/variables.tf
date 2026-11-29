@@ -112,12 +112,12 @@ variable "do_enable_crowdsec_bouncer_appsec" {
 
 variable "auth_mode" {
   type        = string
-  description = "Authentication mode. \"none\" = no auth middleware. \"oidc-interactive\" = full OIDC flow (login page, redirects, session cookie) via the traefik-oidc-auth plugin. \"oidc-api\" = OIDC offload (bearer-token validation + claim-derived headers injected upstream, 401 on failure, no redirect) - mimics AWS API Gateway / Azure APIM JWT validation. \"api-key\" = static API key validation via the api-key-auth plugin (X-API-KEY header or Authorization: Bearer); the generated key is exposed in the api_key output."
+  description = "Authentication mode. \"none\" = no auth middleware. \"oidc-interactive\" = full OIDC flow (login page, redirects, session cookie) via the traefik-oidc-auth plugin. \"oidc-api\" = OIDC offload (bearer-token validation + claim-derived headers injected upstream, 401 on failure, no redirect) - mimics AWS API Gateway / Azure APIM JWT validation. \"api-key\" = static API key validation via the api-key-auth plugin (X-API-KEY header or Authorization: Bearer); the generated key is exposed in the api_key output. \"basic-auth\" = HTTP Basic auth (browser prompt / curl -u) via Traefik's native basicAuth middleware; users and passwords come from auth_basic_users."
   default     = "none"
 
   validation {
-    condition     = contains(["none", "oidc-interactive", "oidc-api", "api-key"], var.auth_mode)
-    error_message = "auth_mode must be one of: none, oidc-interactive, oidc-api, api-key."
+    condition     = contains(["none", "oidc-interactive", "oidc-api", "api-key", "basic-auth"], var.auth_mode)
+    error_message = "auth_mode must be one of: none, oidc-interactive, oidc-api, api-key, basic-auth."
   }
 }
 
@@ -196,6 +196,36 @@ variable "auth_oidc_api_bypass_rule" {
   type        = string
   description = "A traefik-oidc-auth predicate expression that, when matched, bypasses authentication for the request (e.g. public API routes). Empty = no bypass (all requests require a valid token). See the plugin's BypassAuthenticationRule docs."
   default     = ""
+}
+
+variable "auth_basic_users" {
+  type        = map(string)
+  description = "Basic auth (auth_mode = \"basic-auth\"): username => plaintext password. The module bcrypt-hashes each password (cost 10) into a Secret read by Traefik's basicAuth middleware; only the hashes reach the cluster. Empty = no users, so every request is rejected. Usernames must not contain \":\" or line breaks; passwords must be 1-72 bytes (bcrypt's limit) and contain no line breaks. Note each request re-verifies the hash (tens of ms of edge CPU) and there is no session, SSO or lockout - suited to low-traffic routes and non-browser clients that cannot do OIDC."
+  default     = {}
+  sensitive   = true
+
+  validation {
+    condition     = alltrue([for username, password in var.auth_basic_users : !can(regex("[:\\r\\n]", username)) && !can(regex("[\\r\\n]", password)) && length(password) > 0 && length(password) <= 72])
+    error_message = "auth_basic_users: usernames must not contain ':' or line breaks; passwords must be 1-72 bytes with no line breaks (bcrypt limit)."
+  }
+}
+
+variable "auth_basic_realm" {
+  type        = string
+  description = "Basic auth: realm shown in the browser prompt / WWW-Authenticate header. Browsers cache credentials per host + realm, so routes on one host that should share a single prompt must use the same realm. Only relevant when auth_mode is basic-auth."
+  default     = "Authentication required"
+}
+
+variable "auth_basic_header_field" {
+  type        = string
+  description = "Basic auth: when set, Traefik sets this request header to the authenticated username before forwarding upstream (e.g. \"X-Webauth-User\"). Empty = no header. Only relevant when auth_mode is basic-auth."
+  default     = ""
+}
+
+variable "auth_basic_remove_header" {
+  type        = bool
+  description = "Basic auth: strip the Authorization header before forwarding to the backend. Defaults to true - backends with their own auth or bearer-token handling would otherwise see the Basic credential as a login attempt. Only relevant when auth_mode is basic-auth."
+  default     = true
 }
 
 variable "silenced_checks" {

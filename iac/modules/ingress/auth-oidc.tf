@@ -7,6 +7,8 @@
 #                        401 on failure, no redirect). See auth-oidc-api.tf. Mimics AWS API Gateway /
 #                        Azure APIM JWT validation.
 #   - "api-key":         static API key validation (X-API-KEY header or Authorization: Bearer). See auth-api-key.tf.
+#   - "basic-auth":      HTTP Basic auth (browser prompt / curl -u) via Traefik's native basicAuth
+#                        middleware. See auth-basic.tf.
 #
 # The OIDC modes build their middleware from one of two provider sources, selected by auth_oidc_provider:
 #   - null (default, "managed"): a Keycloak client is provisioned (keycloak_openid_client + audience
@@ -28,6 +30,7 @@ check "keycloak_auth_realm_known" {
       contains(var.silenced_checks, "keycloak_auth_realm_known"),
       var.auth_mode == "none",
       var.auth_mode == "api-key",
+      var.auth_mode == "basic-auth",
       !local.auth_oidc_managed,
       contains(["primary", "master"], var.keycloak_auth_realm),
     ])

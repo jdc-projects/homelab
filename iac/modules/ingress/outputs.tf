@@ -23,3 +23,13 @@ output "auth_api_middleware_namespace" {
   value       = var.auth_mode == "oidc-api" ? var.namespace : null
   description = "Namespace of the api auth middleware when auth_mode is \"oidc-api\"."
 }
+
+output "auth_basic_middleware_name" {
+  value       = var.auth_mode == "basic-auth" ? "${var.name}-auth-basic" : null
+  description = "Name of the basic auth middleware when auth_mode is \"basic-auth\". Other ingresses on the same host can reference this to share one credential set / browser prompt."
+}
+
+output "auth_basic_middleware_namespace" {
+  value       = var.auth_mode == "basic-auth" ? var.namespace : null
+  description = "Namespace of the basic auth middleware when auth_mode is \"basic-auth\"."
+}
