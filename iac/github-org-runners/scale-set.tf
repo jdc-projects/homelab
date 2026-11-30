@@ -286,7 +286,7 @@ resource "helm_release" "runner_scale_set" {
     },
     {
       name  = "template.spec.volumes[2].emptyDir.sizeLimit"
-      value = "10Gi"
+      value = "20Gi"
     },
   ]
 
