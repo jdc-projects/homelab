@@ -79,4 +79,19 @@ Rollback: revert `config.yaml` (drop `flannel-backend: none`) + restart k3s, or
 restore the `pre-calico` snapshot (`k3s server --cluster-reset
 --cluster-reset-restore-path=.../pre-calico-*`).
 
+## Known limitation: etcd shares the root LV with CI I/O (accepted)
+
+Layout: `/` (and so `/var/lib/rancher/k3s/server/db`, i.e. etcd) is a 200 GB XFS
+LV on `md0` (RAID1 of 2× NVMe) with 731 GB free in the VG. The GitHub runner
+`docker-data` emptyDirs (up to 20 × 20Gi, see `iac/github-org-runners/`) live
+on the same filesystem. During runner bursts this pushes dm-0 write latency to
+~125 ms (queue depth ~700) and etcd p99 fsync/commit to ~0.8 s, which trips
+`etcdHighCommitDurations` and (as a symptom of the churn) the stock
+`NodeMemoryMajorPagesFaults`. Memory is not involved — the box never drops
+below ~26 GB available. Accepted for now; the cheap fix if that changes is a
+dedicated LV on `vg0` for the etcd dir (no reboot, ~3 min control-plane blip,
+`pvmove`-compatible with a dedicated NVMe later). ZFS is not a good target
+(raidz1 SATA, no SLOG, runner work volumes already on that pool) and cgroup
+I/O priority does not work through md RAID1.
+
 
