@@ -16,6 +16,8 @@ jobs:
           grep -q -E '"DisableUpdate"\s*:\s*"?[Tt]rue"?' /home/runner/.runner
       - name: "Daemon reachable"
         run: docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
+      - name: "Classic overlay2 image store (the containerd store compresses every loaded layer)"
+        run: test "$(docker info --format '{{.Driver}}')" = overlay2
       - name: "docker run with a bind mount from the workspace"
         run: |
           echo "hello from $(hostname)" > bind-test.txt

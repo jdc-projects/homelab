@@ -64,12 +64,18 @@ carries a privileged `docker:29.x-dind` sidecar:
   1500 while Calico VXLAN gives the pod 1450, and containers blackhole on
   full-size packets: DNS and TCP handshakes pass, but TLS responses, downloads
   and `apk`/`apt` installs hang until timeout.
-- Image and layer storage is the `docker-data` emptyDir (10Gi cap), which lands
+- Image and layer storage is the `docker-data` emptyDir (20Gi cap), which lands
   on the node's xfs root. It has to be a real filesystem for overlayfs: not the
   container's own overlayfs layer (Docker falls back to a copy-everything
   driver) and not the ZFS work volume. It dies with the pod, so nothing
   accumulates, but the worst case is `maxRunners` x the cap against the node's
   free root disk.
+- The daemon keeps the classic `overlay2` image store
+  (`--feature containerd-snapshotter=false`), which Docker 29 no longer
+  defaults to. The containerd store compresses every layer of an image loaded
+  from a build (`docker build --load`) and unpacks it again, on one core: a
+  7 GB image took 12 minutes to load here, against seconds with `overlay2`.
+  Pushing still compresses, so pushes of big images stay slow.
 
 The trade-off is the same as the coder template's docker sidecar: the sidecar
 is privileged, i.e. root on the node, for anyone who can run a workflow on

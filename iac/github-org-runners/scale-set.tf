@@ -326,10 +326,16 @@ resource "helm_release" "runner_scale_set" {
       # tcp://0.0.0.0:2375 listener alongside it. (No braces around
       # $DOCKER_GROUP_GID on purpose: Helm's --set list syntax treats them as
       # delimiters.)
+      # --feature containerd-snapshotter=false keeps the classic overlay2 image
+      # store, which Docker 29 no longer defaults to. With the containerd store,
+      # every `docker build --load` gzips each layer into containerd's content
+      # store and unpacks it again: CPU-bound and single-threaded, so a 7 GB
+      # image took 12 minutes to load on these cores. overlay2 hands BuildKit's
+      # layers over without compressing them.
       name = "template.spec.initContainers[1].command"
       value = [
         "/bin/sh", "-c",
-        "exec /usr/local/bin/dockerd-entrypoint.sh dockerd --host=unix:///var/run/docker.sock --group=$DOCKER_GROUP_GID --mtu=$(cat /sys/class/net/eth0/mtu)",
+        "exec /usr/local/bin/dockerd-entrypoint.sh dockerd --host=unix:///var/run/docker.sock --group=$DOCKER_GROUP_GID --mtu=$(cat /sys/class/net/eth0/mtu) --feature containerd-snapshotter=false",
       ]
     },
   ]
