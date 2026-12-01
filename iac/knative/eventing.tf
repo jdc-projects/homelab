@@ -59,6 +59,23 @@ resource "kubernetes_manifest" "knative_eventing" {
             value = "none"
           }]
         }]
+        }, {
+        # The operator's default is requests 50Mi / limits 200Mi. The webhook
+        # was OOM-killed at ~200Mi RSS during a GitHub-runner burst (2026-12-01
+        # 19:12 UTC) while the API server was churning dozens of runner pods
+        # through its validating webhooks. 512Mi gives ~2.5x headroom over the
+        # observed peak; the request is raised off 50Mi because steady-state is
+        # well above that and a 50Mi request was just misleading.
+        name = "eventing-webhook"
+        resources = [{
+          container = "eventing-webhook"
+          requests = {
+            memory = "100Mi"
+          }
+          limits = {
+            memory = "512Mi"
+          }
+        }]
       }]
     }
   }
