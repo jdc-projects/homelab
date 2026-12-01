@@ -1,0 +1,675 @@
+# Upstream: https://github.com/knative/operator/blob/knative-v1.22.3/cmd/operator/kodata/eventing-source/1.22/redis/redis-source.yaml
+#
+# The knative-operator chart mounts this over that file in the operator pod
+# (see ../knative-operator.tf). It is the upstream manifest with exactly three
+# documents removed, all of which collide with core Eventing once the operator
+# injects extension resources into the KnativeEventing namespace:
+#
+#   Namespace/knative-sources    -> renamed to knative-eventing by InjectNamespace
+#                                   (collides with the core Namespace)
+#   ConfigMap/config-logging     -> namespace forced to knative-eventing
+#                                   (collides with the core CM; data identical)
+#   ConfigMap/config-observability -> namespace forced to knative-eventing
+#                                   (collides with the core CM; differs only in _example)
+#
+# With the collisions present, every reconcile applies the core objects, then
+# the redis copies, then re-triggers on its own writes: a permanent ~27 s loop
+# that rewrites the Namespace and both ConfigMaps twice per pass. The redis
+# controller reads the core config-logging/config-observability instead, which
+# carry the same effective settings (the redis copies are _example-only).
+# Upstream: knative/operator (not reported at the time of writing; a draft is
+# in ../README.md). Present in every release incl. main as of v1.24.0.
+#
+# To regenerate when bumping the chart version:
+#   curl -sL <upstream url above, new tag> | python3 -c 'import sys,yaml; drop={("Namespace","knative-sources"),("ConfigMap","config-logging"),("ConfigMap","config-observability")}; docs=[d for d in yaml.safe_load_all(sys.stdin) if d]; assert len(docs)==19; print("\n---\n".join(yaml.safe_dump(d, sort_keys=False) for d in docs if (d.get("kind"),d["metadata"]["name"]) not in drop))'
+# then diff against this file, re-apply the header, and check the doc count.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: knative-sources-redisstream-adapter
+  labels:
+    eventing.knative.dev/release: devel
+rules: []
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-controller-manager
+  namespace: knative-sources
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis-webhook
+  namespace: knative-sources
+  labels:
+    eventing.knative.dev/release: devel
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: redis-controller
+rules:
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  - statefulsets
+  verbs: &id001
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterroles
+  verbs:
+  - list
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - rolebindings
+  verbs: *id001
+- apiGroups:
+  - ''
+  resources:
+  - events
+  - serviceaccounts
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - sources.knative.dev
+  resources:
+  - redisstreamsources
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - sources.knative.dev
+  resources:
+  - redisstreamsources/status
+  - redisstreamsources/finalizers
+  verbs:
+  - get
+  - update
+  - patch
+- apiGroups:
+  - ''
+  resources:
+  - secrets
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs: *id001
+
+---
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: eventing-redis-source-observer
+  labels:
+    eventing.knative.dev/release: devel
+    duck.knative.dev/source: 'true'
+rules:
+- apiGroups:
+  - sources.knative.dev
+  resources:
+  - redisstreamsources
+  verbs:
+  - get
+  - list
+  - watch
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: redis-webhook
+  labels:
+    contrib.eventing.knative.dev/release: v1.22.1
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - ''
+  resources:
+  - secrets
+  verbs:
+  - get
+  - create
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  verbs:
+  - get
+- apiGroups:
+  - apps
+  resources:
+  - deployments/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - admissionregistration.k8s.io
+  resources:
+  - mutatingwebhookconfigurations
+  verbs:
+  - get
+  - list
+  - create
+  - update
+  - delete
+  - patch
+  - watch
+- apiGroups:
+  - sources.knative.dev
+  resources:
+  - redisstreamsources
+  - redisstreamsources/status
+  verbs:
+  - get
+  - list
+  - watch
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: redis-controller-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: redis-controller
+subjects:
+- kind: ServiceAccount
+  name: redis-controller-manager
+  namespace: knative-sources
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: eventing-sources-redis-controller-addressable-resolver
+subjects:
+- kind: ServiceAccount
+  name: redis-controller-manager
+  namespace: knative-sources
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: addressable-resolver
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: redis-webhook
+  labels:
+    eventing.knative.dev/release: devel
+subjects:
+- kind: ServiceAccount
+  name: redis-webhook
+  namespace: knative-sources
+roleRef:
+  kind: ClusterRole
+  name: redis-webhook
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: redisstreamsources.sources.knative.dev
+  labels:
+    eventing.knative.dev/release: devel
+    knative.dev/crd-install: 'true'
+    duck.knative.dev/addressable: 'true'
+spec:
+  group: sources.knative.dev
+  versions:
+  - name: v1alpha1
+    served: true
+    storage: true
+    subresources:
+      status: {}
+      scale:
+        specReplicasPath: .spec.consumers
+        statusReplicasPath: .status.consumers
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            properties:
+              address:
+                description: Address is the Redis TCP address
+                type: string
+              ceOverrides:
+                description: CloudEventOverrides defines overrides to control the output format and modifications of the event sent to the sink.
+                type: object
+                properties:
+                  extensions:
+                    description: Extensions specify what attribute are added or overridden on the outbound event. Each `Extensions` key-value pair are set on the event as an attribute extension independently.
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+              dialOptions:
+                description: Options are the connection options
+                type: object
+                properties:
+                  caCert:
+                    description: CACert is the Kubernetes secret containing the server CA cert.
+                    type: object
+                    required:
+                    - secretKeyRef
+                    properties:
+                      secretKeyRef:
+                        description: The Secret key to select from.
+                        type: object
+                        properties:
+                          key:
+                            description: The key of the secret to select from.  Must be a valid secret key.
+                            type: string
+                          name:
+                            description: 'Name of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                            type: string
+                          optional:
+                            description: Specify whether the Secret or its key must be defined
+                            type: boolean
+                  cert:
+                    description: Cert is the Kubernetes secret containing the client certificate.
+                    type: object
+                    required:
+                    - secretKeyRef
+                    properties:
+                      secretKeyRef:
+                        description: The Secret key to select from.
+                        type: object
+                        properties:
+                          key:
+                            description: The key of the secret to select from.  Must be a valid secret key.
+                            type: string
+                          name:
+                            description: 'Name of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                            type: string
+                          optional:
+                            description: Specify whether the Secret or its key must be defined
+                            type: boolean
+                  key:
+                    description: Key is the Kubernetes secret containing the client key.
+                    type: object
+                    required:
+                    - secretKeyRef
+                    properties:
+                      secretKeyRef:
+                        description: The Secret key to select from.
+                        type: object
+                        properties:
+                          key:
+                            description: The key of the secret to select from.  Must be a valid secret key.
+                            type: string
+                          name:
+                            description: 'Name of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                            type: string
+                          optional:
+                            description: Specify whether the Secret or its key must be defined
+                            type: boolean
+                  password:
+                    description: Password to use for connecting to Redis
+                    type: object
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      fieldPath:
+                        description: 'If referring to a piece of an object instead of an entire object, this string should contain a valid JSON/Go field access statement, such as desiredState.manifest.containers[2]. For example, if the object reference is to a container within a pod, this would take on a value like: "spec.containers{name}" (where "name" refers to the name of the container that triggered the event) or if no container name is specified "spec.containers[2]" (container with index 2 in this pod). This syntax is chosen only to have some well-defined way of referencing a part of an object.'
+                        type: string
+                      kind:
+                        description: 'Kind of the referent. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+                        type: string
+                      name:
+                        description: 'Name of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                        type: string
+                      namespace:
+                        description: 'Namespace of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/'
+                        type: string
+                      resourceVersion:
+                        description: 'Specific resourceVersion to which this reference is made, if any. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency'
+                        type: string
+                      uid:
+                        description: 'UID of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids'
+                        type: string
+                  skipVerify:
+                    description: SkipVerify indicates whether to skip TLS verification or not
+                    type: boolean
+                  useTLS:
+                    description: UseTLS indicates whether to use TLS or not
+                    type: boolean
+              group:
+                description: Group is the name of the consumer group associated to this source. When left empty, a group is automatically created for this source and deleted when this source is deleted.
+                type: string
+              consumers:
+                description: Consumers is a pointer to the number of desired consumers running in the consumer group.
+                type: integer
+                format: int32
+              sink:
+                description: Sink is a reference to an object that will resolve to a uri to use as the sink.
+                type: object
+                properties:
+                  ref:
+                    description: Ref points to an Addressable.
+                    type: object
+                    properties:
+                      apiVersion:
+                        description: API version of the referent.
+                        type: string
+                      kind:
+                        description: 'Kind of the referent. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+                        type: string
+                      name:
+                        description: 'Name of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names'
+                        type: string
+                      namespace:
+                        description: 'Namespace of the referent. More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/ This is optional field, it gets defaulted to the object holding it if left out.'
+                        type: string
+                  uri:
+                    description: URI can be an absolute URL(non-empty scheme and non-empty host) pointing to the target or a relative URI. Relative URIs will be resolved using the base URI retrieved from Ref.
+                    type: string
+              stream:
+                description: Stream is the name of the stream.
+                type: string
+          status:
+            type: object
+            properties:
+              annotations:
+                description: Annotations is additional Status fields for the Resource to save some additional State as well as convey more information to the user. This is roughly akin to Annotations on any k8s resource, just the reconciler conveying richer information outwards.
+                type: object
+                x-kubernetes-preserve-unknown-fields: true
+              ceAttributes:
+                description: CloudEventAttributes are the specific attributes that the Source uses as part of its CloudEvents.
+                type: array
+                items:
+                  type: object
+                  properties:
+                    source:
+                      description: Source is the CloudEvents source attribute.
+                      type: string
+                    type:
+                      description: Type refers to the CloudEvent type attribute.
+                      type: string
+              conditions:
+                description: Conditions the latest available observations of a resource's current state.
+                type: array
+                items:
+                  type: object
+                  required:
+                  - type
+                  - status
+                  properties:
+                    lastTransitionTime:
+                      description: LastTransitionTime is the last time the condition transitioned from one status to another. We use VolatileTime in place of metav1.Time to exclude this from creating equality.Semantic differences (all other things held constant).
+                      type: string
+                    message:
+                      description: A human readable message indicating details about the transition.
+                      type: string
+                    reason:
+                      description: The reason for the condition's last transition.
+                      type: string
+                    severity:
+                      description: Severity with which to treat failures of this type of condition. When this is not specified, it defaults to Error.
+                      type: string
+                    status:
+                      description: Status of the condition, one of True, False, Unknown.
+                      type: string
+                    type:
+                      description: Type of condition.
+                      type: string
+              observedGeneration:
+                description: ObservedGeneration is the 'Generation' of the Service that was last processed by the controller.
+                type: integer
+                format: int64
+              sinkUri:
+                description: SinkURI is the current active sink URI that has been configured for the Source.
+                type: string
+              consumers:
+                description: Consumers is the number of desired consumers running in the consumer group.
+                type: integer
+                format: int32
+    additionalPrinterColumns:
+    - name: Sink
+      type: string
+      jsonPath: .status.sinkUri
+    - name: Age
+      type: date
+      jsonPath: .metadata.creationTimestamp
+    - name: Ready
+      type: string
+      jsonPath: .status.conditions[?(@.type=='Ready')].status
+    - name: Reason
+      type: string
+      jsonPath: .status.conditions[?(@.type=='Ready')].reason
+  names:
+    categories:
+    - all
+    - knative
+    - eventing
+    - sources
+    kind: RedisStreamSource
+    plural: redisstreamsources
+    singular: redisstreamsource
+  scope: Namespaced
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    control-plane: redis-controller-manager
+  name: redis-controller-manager
+  namespace: knative-sources
+spec:
+  selector:
+    control-plane: redis-controller-manager
+  ports:
+  - name: https-redis
+    port: 443
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    eventing.knative.dev/release: devel
+    role: redis-webhook
+  name: redis-webhook
+  namespace: knative-sources
+spec:
+  ports:
+  - name: https-webhook
+    port: 443
+    targetPort: 8443
+  selector:
+    role: redis-webhook
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-controller-manager
+  namespace: knative-sources
+  labels:
+    contrib.eventing.knative.dev/release: v1.22.1
+    control-plane: redis-controller-manager
+spec:
+  selector:
+    matchLabels: &id001
+      control-plane: redis-controller-manager
+  serviceName: redis-controller-manager
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      serviceAccountName: redis-controller-manager
+      containers:
+      - image: gcr.io/knative-releases/knative.dev/eventing-redis/cmd/source/controller@sha256:fc1ffd4bd575668de728cf981e341287e6bf736aef1a46b50193fc6c3fe760a1
+        name: manager
+        env:
+        - name: SYSTEM_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: CONFIG_LOGGING_NAME
+          value: config-logging
+        - name: CONFIG_OBSERVABILITY_NAME
+          value: config-observability
+        - name: METRICS_DOMAIN
+          value: knative.dev/sources
+        - name: CONFIG_LEADERELECTION_NAME
+          value: config-leader-election-redis
+        - name: STREAMSOURCE_RA_IMAGE
+          value: gcr.io/knative-releases/knative.dev/eventing-redis/cmd/source/receive_adapter@sha256:039975e4107dd447f67c8edaa5d884780973ff931818f3e6f6b1e32dae8645b9
+        - name: CONFIG_REDIS_NUMCONSUMERS
+          value: config-redis
+        - name: SECRET_TLS_TLSCERTIFICATE
+          value: tls-secret
+      terminationGracePeriodSeconds: 10
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-leader-election-redis
+  namespace: knative-sources
+  labels:
+    contrib.eventing.knative.dev/release: v1.22.1
+data:
+  resourceLock: leases
+  leaseDuration: 15s
+  renewDeadline: 10s
+  retryPeriod: 2s
+  _example: '################################
+
+    #                              #
+
+    #    EXAMPLE CONFIGURATION     #
+
+    #                              #
+
+    ################################
+
+
+    # This block is not actually functional configuration,
+
+    # but serves to illustrate the available configuration
+
+    # options and document them in a way that is accessible
+
+    # to users that `kubectl edit` this config map.
+
+    #
+
+    # These sample configuration options may be copied out of
+
+    # this example block and unindented to be in the data block
+
+    # to actually change the configuration.
+
+
+    # resourceLock controls which API resource is used as the basis for the
+
+    # leader election lock. Valid values are:
+
+    #
+
+    # - leases -> use the coordination API
+
+    # - configmaps -> use configmaps
+
+    # - endpoints -> use endpoints
+
+    resourceLock: "leases"
+
+
+    # leaseDuration is how long non-leaders will wait to try to acquire the
+
+    # lock; 15 seconds is the value used by core kubernetes controllers.
+
+    leaseDuration: "15s"
+
+    # renewDeadline is how long a leader will try to renew the lease before
+
+    # giving up; 10 seconds is the value used by core kubernetes controllers.
+
+    renewDeadline: "10s"
+
+    # retryPeriod is how long the leader election client waits between tries of
+
+    # actions; 2 seconds is the value used by core kuberntes controllers.
+
+    retryPeriod: "2s"
+
+    # enabledComponents is a comma-delimited list of component names for which
+
+    # leader election is enabled. Valid values are:
+
+    #
+
+    # - couchdb-controller
+
+    enabledComponents: "couchdb-controller"
+
+    '
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-redis
+  namespace: knative-sources
+data:
+  numConsumers: '500'
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: tls-secret
+  namespace: knative-sources
+stringData:
+  TLS_CERT: '-----BEGIN CERTIFICATE-----
+
+    -----END CERTIFICATE-----
+
+    '
+
