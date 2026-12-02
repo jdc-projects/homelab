@@ -9,7 +9,26 @@ The helm provider uses the embedded Helm SDK, so the deploy workflow does not
 need `needs-helm` for this module. The post-render hook below needs
 mikefarah/yq v4, which the self-hosted runner image ships.
 
-## kodata overlay: patched redis-source manifest
+## kodata overlay (TEMPORARY WORKAROUND for an upstream bug)
+
+> **Remove this overlay once an operator release fixes it.** Everything under
+> this heading — `kodata/`, `postrender.sh`, the ConfigMap/postrender/checksum
+> in `knative-operator.tf` — goes away together; the module then returns to
+> the stock chart.
+>
+> Check a candidate release with (prints `3` while the bug is present, `0`
+> when the three colliding docs are gone):
+>
+> ```sh
+> curl -sL "https://raw.githubusercontent.com/knative/operator/<tag>/cmd/operator/kodata/eventing-source/<minor>/redis/redis-source.yaml" \
+>   | grep -cE '^  name: (knative-sources|config-logging|config-observability)$'
+> ```
+>
+> If upstream instead fixes it in the operator (deduplicating extension docs
+> against core), the check still prints `3` — so also drop the overlay if a
+> release note or PR in `knative/operator` says extension manifests no longer
+> collide with core, and confirm by removing it and running the verification
+> below. File the upstream issue first so there's something to subscribe to.
 
 One deliberate divergence from stock. A ConfigMap (`kodata/redis-source-1.22.yaml`)
 is mounted over the redis eventing-source extension manifest baked into the
@@ -70,10 +89,10 @@ kubectl -n knative-operator logs deploy/knative-operator --since=90s | grep -c R
 
 1. Bump `local.knative_operator_chart_version` in `knative-operator.tf`. The
    kodata path and file name are derived from it (`eventing-source/<minor>/`).
-2. Regenerate the kodata file from the new tag and diff against the old one
-   (the header in the file has the one-liner). Confirm the upstream file still
-   has 19 docs and that the three colliding docs still exist — if upstream
-   drops them, delete the overlay entirely.
+2. Run the "Remove this overlay once…" check at the top of this README against
+   the new tag. If it prints `0`, delete the overlay instead of regenerating
+   it and skip step 3. Otherwise regenerate the kodata file from the new tag
+   and diff against the old one (the header in the file has the one-liner).
 3. Update `KODOCS_REDIS_SOURCE_PATH` in `postrender.sh` to the new minor. The
    precondition will fail the plan if you forget.
 4. `tofu apply`. The checksum annotation rolls the operator pod.

@@ -1,4 +1,8 @@
 #!/usr/bin/env sh
+# TEMPORARY WORKAROUND for an upstream knative/operator bug. Remove this hook
+# (and the kodata/ overlay + the postrender/checksum in knative-operator.tf)
+# once an operator release fixes it. Removal check and procedure: README.md.
+#
 # Helm post-render hook for the knative-operator chart (used by
 # helm_release.knative_operator in knative-operator.tf).
 #

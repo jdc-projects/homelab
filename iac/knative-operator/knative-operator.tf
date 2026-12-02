@@ -3,9 +3,12 @@
 # KnativeEventing CRDs and reconciles the Serving/Eventing installs declared in
 # iac/knative/. The operator is cluster-scoped (watches all namespaces).
 #
-# Plus one overlay: a patched copy of the redis-source extension manifest is
-# mounted over the one baked into the operator image (see README.md and
-# kodata/redis-source-1.22.yaml).
+# Plus one TEMPORARY WORKAROUND (remove once an operator release fixes the
+# upstream bug; removal check and procedure in README.md): a patched copy of
+# the redis-source extension manifest is mounted over the one baked into the
+# operator image. Everything involved is in this module: kodata/, postrender.sh,
+# and the kodata_* locals + kubernetes_config_map.kodata_redis_source + the
+# postrender/checksum on helm_release.knative_operator below.
 
 locals {
   knative_operator_chart_version = "v1.22.3"
@@ -60,6 +63,7 @@ resource "helm_release" "knative_operator" {
     },
   ]
 
+  # TEMPORARY (see the header + README.md): adds the kodata overlay mount.
   postrender = {
     binary_path = local.kodata_postrender_script
   }

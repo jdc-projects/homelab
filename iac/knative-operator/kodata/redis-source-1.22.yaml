@@ -17,6 +17,10 @@
 # that rewrites the Namespace and both ConfigMaps twice per pass. The redis
 # controller reads the core config-logging/config-observability instead, which
 # carry the same effective settings (the redis copies are _example-only).
+# TEMPORARY WORKAROUND for an upstream knative/operator bug — remove this
+# file (and the overlay wired in ../knative-operator.tf + ../postrender.sh)
+# once an operator release fixes it. Removal check and procedure: ../README.md.
+#
 # Upstream: knative/operator (not reported at the time of writing; a draft is
 # in ../README.md). Present in every release incl. main as of v1.24.0.
 #
