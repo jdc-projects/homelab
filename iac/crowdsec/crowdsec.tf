@@ -134,6 +134,21 @@ resource "helm_release" "crowdsec" {
       value = "appsec"
     },
     {
+      # Each routine is one goroutine pulling from a shared queue, and a
+      # routine finishes a request's out-of-band (CRS) scan - and, on a match,
+      # its hand-off into the alert pipeline - before it takes the next
+      # request. The chart default of 1 makes that a single serial worker for
+      # every appsec-enabled route: one request that stalls there
+      # head-of-line-blocks everything behind it until the bouncer times out
+      # and fails closed with a 403 (reproduced 2026-12-04 on the coder OIDC
+      # callback: a ~6s block at ~10% of one core, i.e. waiting, not
+      # computing). A pool keeps one stuck routine from stalling the others.
+      # The CPU limit stays 1000m: the pool removes the serialisation, it does
+      # not raise the compute budget.
+      name  = "appsec.acquisitions[0].routines"
+      value = "4"
+    },
+    {
       name  = "appsec.env[0].name"
       value = "COLLECTIONS"
     },
