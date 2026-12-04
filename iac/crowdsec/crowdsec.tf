@@ -186,6 +186,14 @@ resource "helm_release" "crowdsec" {
       value = "true"
     },
     {
+      # The engine's own request counters, in-band/out-of-band latency
+      # histograms and per-rule hit counters live on the appsec pod's :6060.
+      # Nothing scraped them, which is why the 2026-12-04 fail-closed 403 had
+      # to be reconstructed from Traefik's access log.
+      name  = "appsec.metrics.serviceMonitor.enabled"
+      value = "true"
+    },
+    {
       name  = "lapi.resources.limits.cpu"
       value = "1000m"
     },
