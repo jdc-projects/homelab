@@ -5,6 +5,31 @@ locals {
   ])
 }
 
+# The LAPI reads two secrets from its environment at startup: ENROLL_KEY
+# (console enrolment) and BOUNCER_KEY_traefik (which registers the Traefik
+# bouncer's API key). They used to be lapi.env[i] entries on the release
+# below. That was fine as far as `set`/`set_sensitive` go - one was in
+# set_sensitive, the other's value is sensitivity-marked, and both rendered
+# as "(sensitive value)" there - but the helm provider also mirrors the
+# release's merged values into the computed `metadata.values`, and there it
+# masks only set_sensitive values on plain map-key paths. An indexed path such
+# as lapi.env[0].value is not masked, so both showed up in clear text in
+# plan/apply output - and so in the deploy workflow's logs - on every change
+# to the release. Keeping the values out of the release entirely is the only
+# fix: the chart exposes lapi.envFrom, so the pod reads them from this Secret
+# and the release only ever contains the Secret's name.
+resource "kubernetes_secret" "crowdsec_lapi_env" {
+  metadata {
+    name      = "crowdsec-lapi-env"
+    namespace = kubernetes_namespace.crowdsec.metadata[0].name
+  }
+
+  data = {
+    ENROLL_KEY          = var.crowdsec_enroll_key
+    BOUNCER_KEY_traefik = random_password.traefik_api_key.result
+  }
+}
+
 resource "helm_release" "crowdsec" {
   name = "crowdsec"
 
@@ -57,33 +82,29 @@ resource "helm_release" "crowdsec" {
             expression: evt.Line.Module
       EOF
     },
+    # ENROLL_KEY and BOUNCER_KEY_traefik used to be lapi.env[0] and
+    # lapi.env[3] entries with their values in this list. They now come from
+    # kubernetes_secret.crowdsec_lapi_env below - see the comment on that
+    # resource for why they must not be release values.
     {
-      name  = "lapi.env[0].name"
-      value = "ENROLL_KEY"
+      name  = "lapi.envFrom[0].secretRef.name"
+      value = kubernetes_secret.crowdsec_lapi_env.metadata[0].name
     },
     {
-      name  = "lapi.env[1].name"
+      name  = "lapi.env[0].name"
       value = "ENROLL_INSTANCE_NAME"
     },
     {
-      name  = "lapi.env[1].value"
+      name  = "lapi.env[0].value"
       value = "k3s-homelab"
     },
     {
-      name  = "lapi.env[2].name"
+      name  = "lapi.env[1].name"
       value = "ENROLL_TAGS"
     },
     {
-      name  = "lapi.env[2].value"
+      name  = "lapi.env[1].value"
       value = local.crowdsec_enroll_tags
-    },
-    {
-      name  = "lapi.env[3].name"
-      value = "BOUNCER_KEY_traefik"
-    },
-    {
-      name  = "lapi.env[3].value"
-      value = random_password.traefik_api_key.result
     },
     {
       name  = "agent.acquisition[0].namespace"
@@ -345,10 +366,6 @@ resource "helm_release" "crowdsec" {
     {
       name  = "secrets.password"
       value = random_password.crowdsec_agent_password.result
-    },
-    {
-      name  = "lapi.env[0].value"
-      value = var.crowdsec_enroll_key
     },
     {
       name  = "lapi.secrets.csLapiSecret"
