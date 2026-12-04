@@ -244,7 +244,16 @@ resource "helm_release" "crowdsec" {
             - filter: req.Host == "files.${var.server_base_domain}" && (req.URL.Path startsWith "/dav/" || req.URL.Path startsWith "/remote.php/dav/" || req.URL.Path startsWith "/remote.php/webdav/")
               apply:
                 - DisableBodyInspection()
-            - filter: req.Host == "outline.${var.server_base_domain}" && ((req.URL.Path startsWith "/api/documents") || (req.URL.Path startsWith "/api/attachments") || (req.URL.Path startsWith "/api/hooks"))
+            # outline: rich-text document bodies (markdown/HTML-ish drafts) trip
+            # the CRS OOB rules. It is served at notes.<domain> (see
+            # local.outline_domain in iac/outline/outline.tf) - NOT
+            # outline.<domain>. This filter pinned "outline.<domain>", a
+            # hostname nothing serves, from the day it was written, so the
+            # exemption never fired for any request and Outline's
+            # document/attachment bodies stayed fully CRS-inspected (same class
+            # of bug as the ocis entry above). The surface is protected by
+            # Outline's own OIDC bearer auth.
+            - filter: req.Host == "notes.${var.server_base_domain}" && ((req.URL.Path startsWith "/api/documents") || (req.URL.Path startsWith "/api/attachments") || (req.URL.Path startsWith "/api/hooks"))
               apply:
                 - DisableBodyInspection()
             - filter: req.Host == "assets-notes.${var.server_base_domain}"
