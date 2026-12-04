@@ -27,6 +27,15 @@ resource "kubernetes_manifest" "crowdsec_bouncer_traefik_plugin_middleware" {
           # upload). Baseline bouncer overhead is <100ms, so 5s is generous
           # headroom. Deliberately still fail-closed (no fail-open).
           HTTPTimeoutSeconds = "5"
+          # ...which these two are what actually decides. UnreachableBlock
+          # governs a call to the engine that errors or times out (the
+          # fail-closed 403 above), FailureBlock one that answers 500. Both
+          # are the plugin's defaults as of v1.6.0, so until now that policy
+          # lived in upstream code, not here: a plugin bump that flips either
+          # default would quietly let requests through while AppSec is down.
+          # Pinned so that becomes a reviewed change.
+          CrowdsecAppsecUnreachableBlock = "true"
+          CrowdsecAppsecFailureBlock     = "true"
           ClientTrustedIPs = [
             "192.168.100.0/24",
           ]
