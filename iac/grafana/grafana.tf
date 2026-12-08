@@ -1,6 +1,6 @@
 locals {
   grafana_domain  = "grafana.${var.server_base_domain}"
-  grafana_version = "13.1.2"
+  grafana_version = "13.1.12"
 }
 
 resource "kubernetes_manifest" "grafana_deployment" {
