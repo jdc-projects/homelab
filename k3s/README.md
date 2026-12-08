@@ -25,6 +25,17 @@ It would be nice to fully automate the provisioning of the K3s machine, but for 
 5. Get the kubeconfig values (at /etc/rancher/k3s/k3s.yaml)
 7. Restart the server before deploying anything
 
+## Applying changes to k3s's own config
+
+k3s reads `config.yaml`, `registries.yaml` and `kubelet.config` only at
+start, and the installer does not restart it for their sake: get.k3s.io
+restarts the service only when the k3s binary, unit file or env file changed,
+and otherwise prints "No change detected so skipping service start". So
+`k3s_restart` in `k3s.tf` restarts k3s whenever `k3s_provisioning` changes.
+Expect about 65s with no API server (pods keep running) and one
+`K3sRestarted` email each time you apply a change to those files. If k3s
+rejects the config, the apply fails rather than leaving it on disk.
+
 ## OS patching: unattended-upgrades
 
 `unattended-upgrades.tf` makes the host's patching explicit (Ubuntu Server

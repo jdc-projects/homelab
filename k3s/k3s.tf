@@ -61,8 +61,8 @@ resource "ssh_resource" "k3s_provisioning" {
       # Give it 30s before giving up, so a short stall is ridden out.
       #
       # Constraints, or k3s fails to start: lease duration > renew deadline >
-      # 1.2 x retry period (default 2s). Applied on the next k3s restart,
-      # which applying this module causes; check afterwards with:
+      # 1.2 x retry period (default 2s). Applied by the restart k3s_restart
+      # triggers whenever this resource changes; check afterwards with:
       #   kubectl -n kube-system get lease kube-controller-manager kube-scheduler \
       #     -o custom-columns=NAME:.metadata.name,LEASE:.spec.leaseDurationSeconds
       # (15 before, 45 after).
@@ -100,4 +100,37 @@ resource "ssh_resource" "k3s_provisioning" {
   ]
 
   timeout = "1m"
+}
+
+# k3s reads config.yaml, registries.yaml and kubelet.config only at start, and
+# the installer does not restart it for their sake: get.k3s.io restarts the
+# service only when the k3s binary, unit file or env file changed and
+# otherwise prints "No change detected so skipping service start". So a new
+# config.yaml sits on disk, unapplied, until something else restarts k3s
+# (which cost an hour on 2026-12-08). Restart it here whenever
+# k3s_provisioning changes, so applying the module applies its config.
+resource "ssh_resource" "k3s_restart" {
+  host        = var.k3s_ip_address
+  user        = var.k3s_username
+  private_key = var.k3s_ssh_private_key
+
+  # The unit is Type=notify, so this returns once k3s reports ready (~65s
+  # here). Pods keep running (KillMode=process). If k3s rejects the config
+  # the restart fails, and so does this apply, rather than leaving the bad
+  # file on disk unnoticed.
+  timeout = "5m"
+
+  commands = [
+    "sudo systemctl restart k3s",
+  ]
+
+  depends_on = [
+    ssh_resource.k3s_provisioning,
+  ]
+
+  lifecycle {
+    replace_triggered_by = [
+      ssh_resource.k3s_provisioning,
+    ]
+  }
 }
