@@ -53,7 +53,7 @@ resource "kubernetes_deployment" "homepage" {
 
       spec {
         container {
-          image = "ghcr.io/gethomepage/homepage:v1.13.2"
+          image = "ghcr.io/gethomepage/homepage:v2.9.1"
           name  = "homepage"
 
           env_from {
