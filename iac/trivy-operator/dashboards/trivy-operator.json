@@ -2874,8 +2874,8 @@
         "showHeader": true,
         "sortBy": [
           {
-            "desc": true,
-            "displayName": "Service"
+            "desc": false,
+            "displayName": "Unit"
           }
         ]
       },
@@ -2907,10 +2907,10 @@
             "indexByName": {
               "Time": 0,
               "Value": 2,
-              "service": 1
+              "unit": 1
             },
             "renameByName": {
-              "service": "Service"
+              "unit": "Unit"
             }
           }
         }

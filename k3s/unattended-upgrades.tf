@@ -103,10 +103,14 @@ resource "ssh_resource" "unattended_upgrades" {
         printf '# HELP node_kernel_upgrade_pending 1 if a newer kernel is installed but not running (needrestart).\n'
         printf '# TYPE node_kernel_upgrade_pending gauge\n'
         printf 'node_kernel_upgrade_pending %s\n' "$kernel"
-        printf '# HELP node_service_restart_pending 1 if the service is still running an outdated binary or library (needrestart).\n'
+        printf '# HELP node_service_restart_pending 1 if the systemd unit is still running an outdated binary or library (needrestart).\n'
         printf '# TYPE node_service_restart_pending gauge\n'
         for svc in $services; do
-          printf 'node_service_restart_pending{service="%s"} 1\n' "$svc"
+          # The label is "unit", not "service": node-exporter is scraped
+          # through a ServiceMonitor that attaches its own target label
+          # "service", and a scraped label of the same name is demoted to
+          # "exported_service" instead of winning.
+          printf 'node_service_restart_pending{unit="%s"} 1\n' "$svc"
         done
       } > "$tmp"
       mv "$tmp" "$out"

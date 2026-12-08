@@ -38,7 +38,7 @@ enables most of it by default):
 - `node-update-status.timer` (every 30 min) publishes the pending state to
   node-exporter's textfile collector, where `iac/prometheus/` scrapes it:
   `node_reboot_required`, `node_kernel_upgrade_pending` and
-  `node_service_restart_pending{service=...}`. They are on the Trivy Operator
+  `node_service_restart_pending{unit=...}`. They are on the Trivy Operator
   Grafana dashboard, and `NodeRebootRequired` emails after 7 days.
 
 To apply a pending reboot: `sudo reboot` (it is your call, nothing forces it).
