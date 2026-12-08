@@ -22,7 +22,7 @@ resource "helm_release" "velero" {
 
   repository = "https://vmware-tanzu.github.io/helm-charts"
   chart      = "velero"
-  version    = "12.1.0"
+  version    = "12.2.5"
 
   namespace = kubernetes_namespace.velero.metadata[0].name
 
@@ -49,17 +49,16 @@ resource "helm_release" "velero" {
       name  = "initContainers[0].name"
       value = "velero-plugin-for-aws"
     },
-    # Pinned: velero-plugin-for-aws v1.14.x sends an empty `x-amz-tagging` header on
-    # PutObject, which Backblaze B2 (and other strict S3-compatible stores) reject with
-    # HTTP 400 -> every backup fails uploading velero-backup.json. Regression introduced
-    # in v1.14.1; v1.13.2 is the last known-good release.
-    # Upstream issue: https://github.com/velero-io/velero/issues/9931
-    # Fix PR (still open): https://github.com/velero-io/velero-plugin-for-aws/pull/304
-    #   (#299 is merged but incomplete and is NOT included in v1.14.2.)
-    # TODO: bump back to the latest release once a tag > v1.14.2 ships PR #304.
+    # v1.14.5 is the plugin release that pairs with velero 1.18 (the chart's
+    # compatibility matrix: v1.14.x <-> v1.18.x), and it ships the fix the old
+    # pin was waiting for: it only sets `x-amz-tagging` on PutObject when tags
+    # are configured (#299), so Backblaze B2 and other strict S3-compatible
+    # stores no longer reject the velero-backup.json upload with HTTP 400.
+    # Upstream issue: https://github.com/velero-io/velero/issues/9931 (closed
+    # as fixed). v1.15.0 is clean too but pairs with velero 1.19.
     {
       name  = "initContainers[0].image"
-      value = "velero/velero-plugin-for-aws:v1.13.2"
+      value = "velero/velero-plugin-for-aws:v1.14.5"
     },
     {
       name  = "initContainers[0].imagePullPolicy"
