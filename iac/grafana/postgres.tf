@@ -21,7 +21,7 @@ resource "kubernetes_manifest" "grafana_db" {
     }
 
     spec = {
-      imageName = "ghcr.io/cloudnative-pg/postgresql:16.14-standard-trixie"
+      imageName = "ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie"
 
       instances = local.grafana_db_instances
 

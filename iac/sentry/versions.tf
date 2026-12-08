@@ -20,7 +20,7 @@ locals {
 
   # CloudNative-PG Postgres image.
   # Tags: https://github.com/cloudnative-pg/postgresql-containers/pkgs/container/postgresql
-  postgres_image = "ghcr.io/cloudnative-pg/postgresql:16.14-standard-trixie"
+  postgres_image = "ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie"
 
   # MinIO mc client — used in RustFS bucket provisioning jobs.
   # Releases: https://github.com/minio/mc/releases

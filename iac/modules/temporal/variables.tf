@@ -35,7 +35,7 @@ variable "es_version" {
 
 variable "db_image" {
   type        = string
-  default     = "ghcr.io/cloudnative-pg/postgresql:16.14-standard-trixie"
+  default     = "ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie"
   description = "CloudNative-PG Postgres image. Tags: https://github.com/cloudnative-pg/postgresql-containers/pkgs/container/postgresql"
 }
 

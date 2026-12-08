@@ -29,7 +29,7 @@ resource "kubernetes_manifest" "openbao_db" {
 
     spec = {
       # https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql
-      imageName = "ghcr.io/cloudnative-pg/postgresql:16.14-standard-trixie"
+      imageName = "ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie"
 
       instances = local.openbao_db_instances
 
