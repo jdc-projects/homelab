@@ -68,9 +68,14 @@ name-based check just misses them. Workloads scaled to zero are not scanned.
   failed scan that the next rebuild picks up.
 - **2 scan jobs at a time** (`operator.scanJobsConcurrentLimit`, chart default
   10). Single node, with etcd on the same volume as the scan jobs' scratch
-  space (`k3s/README.md`): each job unpacks a whole image under `/tmp`. At 10
-  wide the namespace wrote up to 170 MB/s and etcd p99 fsync/commit sat near
-  1s; at 2 it is back under 0.3s. A full pass takes about 30 minutes.
+  space (`k3s/README.md`). At 10 wide the namespace wrote up to 170 MB/s and
+  etcd p99 fsync/commit sat near 1s, and the first full pass took k3s down:
+  seven scan pods finished within seven seconds, the kubelet deleted their
+  scratch (each is an unpacked image filesystem), disk writes on etcd's
+  volume went from ~600/s to ~4,700/s, etcd's WAL fsyncs stretched to
+  1.4-3.0s, the embedded controller-manager missed its leader lease and k3s
+  exited for systemd to restart. It is the teardown, not the scan, that
+  hurts, so the limit is what bounds it. A full pass takes about 30 minutes.
 - **2 CPU / 2Gi limits for scan jobs** (`trivy.resources`): scan jobs generate
   the SBOM client-side, so time and memory scale with image size. The chart's
   500m / 500M OOM-killed the scan of the runner image and left the convertx

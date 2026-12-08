@@ -133,4 +133,20 @@ dedicated LV on `vg0` for the etcd dir (no reboot, ~3 min control-plane blip,
 (raidz1 SATA, no SLOG, runner work volumes already on that pool) and cgroup
 I/O priority does not work through md RAID1.
 
+A second instance, on 2026-12-08 at 15:27:47 UTC, shows the limit is not just
+latency alerts. Trivy Operator's first scan (`iac/trivy-operator/`) finished
+seven scan pods within seven seconds; the kubelet deleted their scratch,
+each an unpacked image filesystem, and writes on etcd's volume went from
+~600/s to ~4,700/s. etcd's WAL fsyncs stretched to 1.4-3.0s, applies to 5s,
+the embedded controller-manager missed its leader lease ("leaderelection
+lost/stopped"), and k3s exited with status 1 for systemd to restart: about
+65s with no API server and ~15 controllers restarted afterwards. Trivy now
+runs 2 scans at a time and has not reproduced it, but the exposure remains
+for any burst of file deletion or creation on `/`. Options, cheapest first:
+
+- Give etcd the dedicated LV mentioned above.
+- Make the control plane ride out a short stall instead of exiting, e.g.
+  `kube-controller-manager-arg: leader-elect-renew-deadline=30s` (and the
+  same for the scheduler); the stall itself lasted ~12s, the restart 65s.
+
 
