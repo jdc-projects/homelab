@@ -32,29 +32,36 @@ resource "helm_release" "valkey" {
 
   repository = "https://valkey.io/valkey-helm/"
   chart      = "valkey"
-  version    = "0.10.0"
+  # 1.0.0: valkey 9.1.3 clears the perl criticals, and it is the first chart to ship
+  # redis_exporter v1.88.0 (0.12.x still ships v1.79.0, CVE-2025-68121).
+  # It also moves the config to a memory-backed emptyDir and uses Recreate,
+  # which is fine for a single-replica cache with no persistent data.
+  version = "1.0.0"
 
   timeout = 300
 
   set = [
     { name = "metrics.enabled", value = "true" },
     { name = "metrics.serviceMonitor.enabled", value = "true" },
-    # Mount the separately-declared PVC (existingClaim). requestedSize/className
-    # are omitted - the chart only provisions its own PVC when they are set and
-    # persistentVolumeClaimName is empty.
-    { name = "dataStorage.enabled", value = "true" },
-    { name = "dataStorage.persistentVolumeClaimName", value = kubernetes_persistent_volume_claim.valkey_data.metadata[0].name },
+    # Mount the separately-declared PVC (existingClaim). size/storageClass are
+    # omitted - the chart only provisions its own PVC when they are set and
+    # existingClaim is empty. Chart 1.0 renamed these from dataStorage.* and
+    # refuses to render while the old keys are set (UPGRADE.md); the volume is
+    # still `valkey-data` at /data, so the existing PVC keeps its data.
+    { name = "persistence.enabled", value = "true" },
+    { name = "persistence.existingClaim", value = kubernetes_persistent_volume_claim.valkey_data.metadata[0].name },
   ]
 
   # Appended to the chart's base conf (which always emits dir /data / port /
-  # bind), so it is safe to add only the persistence directives here. Passed via
-  # values, not set, because the value contains newlines that helm's --set
-  # cannot express. save 60 1 snapshots within 60s of any change (Valkey's
-  # built-in default is up to 1h - too lax for a low-write CAPTCHA); noeviction
-  # matches the upstream quickstart.
+  # bind), so it is safe to add only the persistence directives here. save 60 1
+  # snapshots within 60s of any change (Valkey's built-in default is up to 1h -
+  # too lax for a low-write CAPTCHA); noeviction matches the upstream
+  # quickstart. `extraConfig` is the 1.0 name for 0.x's `valkeyConfig`. Passed
+  # via values, not set, because the value contains newlines that helm's --set
+  # cannot express.
   values = [
     yamlencode({
-      valkeyConfig = "save 60 1\nmaxmemory-policy noeviction\n"
+      extraConfig = "save 60 1\nmaxmemory-policy noeviction\n"
     }),
   ]
 }
