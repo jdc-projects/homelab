@@ -25,6 +25,45 @@ It would be nice to fully automate the provisioning of the K3s machine, but for 
 5. Get the kubeconfig values (at /etc/rancher/k3s/k3s.yaml)
 7. Restart the server before deploying anything
 
+## OS patching: unattended-upgrades
+
+`unattended-upgrades.tf` makes the host's patching explicit (Ubuntu Server
+enables most of it by default):
+
+- Security updates (the `-security` pocket only) are installed daily by
+  `unattended-upgrades`, by default around 06:00-07:00 UTC.
+- **The node never reboots itself.** This is a single-node cluster, so a reboot
+  takes everything down. Anything that needs a reboot to take effect (kernel,
+  libc) raises `/var/run/reboot-required` instead.
+- `node-update-status.timer` (every 30 min) publishes the pending state to
+  node-exporter's textfile collector, where `iac/prometheus/` scrapes it:
+  `node_reboot_required`, `node_kernel_upgrade_pending` and
+  `node_service_restart_pending{service=...}`. They are on the Trivy Operator
+  Grafana dashboard, and `NodeRebootRequired` emails after 7 days.
+
+To apply a pending reboot: `sudo reboot` (it is your call, nothing forces it).
+Check what is pending with `cat /var/run/reboot-required.pkgs`.
+
+Known behaviour on a day a core library (glibc, openssl, ...) is updated:
+
+- `needrestart` (24.04 default) restarts services that used the old library,
+  including `k3s.service`. Pods keep running, but the API server blips, and on
+  24.04 it blips repeatedly: `needrestart` 3.6 blames k3s for the old library
+  still mapped by `containerd-shim`, restarting k3s does not replace the
+  shims, so it flags k3s again on the next dpkg run. Fixed in needrestart 3.9.
+  Expect ~10-30 restarts over 20-30 minutes; `kubectl` and deploys may fail
+  during that window.
+- A `systemd-networkd` restart removes routes it did not create (Calico's
+  per-pod routes, Tailscale's) until Calico and tailscaled re-add them.
+
+Both are accepted as a few minutes of blip. If they ever need to go, the
+options are a `needrestart` `override_rc` deferral for `k3s.service` and
+`systemd-networkd.service`, or `ManageForeignRoutes=no` in
+`/etc/systemd/networkd.conf.d/` so networkd stops flushing routes.
+
+Container images are scanned separately by Trivy Operator
+(`iac/trivy-operator/`); it cannot scan the host's OS packages.
+
 ## CNI: Calico (flannel disabled)
 
 k3s's bundled flannel is disabled (`flannel-backend: none`, `disable-network-policy:
