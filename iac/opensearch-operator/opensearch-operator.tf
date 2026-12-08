@@ -6,7 +6,7 @@ resource "helm_release" "opensearch_operator" {
 
   repository = "https://opensearch-project.github.io/opensearch-k8s-operator/"
   chart      = "opensearch-operator"
-  version    = "3.0.2"
+  version    = "3.0.14"
 
   # v3.0.x exposes the manager's metrics bind address as a value (previously
   # hardcoded to 127.0.0.1:8080, which made /metrics unreachable from outside
