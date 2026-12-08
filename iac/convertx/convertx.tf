@@ -40,7 +40,7 @@ resource "kubernetes_deployment" "convertx" {
 
       spec {
         container {
-          image = "ghcr.io/c4illin/convertx:v0.18.0"
+          image = "ghcr.io/c4illin/convertx:v0.20.0"
           name  = "convertx"
 
           env_from {
