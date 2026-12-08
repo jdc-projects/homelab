@@ -1,4 +1,4 @@
-# tigera-operator installed via the vendored upstream manifest (v3.32.1,
+# tigera-operator installed via the vendored upstream manifest (v3.32.4,
 # projectcalico/calico). The manifest form is used instead of the Helm chart:
 # the chart creates default Installation/Goldmane/Whisker instances in the same
 # release as the CRDs those reference, racing CRD establishment under Helm and
