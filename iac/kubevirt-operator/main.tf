@@ -32,6 +32,6 @@ provider "kubernetes" {
 }
 
 locals {
-  kubevirt_version = "v1.8.4"
-  cdi_version      = "v1.65.0"
+  kubevirt_version = "v1.10.0"
+  cdi_version      = "v1.67.0"
 }
