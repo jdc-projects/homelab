@@ -36,7 +36,7 @@ resource "helm_release" "coder" {
   namespace  = kubernetes_namespace.coder.metadata[0].name
   repository = "oci://ghcr.io/coder/chart"
   chart      = "coder"
-  version    = "2.36.7"
+  version    = "2.40.0"
 
   values = [
     yamlencode({
