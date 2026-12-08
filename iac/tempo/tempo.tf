@@ -16,9 +16,25 @@
 resource "helm_release" "tempo" {
   name = "tempo"
 
-  repository = "https://grafana.github.io/helm-charts"
+  # The OSS tempo-distributed chart moved to grafana-community on 2026-01-30;
+  # the copy in grafana/helm-charts is deprecated and frozen at 1.61.3 (Tempo
+  # 2.9.0, which carries CVE-2025-68121 and CVE-2026-33186). 1.61.3 renders
+  # byte-identically from either repo, so the move is a no-op on its own.
+  # 2.26.1 is the last chart on the 2.10 line (Tempo 2.10.7, memcached
+  # 1.6.43-alpine, memcached-exporter v0.16.0; all three scan clean). 3.x
+  # is Tempo 3.0, which moves the write path onto Kafka.
+  # 2.26.2 is skipped: its provenance digest does not match the index entry,
+  # so Helm refuses to use it.
+  #
+  # Upgrading 1.61.3 -> 2.26.1 needed a one-off: the chart turns the memcached
+  # Service headless and changes the memcached StatefulSet's serviceName, both
+  # immutable, so Helm can neither patch them nor replace them (--force only
+  # PUTs). They were deleted by hand first (`kubectl -n tempo delete
+  # svc/tempo-memcached sts/tempo-memcached`; a cache, no PVC) and the
+  # release then recreated them. Done on 2026-12-08.
+  repository = "https://grafana-community.github.io/helm-charts"
   chart      = "tempo-distributed"
-  version    = "1.61.3"
+  version    = "2.26.1"
 
   namespace = kubernetes_namespace.tempo.metadata[0].name
 
