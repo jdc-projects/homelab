@@ -63,14 +63,24 @@ resource "helm_release" "trivy_operator" {
         # meant a pod every few seconds. ~270 workloads still finish in about
         # 30 minutes; reports are only rebuilt once a day.
         scanJobsConcurrentLimit = 2
+
+        # 15m instead of the chart's 5m. A scan job older than this is deleted
+        # where it stands, with nothing logged: the workload just never gets a
+        # report. The convertx image took longer than 5m at the chart's 500m
+        # CPU limit and was silently killed on every attempt.
+        scanJobTimeout = "15m"
       }
 
       trivyOperator = {
         # This tag is not published on Docker Hub (or quay.io / ECR): the pod
         # runs from a copy cached on the node, so Trivy can never fetch it and
-        # would retry the rustfs-provision init container forever. The
-        # workload's other containers are still scanned.
-        excludeImages = "minio/mc:*"
+        # retries the rustfs-provision jobs forever.
+        #
+        # Patterns are filepath.Match globs applied AFTER the registry mirror
+        # rewrite below, i.e. to "mirror.gcr.io/minio/mc:<tag>", so the
+        # bare form never matches. The second pattern covers the rewritten
+        # name on any registry host.
+        excludeImages = "minio/mc:*,*/minio/mc:*"
       }
 
       trivy = {
@@ -104,13 +114,15 @@ resource "helm_release" "trivy_operator" {
 
         # Scan jobs generate the SBOM client-side, so memory scales with image
         # size: the chart's 500M limit OOM-killed the scan of the runner image.
+        # CPU is raised from 500m so large images finish inside the job
+        # timeout above; with 2 jobs at a time that is at most 2 cores.
         resources = {
           requests = {
             cpu    = "100m"
             memory = "256Mi"
           }
           limits = {
-            cpu    = "500m"
+            cpu    = "2"
             memory = "2Gi"
           }
         }
