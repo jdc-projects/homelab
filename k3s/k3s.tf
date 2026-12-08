@@ -50,6 +50,28 @@ resource "ssh_resource" "k3s_provisioning" {
       etcd-expose-metrics: true
       etcd-arg:
         - "listen-metrics-urls=http://127.0.0.1:2381,http://${var.k3s_ip_address}:2381"
+      # Leader election for the embedded controller-manager and scheduler. On
+      # a single server it decides only one thing: whether k3s restarts
+      # itself. When etcd stalls (slow disk, see "Known limitation" in
+      # README.md) the controller-manager cannot renew its lease within the
+      # default 10s, logs "leaderelection lost/stopped" and k3s exits for
+      # systemd to restart. On 2026-12-08 a ~12s stall became a 65s restart;
+      # k3s also restarted outside the update window on five other days of
+      # the same fortnight, at times that coincide with heavy etcd stalls.
+      # Give it 30s before giving up, so a short stall is ridden out.
+      #
+      # Constraints, or k3s fails to start: lease duration > renew deadline >
+      # 1.2 x retry period (default 2s). Applied on the next k3s restart,
+      # which applying this module causes; check afterwards with:
+      #   kubectl -n kube-system get lease kube-controller-manager kube-scheduler \
+      #     -o custom-columns=NAME:.metadata.name,LEASE:.spec.leaseDurationSeconds
+      # (15 before, 45 after).
+      kube-controller-manager-arg:
+        - "leader-elect-lease-duration=45s"
+        - "leader-elect-renew-deadline=30s"
+      kube-scheduler-arg:
+        - "leader-elect-lease-duration=45s"
+        - "leader-elect-renew-deadline=30s"
     EOF
     destination = "${local.k3s_directory}/config.yaml"
   }

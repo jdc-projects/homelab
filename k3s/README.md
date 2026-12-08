@@ -142,11 +142,82 @@ the embedded controller-manager missed its leader lease ("leaderelection
 lost/stopped"), and k3s exited with status 1 for systemd to restart: about
 65s with no API server and ~15 controllers restarted afterwards. Trivy now
 runs 2 scans at a time and has not reproduced it, but the exposure remains
-for any burst of file deletion or creation on `/`. Options, cheapest first:
+for any burst of file deletion or creation on `/`.
 
-- Give etcd the dedicated LV mentioned above.
-- Make the control plane ride out a short stall instead of exiting, e.g.
-  `kube-controller-manager-arg: leader-elect-renew-deadline=30s` (and the
-  same for the scheduler); the stall itself lasted ~12s, the restart 65s.
+It is also not rare. Over the 14 days to 2026-12-08, more than 0.1% of etcd's
+WAL fsyncs took over a second in 350 minutes across 9 days (10.6% at the
+worst, on the evening of 2 Dec), and k3s restarted outside the 06:00-08:00
+update window on 6 of those days, at times that line up with the worst of it:
+9 restarts between 19:33 and 21:15 on 2 Dec alone (27 restarts in all over
+the fortnight, 19 of them off-window).
+
+What is in place:
+
+- **Ride out short stalls** (`k3s.tf`): the controller-manager and scheduler
+  now take 30s to give up their leader lease instead of 10s, so a stall like
+  2026-12-08's ~12s no longer has to become a 65s restart.
+- **Know when it restarts anyway** (`iac/prometheus/rules/k3s.yaml`):
+  `K3sRestarted` emails on any k3s restart outside the 06:00-08:00 UTC update
+  window. Checked against two weeks of history: 13 episodes covering all 19
+  off-window restarts (ones minutes apart merge), none for the eight
+  update-time ones.
+
+Not in place: **etcd on its own LV**, which fixes the cause rather than the
+symptom. A separate filesystem keeps etcd's fsyncs out of the root
+filesystem's journal, which is what stretched them to seconds. It is a manual
+procedure rather than Tofu, deliberately: it stops the control plane and
+moves the cluster's state, every Tofu state included, and a half-finished
+automated step would be worse than doing it by hand. About three minutes with
+no API server; pods keep running. Run it on the node, when you can watch it.
+
+### Runbook: move etcd onto its own LV
+
+```sh
+# 0. Check what the rest assumes.
+sudo ls /var/lib/rancher/k3s/server/db           # expect: etcd  snapshots
+sudo du -sh /var/lib/rancher/k3s/server/db/etcd  # well under 20G
+sudo vgs vg0                                     # plenty free
+mkfs.xfs --version && rsync --version | head -1  # else: sudo apt install -y xfsprogs rsync
+
+# 1. Snapshot etcd while it is running (kept in server/db/snapshots).
+sudo k3s etcd-snapshot save --name pre-etcd-lv && sudo k3s etcd-snapshot ls | tail -3
+
+# 2. Stop k3s. Pods keep running; the API is down from here.
+sudo systemctl stop k3s
+
+# 3. Create the LV and copy etcd onto it.
+sudo lvcreate -L 20G -n etcd vg0
+sudo mkfs.xfs /dev/vg0/etcd
+sudo mkdir -p /mnt/etcd-new && sudo mount /dev/vg0/etcd /mnt/etcd-new
+sudo rsync -aHX /var/lib/rancher/k3s/server/db/etcd/ /mnt/etcd-new/
+sudo du -s --apparent-size /var/lib/rancher/k3s/server/db/etcd /mnt/etcd-new   # must match
+sudo umount /mnt/etcd-new
+
+# 4. Mount it at etcd's path, persistently, and start k3s.
+sudo mv /var/lib/rancher/k3s/server/db/etcd /var/lib/rancher/k3s/server/db/etcd.old
+sudo mkdir /var/lib/rancher/k3s/server/db/etcd
+echo "UUID=$(sudo blkid -s UUID -o value /dev/vg0/etcd) /var/lib/rancher/k3s/server/db/etcd xfs defaults,noatime 0 0" | sudo tee -a /etc/fstab
+sudo mount /var/lib/rancher/k3s/server/db/etcd && findmnt /var/lib/rancher/k3s/server/db/etcd
+sudo systemctl start k3s
+```
+
+Then, from a machine with the kubeconfig: `kubectl get --raw /readyz` answers
+`ok`, and `kubectl -n kube-system get lease kube-controller-manager` shows a
+holder. After a few days, `sudo rm -rf /var/lib/rancher/k3s/server/db/etcd.old`.
+
+Notes:
+
+- The fstab entry has no `nofail` on purpose. If the LV ever fails to mount at
+  boot, the boot should stop there: otherwise k3s would start an empty etcd in
+  its place.
+- Snapshots stay on the root LV; only the live database moves. 20G is ample
+  for it.
+- The same disks still serve `/`. A metadata storm there no longer holds
+  etcd's fsyncs through the journal, but the raw device is still shared; if
+  stalls persist, the next step is a dedicated NVMe, which the LV is
+  `pvmove`-compatible with.
+- Rollback: stop k3s, `umount` the path, delete the fstab line, `mv` the
+  `.old` directory back, start k3s. The `pre-etcd-lv` snapshot covers the
+  worse case.
 
 

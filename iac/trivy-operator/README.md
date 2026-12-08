@@ -76,6 +76,13 @@ name-based check just misses them. Workloads scaled to zero are not scanned.
   1.4-3.0s, the embedded controller-manager missed its leader lease and k3s
   exited for systemd to restart. It is the teardown, not the scan, that
   hurts, so the limit is what bounds it. A full pass takes about 30 minutes.
+
+  The scratch cannot be moved off etcd's volume from here, so do not go
+  looking for a way: the scan job's `/tmp` is a disk-backed `emptyDir`
+  hard-coded in the operator, Trivy unpacks layers under `$TMPDIR` (so
+  `/tmp`), and the chart offers no way to set an environment variable on
+  scan containers, only extra volumes (`scanJobCustomVolumes`), and a second
+  mount at `/tmp` is rejected. It needs an upstream knob.
 - **2 CPU / 2Gi limits for scan jobs** (`trivy.resources`): scan jobs generate
   the SBOM client-side, so time and memory scale with image size. The chart's
   500m / 500M OOM-killed the scan of the runner image and left the convertx

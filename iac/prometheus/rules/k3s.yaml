@@ -1,0 +1,38 @@
+# k3s itself restarting. On a single node k3s is the control plane, and it
+# exits whenever the embedded controller-manager or scheduler gives up its
+# leader lease, which happens when etcd stalls on a slow disk (k3s/README.md,
+# "Known limitation"). That is a ~65s outage with every controller restarted
+# afterwards, and it was happening silently: 27 restarts in the fortnight to
+# 2026-12-08, 19 of them outside the update window.
+#
+# The k3s process is the one whose start time the etcd job scrapes: kubelet,
+# apiserver, scheduler, controller-manager and etcd all live inside it.
+#
+# Restarts between 06:00 and 08:00 UTC are the daily unattended-upgrades run
+# restarting k3s after a library update (needrestart, 24.04 default) and are
+# expected, so they are excluded. hour() is UTC; the observed window across
+# 14 days was 06:17-07:04. Anything else is worth an email: either the stall
+# above, a crash, or a k3s module apply (its installer restarts k3s).
+#
+# Validated against that history before being enabled: 13 episodes, covering
+# all 19 off-window restarts (ones minutes apart merge), none for the eight
+# update-time ones.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: k3s
+  namespace: default
+spec:
+  groups:
+  - name: k3s
+    rules:
+    - alert: K3sRestarted
+      expr: |
+        changes(process_start_time_seconds{job="etcd"}[15m]) > 0
+        unless on() (hour() >= 6 and hour() < 8)
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: k3s restarted outside the update window
+        description: 'The k3s process started again in the last 15 minutes, outside the 06:00-08:00 UTC unattended-upgrades window. If you did not apply the k3s module just now, find out why: journalctl -u k3s --utc --no-pager -o short-precise -n 300 and look for "Main process exited" and what precedes it. "leaderelection lost/stopped" after "slow fdatasync" means etcd stalled on the disk (k3s/README.md, Known limitation). Several of these in an evening mean an I/O storm is repeatedly taking the control plane down.'
