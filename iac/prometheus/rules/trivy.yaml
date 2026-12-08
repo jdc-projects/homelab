@@ -1,0 +1,81 @@
+# Trivy Operator findings (iac/trivy-operator/).
+#
+# The metrics are the operator's report summaries, scraped via its
+# ServiceMonitor. They carry namespace=<the scanned workload's namespace>, not
+# the trivy-operator namespace, so Alertmanager groups them per workload
+# namespace like every other alert.
+#
+# The three CVE expressions sit on max_over_time(...[6h]) on purpose. The
+# operator deletes and rebuilds every report after 24h
+# (OPERATOR_SCANNER_REPORT_TTL), and the nightly backup hibernates workloads,
+# so the raw series blink out for a minute or two. Without the range the level
+# alarm would resolve and re-fire - with send_resolved, an email each way -
+# on every rebuild. The cost is that a fix takes up to 6h to clear an alert.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: trivy-operator
+  namespace: default
+spec:
+  groups:
+  - name: trivy-operator
+    rules:
+    - alert: TrivyCriticalVulnerabilities
+      # Level alarm, one alert per image tag, in every namespace. Expect it to
+      # stay firing in several: most images are third-party and clear only when
+      # their chart or tag is bumped. Its Alertmanager route re-notifies weekly
+      # rather than on the global 12h repeat.
+      expr: |
+        max by (namespace, image_repository, image_tag) (
+          max_over_time(trivy_image_vulnerabilities{severity="Critical"}[6h])
+        ) > 0
+      for: 1h
+      labels:
+        severity: critical
+      annotations:
+        summary: "Critical vulnerabilities in {{ $labels.image_repository }}:{{ $labels.image_tag }} ({{ $labels.namespace }})"
+        description: 'Image {{ $labels.image_repository }}:{{ $labels.image_tag }} in namespace {{ $labels.namespace }} reports {{ $value }} critical vulnerabilities, all with a fix available. Fix it by bumping the image tag or chart in that app''s iac module. Detail: kubectl get vulnerabilityreports -n {{ $labels.namespace }}'
+    - alert: TrivyNewCriticalCVE
+      # Notification: a Critical CVE ID that is reported now but was not
+      # reported a day ago, deduplicated across images - one base-image CVE
+      # lights up many images at once. It resolves itself after ~24h, once the
+      # offset window sees the CVE, so this is "tell me once", not a standing
+      # alarm; TrivyCriticalVulnerabilities is the standing one.
+      #
+      # The first deploy emails once with every CVE already in the cluster,
+      # because all of them are new to Prometheus.
+      expr: |
+        sum by (vuln_id) (max_over_time(trivy_vulnerability_id{severity="Critical"}[6h]))
+        unless
+        sum by (vuln_id) (max_over_time(trivy_vulnerability_id{severity="Critical"}[6h] offset 1d))
+      for: 30m
+      labels:
+        severity: critical
+      annotations:
+        summary: "New critical CVE {{ $labels.vuln_id }}"
+        description: '{{ $labels.vuln_id }} is reported in {{ $value }} image/workload combinations and was not in the cluster a day ago. Affected images are in the Trivy Operator dashboard''s CVE table (filter on the CVE); TrivyCriticalVulnerabilities stays on the ones that are not fixed.'
+    - alert: TrivyExposedSecrets
+      # A secret such as a private key or token committed inside an image.
+      # Rare, and worth acting on wherever it shows up.
+      expr: |
+        max by (namespace, image_repository, image_tag) (
+          max_over_time(trivy_image_exposedsecrets{severity="Critical"}[6h])
+        ) > 0
+      for: 1h
+      labels:
+        severity: critical
+      annotations:
+        summary: "Critical exposed secret in {{ $labels.image_repository }}:{{ $labels.image_tag }} ({{ $labels.namespace }})"
+        description: 'Image {{ $labels.image_repository }}:{{ $labels.image_tag }} in namespace {{ $labels.namespace }} contains {{ $value }} critical exposed secret(s). Remove the secret from the image and rotate it: it is readable by anyone who can pull the image. Detail: kubectl get exposedsecretreports -n {{ $labels.namespace }}'
+    - alert: TrivyOperatorNoReports
+      # Tripwire for "running but not scanning". A down operator is already
+      # covered by TargetDown; this catches the quieter failure where reports
+      # expire (24h TTL) and nothing rebuilds them, which also leaves every
+      # panel and alert above silently empty.
+      expr: absent(trivy_image_vulnerabilities)
+      for: 2h
+      labels:
+        severity: warning
+      annotations:
+        summary: Trivy Operator is not producing vulnerability reports
+        description: 'No trivy_image_vulnerabilities series at all, i.e. not a single VulnerabilityReport in the cluster. Check the operator log (kubectl -n trivy-operator logs deploy/trivy-operator) and for failing scan jobs (kubectl -n trivy-operator get jobs).'

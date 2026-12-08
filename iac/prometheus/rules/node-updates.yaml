@@ -1,0 +1,23 @@
+# Host (node OS) update state, published by k3s/unattended-upgrades.tf.
+#
+# The node's node-update-status.timer writes node_reboot_required etc. to
+# node-exporter's textfile collector every 30 minutes. The node deliberately
+# never reboots itself (single-node cluster), so a pending reboot needs a
+# human; the dashboard shows it from the first minute, this waits a week.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-updates
+  namespace: default
+spec:
+  groups:
+  - name: node-updates
+    rules:
+    - alert: NodeRebootRequired
+      expr: node_reboot_required == 1
+      for: 7d
+      labels:
+        severity: warning
+      annotations:
+        summary: "Node {{ $labels.instance }} has needed a reboot for 7 days"
+        description: 'A package update needs a reboot to take effect (kernel, libc, ...) and nothing reboots this node on its own. Until then the running kernel and libraries stay on the pre-update versions. See what is waiting with cat /var/run/reboot-required.pkgs on the node, then sudo reboot when convenient. Nothing else needs draining: this is a single-node cluster.'

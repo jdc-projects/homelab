@@ -126,6 +126,35 @@ resource "helm_release" "kube_prometheus_stack" {
       name  = "prometheus.prometheusSpec.retention"
       value = "30d"
     },
+    # node-exporter textfile collector. Host timers drop *.prom files into
+    # this directory for node-exporter to serve (currently only
+    # k3s/unattended-upgrades.tf: node_reboot_required and friends). The
+    # directory is created on demand (DirectoryOrCreate) and mounted read-only;
+    # node-exporter runs as uid 65534, so writers must keep files world-readable.
+    {
+      name  = "prometheus-node-exporter.extraArgs[0]"
+      value = "--collector.textfile.directory=/var/lib/node_exporter/textfile_collector"
+    },
+    {
+      name  = "prometheus-node-exporter.extraHostVolumeMounts[0].name"
+      value = "textfile-dir"
+    },
+    {
+      name  = "prometheus-node-exporter.extraHostVolumeMounts[0].hostPath"
+      value = "/var/lib/node_exporter/textfile_collector"
+    },
+    {
+      name  = "prometheus-node-exporter.extraHostVolumeMounts[0].mountPath"
+      value = "/var/lib/node_exporter/textfile_collector"
+    },
+    {
+      name  = "prometheus-node-exporter.extraHostVolumeMounts[0].readOnly"
+      value = "true"
+    },
+    {
+      name  = "prometheus-node-exporter.extraHostVolumeMounts[0].type"
+      value = "DirectoryOrCreate"
+    },
     # Enable the remote-write receiver so the OTel collector can push
     # OTLP-sourced metrics via its prometheusremotewrite exporter.
     {
@@ -219,6 +248,15 @@ resource "helm_release" "kube_prometheus_stack" {
               - receiver: 'null'
                 matchers:
                   - severity = "none"
+              # Trivy's per-image level alarm stays firing for as long as an
+              # image is unpatched, which for third-party images can be weeks.
+              # On the 12h repeat below that is two emails a day per namespace;
+              # re-notify weekly instead. A newly alerting image still sends at
+              # once: a group notifies whenever its set of alerts changes.
+              - receiver: 'email'
+                matchers:
+                  - alertname = "TrivyCriticalVulnerabilities"
+                repeat_interval: 168h
           receivers:
             - name: 'null'
             - name: 'email'
