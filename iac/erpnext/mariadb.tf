@@ -83,12 +83,27 @@ resource "kubernetes_manifest" "erpnext_db" {
         }
       }
 
+      # Spell the block out as the API defaults it, so the exporter image can be
+      # pinned: with `spec.metrics` listed as a computed field the provider
+      # treated the whole block as server-owned and never applied changes to
+      # it. mariadb-operator (26.6.0 and 26.10.2 alike) still defaults to
+      # prom/mysqld-exporter v0.15.1, which carries CVE-2025-68121 and
+      # CVE-2024-24790; v0.21.0 has neither and still accepts the
+      # --config.my-cnf flag the operator passes.
       metrics = {
         enabled = true
 
+        exporter = {
+          image = "prom/mysqld-exporter:v0.21.0"
+          port  = 9104
+        }
+
+        username = "erpnext-db-metrics"
+
         passwordSecretKeyRef = {
-          name = kubernetes_secret.mariadb_metrics_password.metadata[0].name
-          key  = "password"
+          name     = kubernetes_secret.mariadb_metrics_password.metadata[0].name
+          key      = "password"
+          generate = false
         }
       }
 
@@ -100,7 +115,6 @@ resource "kubernetes_manifest" "erpnext_db" {
     "metadata.labels",
     "metadata.annotations",
     "spec.suspend",
-    "spec.metrics",
   ]
 
   field_manager {
