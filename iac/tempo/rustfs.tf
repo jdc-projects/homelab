@@ -13,7 +13,9 @@ resource "helm_release" "rustfs" {
 
   repository = "https://charts.rustfs.com/"
   chart      = "rustfs"
-  version    = "0.9.0"
+  # 1.0.7 ships rustfs 1.0.7, which clears brotli CVE-2026-111497; renders
+  # the same objects as 0.9.0 apart from the image.
+  version = "1.0.7"
 
   namespace = kubernetes_namespace.tempo.metadata[0].name
 

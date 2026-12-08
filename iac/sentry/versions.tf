@@ -45,9 +45,11 @@ locals {
   # https://valkey.io/valkey-helm/
   valkey_chart_version = "1.0.0"
 
-  # RustFS chart (object storage).
+  # RustFS chart (object storage). 1.0.7 ships rustfs 1.0.7, which clears
+  # brotli CVE-2026-111497; it renders the same objects as 0.9.0 apart from
+  # the image.
   # https://charts.rustfs.com/
-  rustfs_chart_version = "0.9.0"
+  rustfs_chart_version = "1.0.7"
 
   # =========================================================================
   # CR-based application versions
