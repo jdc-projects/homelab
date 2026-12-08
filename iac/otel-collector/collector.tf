@@ -38,8 +38,9 @@ resource "kubernetes_manifest" "otel_collector" {
       # `prometheusremotewrite` exporter we use to bridge OTLP metrics into
       # Prometheus. contrib has everything the k8s distro has (k8sattributes,
       # resource, ...) plus prometheusremotewrite. Pinned to match the
-      # operator's collector version.
-      image = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.156.0"
+      # operator's collector version (iac/otel-operator: chart 0.131.0 is
+      # operator 0.165.0, which targets collector 0.165.0).
+      image = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.165.0"
 
       # Explicit ports so the operator-generated Service exposes the OTLP
       # receivers. The collector's own metrics live on the operator-managed
