@@ -4,7 +4,7 @@ resource "helm_release" "grafana_operator" {
 
   repository = "oci://ghcr.io/grafana/helm-charts"
   chart      = "grafana-operator"
-  version    = "v5.20.0"
+  version    = "5.26.0"
 
   set = [
     {
