@@ -3,12 +3,12 @@ resource "null_resource" "ocis_helm_repo_clone" {
     always_run = timestamp()
     # The owncloud/ocis-charts repo does not publish versioned releases, so we
     # pin to a commit on `main` and bump deliberately. This pin is chart 0.8.0
-    # (appVersion 8.2.0): the 8.x app baseline, the storage-users
+    # (appVersion 8.2.4): the 8.x app baseline, the storage-users
     # clean-expired-uploads CronJob NATS fix, and optional (off by default)
     # MFA/Vault chart support. Note the 0.7 -> 0.8 jump also upgrades the ocis
     # app itself 7.1.4 -> 8.2.0. Get the latest SHA from:
     # https://github.com/owncloud/ocis-charts/commits/main/
-    commit_sha = "36a4490a94c033c610fcda0de7a62d25206bff02"
+    commit_sha = "d9fd9ac62ef4532a4b8ac8012389a1b41c1b1cf9"
   }
 
   provisioner "local-exec" {
