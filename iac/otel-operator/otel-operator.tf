@@ -3,7 +3,10 @@ resource "helm_release" "otel_operator" {
 
   repository = "https://open-telemetry.github.io/opentelemetry-helm-charts"
   chart      = "opentelemetry-operator"
-  version    = "0.120.1"
+  # Keep in step with the collector image in iac/otel-collector: the operator
+  # rewrites OpenTelemetryCollector config up to its own target collector
+  # version (versions.txt), and 0.165.0 targets collector 0.165.0.
+  version = "0.131.0"
 
   namespace = kubernetes_namespace.otel.metadata[0].name
 
