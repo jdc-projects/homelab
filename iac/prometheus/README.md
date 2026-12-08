@@ -29,6 +29,16 @@ The chart provides **infrastructure only** — no rules or dashboards:
 - **Grafana datasource**: Prometheus datasource in `grafana-datasource.tf`,
   set as default.
 
+- **Alertmanager configuration**: the Kubernetes Secret `alertmanager-config`,
+  defined in `alertmanager-config.tf`. It is deliberately not a chart value:
+  the helm provider prints a release's `values` in full in every plan and
+  apply (and `set_sensitive` does not help, the provider mirrors the merged
+  values into computed attributes regardless), and the config holds the SMTP
+  password. The chart is told to use an existing Secret and the Alertmanager
+  CR points at it, so the release carries only the name, and
+  `kubernetes_secret.data` is sensitive. The same goes for anything else
+  secret: keep it out of `values` and `set`.
+
 ## K3s cluster monitoring
 
 K3s bundles `kube-apiserver`, `kube-controller-manager`, `kube-scheduler`

@@ -195,76 +195,24 @@ resource "helm_release" "kube_prometheus_stack" {
       name  = "alertmanager.alertmanagerSpec.storage.volumeClaimTemplate.spec.resources.requests.storage"
       value = "5Gi"
     },
+    # Alertmanager's config (SMTP password included) lives in a Secret managed
+    # in alertmanager-config.tf, not in this release's values, which the helm
+    # provider prints in full. Tell the chart not to render its own config
+    # Secret, and point the Alertmanager CR at ours.
+    {
+      name  = "alertmanager.alertmanagerSpec.useExistingSecret"
+      value = "true"
+    },
+    {
+      name  = "alertmanager.alertmanagerSpec.configSecret"
+      value = kubernetes_secret.alertmanager_config.metadata[0].name
+    },
   ]
 
-  # Alertmanager config: SMTP email receiver for warning+ alerts. InfoInhibitor
-  # (severity=none) is routed to a null receiver to prevent email noise from
-  # internal framework alerts. Curated rules in prometheusrules.tf provide the
-  # alert definitions.
-  values = [
-    <<-EOF
-      alertmanager:
-        config:
-          global:
-            smtp_smarthost: "${var.smtp_host}:${var.smtp_port}"
-            smtp_from: "alertmanager@${var.server_base_domain}"
-            smtp_auth_username: "${var.smtp_username}"
-            smtp_auth_password: "${var.smtp_password}"
-            resolve_timeout: 5m
-          inhibit_rules:
-            - source_matchers:
-                - 'severity = critical'
-              target_matchers:
-                - 'severity =~ warning|info'
-              equal:
-                - 'namespace'
-                - 'alertname'
-            - source_matchers:
-                - 'severity = warning'
-              target_matchers:
-                - 'severity = info'
-              equal:
-                - 'namespace'
-                - 'alertname'
-            - source_matchers:
-                - 'alertname = InfoInhibitor'
-              target_matchers:
-                - 'severity = info'
-              equal:
-                - 'namespace'
-          route:
-            group_by: ['namespace']
-            group_wait: 30s
-            group_interval: 5m
-            repeat_interval: 12h
-            receiver: 'email'
-            routes:
-              # Watchdog always emails (confirms Alertmanager is working)
-              - receiver: 'email'
-                matchers:
-                  - alertname = "Watchdog"
-              # Drop framework alerts with no actionable severity
-              # (InfoInhibitor, etc.)
-              - receiver: 'null'
-                matchers:
-                  - severity = "none"
-              # Trivy's per-image level alarm stays firing for as long as an
-              # image is unpatched, which for third-party images can be weeks.
-              # On the 12h repeat below that is two emails a day per namespace;
-              # re-notify weekly instead. A newly alerting image still sends at
-              # once: a group notifies whenever its set of alerts changes.
-              - receiver: 'email'
-                matchers:
-                  - alertname = "TrivyCriticalVulnerabilities"
-                repeat_interval: 168h
-          receivers:
-            - name: 'null'
-            - name: 'email'
-              email_configs:
-                - to: "${var.admin_email}"
-                  send_resolved: true
-          templates:
-            - '/etc/alertmanager/config/*.tmpl'
-    EOF
-  ]
+  # No `values`: anything there is shown verbatim by plan and apply. The one
+  # thing that was, the Alertmanager config, is now a Secret; see
+  # alertmanager-config.tf.
+
+  # The Secret has to exist before the chart stops rendering its own.
+  depends_on = [kubernetes_secret.alertmanager_config]
 }
