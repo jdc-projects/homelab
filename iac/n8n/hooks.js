@@ -7,6 +7,8 @@
  * 3. Auto-redirect /setup to OIDC login (first OIDC user becomes owner)
  * 4. Find and update n8n's shell owner user instead of creating duplicate owner
  * 5. Set userManagement.isInstanceOwnerSetUp = true when shell owner is updated
+ * 6. n8n issues the session cookie through its HooksService instead of the hook signing a token
+ *    itself, and the user-creation helper is looked up under either of its names
  *
  * Original source: https://github.com/cweagans/n8n-oidc
  * Commit: f2961d6c6ac103989f4920523b6d3faad7547bc2
@@ -197,31 +199,17 @@ function getCookieSecret(context) {
   return hash;
 }
 
-function createAuthToken(user, jwtService) {
-  const payload = {
-    id: user.id,
-    hash: createUserHash(user),
-    usedMfa: false,
-  };
-
-  return jwtService.sign(payload, { expiresIn: '7d' });
-}
-
-function createUserHash(user) {
-  const payload = [user.email, user.password || ''];
-  if (user.mfaEnabled && user.mfaSecret) {
-    payload.push(user.mfaSecret.substring(0, 3));
-  }
-  return crypto.createHash('sha256').update(payload.join(':')).digest('base64').substring(0, 10);
-}
-
 function isValidEmail(email) {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 }
 
-const N8N_DI_PATH = '/usr/local/lib/node_modules/n8n/node_modules/@n8n/di';
-const N8N_JWT_SERVICE_PATH = '/usr/local/lib/node_modules/n8n/dist/services/jwt.service.js';
+const N8N_ROOT = '/usr/local/lib/node_modules/n8n';
+const N8N_DI_PATH = `${N8N_ROOT}/node_modules/@n8n/di`;
+const N8N_HOOKS_SERVICE_PATH = `${N8N_ROOT}/dist/services/hooks.service.js`;
+
+// Resolve a package from n8n's own install (this file is loaded from /hooks).
+const n8nRequire = (spec) => require(require.resolve(spec, { paths: [N8N_ROOT] }));
 
 module.exports = {
   n8n: {
@@ -235,9 +223,14 @@ module.exports = {
 
         console.log('[OIDC Hook] Initializing OIDC authentication...');
 
+        // n8n 2.43+ signs tokens for a purpose (sign(purpose, payload, options)), so signing the
+        // payload directly minted a token with no user in it. Its HooksService issues the real
+        // session cookie, whatever the token format of the running version.
         const { Container } = require(N8N_DI_PATH);
-        const { JwtService } = require(N8N_JWT_SERVICE_PATH);
-        const jwtService = Container.get(JwtService);
+        const { HooksService } = require(N8N_HOOKS_SERVICE_PATH);
+        const hooksService = Container.get(HooksService);
+        const { PersonRepository, UserRepository } = n8nRequire('@n8n/db');
+        const peopleRepository = Container.get(PersonRepository || UserRepository);
 
         const { app } = server;
         const cookieSecret = getCookieSecret();
@@ -247,13 +240,6 @@ module.exports = {
           secure: process.env.N8N_PROTOCOL === 'https',
           sameSite: 'lax',
           maxAge: 15 * 60 * 1000,
-        };
-
-        const authCookieOptions = {
-          httpOnly: true,
-          secure: process.env.N8N_PROTOCOL === 'https',
-          sameSite: 'lax',
-          maxAge: 7 * 24 * 60 * 60 * 1000,
         };
 
         /**
@@ -376,7 +362,15 @@ module.exports = {
                   role: { slug: 'global:member' },
                 };
 
-                const result = await User.createUserWithProject(userData);
+                // Newer n8n releases hand hooks the raw person table and keep the helper on the
+                // repository under its renamed User -> Person name.
+                const createWithProject =
+                  User.createUserWithProject?.bind(User) ??
+                  peopleRepository.createPersonWithProject?.bind(peopleRepository);
+                if (!createWithProject) {
+                  throw new Error('No user-creation helper found in this n8n version');
+                }
+                const result = await createWithProject(userData);
                 user = result.user;
 
                 console.log(`[OIDC Hook] Created member user with personal project: ${userInfo.email}`);
@@ -387,9 +381,9 @@ module.exports = {
               return res.redirect('/signin?error=' + encodeURIComponent('Failed to create or find user'));
             }
 
-            const authToken = createAuthToken(user, jwtService);
-
-            res.cookie('n8n-auth', authToken, authCookieOptions);
+            // n8n mints the session cookie itself: token format, hash and cookie flags are its
+            // business and have changed between versions.
+            hooksService.issueCookie(res, user);
 
             res.redirect('/');
           } catch (error) {
