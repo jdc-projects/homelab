@@ -165,7 +165,7 @@ resource "kubernetes_config_map" "kafka_jmx_metrics" {
 
 resource "kubernetes_manifest" "kafka" {
   manifest = {
-    apiVersion = "kafka.strimzi.io/v1beta2"
+    apiVersion = "kafka.strimzi.io/v1"
     kind       = "Kafka"
 
     metadata = {
@@ -226,7 +226,7 @@ resource "kubernetes_manifest" "kafka" {
 
 resource "kubernetes_manifest" "kafka_node_pool" {
   manifest = {
-    apiVersion = "kafka.strimzi.io/v1beta2"
+    apiVersion = "kafka.strimzi.io/v1"
     kind       = "KafkaNodePool"
 
     metadata = {
