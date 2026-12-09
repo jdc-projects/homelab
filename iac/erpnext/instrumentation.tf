@@ -30,6 +30,17 @@ resource "kubernetes_manifest" "erpnext_instrumentation" {
           {
             name  = "OTEL_SERVICE_NAME"
             value = "erpnext"
+          },
+          # Frappe v16.62 ships its own OpenTelemetry packages, FastAPI
+          # included, and FastAPI's telemetry code wants a constant that the
+          # injected copy of opentelemetry-api lacks (it comes first on
+          # PYTHONPATH). The injected instrumentation logs a traceback and
+          # skips FastAPI when it loads, which costs nothing, as nothing in
+          # ERPNext imports FastAPI, but the traceback lands at every process
+          # start. Tell it not to try. New pods only: it is read at startup.
+          {
+            name  = "OTEL_PYTHON_DISABLED_INSTRUMENTATIONS"
+            value = "fastapi"
           }
         ]
       }

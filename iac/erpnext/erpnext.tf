@@ -1,9 +1,16 @@
 locals {
   erpnext_domain     = "erpnext.${var.server_base_domain}"
   erpnext_image_repo = "ghcr.io/jdc-projects/erpnext-extended"
-  # v16.52.1 base carries Node 24.22.1 for the realtime process
-  # (CVE-2026-111497 / Node2Shell fix); versions <= v16.52.0 have Node <= 24.22.0.
-  erpnext_image_tag = "erpnext-v16.52.1-oidc-v0.4.0"
+
+  # These two change together: the chart has to be the one that ships the
+  # version the image is built on, and the image is built in
+  # jdc-projects/erpnext-extended before it is bumped here. The tag is
+  # erpnext-<ERPNext version>-oidc-<frappe-oidc-extended version>.
+  #
+  # Bumping the image runs the database migration first, then the rollout, then
+  # reopens the site: see migrate.tf.
+  erpnext_chart_version = "8.0.95"
+  erpnext_image_tag     = "erpnext-v16.62.0-oidc-v0.4.0"
 
   blocked_modules = [
     "Stock",
@@ -29,7 +36,7 @@ resource "helm_release" "erpnext" {
 
   repository = "https://helm.erpnext.com"
   chart      = "erpnext"
-  version    = "8.0.65"
+  version    = local.erpnext_chart_version
 
   timeout       = 600
   wait_for_jobs = true
@@ -41,7 +48,13 @@ resource "helm_release" "erpnext" {
   # apply the annotation (triggering a helm upgrade + rollout) before the CR is
   # created, leaving the new pod un-instrumented. Order the CR first so the
   # webhook sees it on admission.
-  depends_on = [kubernetes_manifest.erpnext_instrumentation]
+  #
+  # The migration goes first too, so that the new code rolls out onto a schema
+  # it has already migrated to (migrate.tf).
+  depends_on = [
+    kubernetes_manifest.erpnext_instrumentation,
+    kubernetes_job.erpnext_migrate,
+  ]
 
   values = [
     <<-EOT
