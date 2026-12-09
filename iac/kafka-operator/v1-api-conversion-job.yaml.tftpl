@@ -1,0 +1,120 @@
+# One-off Job that runs Strimzi's v1 API conversion tool against the cluster.
+# Rendered by terraform_data.strimzi_v1_api_conversion in kafka-operator.tf and
+# applied with kubectl; the RBAC is the set the tool's README asks for.
+#
+# The tool ships inside the operator image (up to 1.0.1; 1.1.0 dropped it), at
+# /opt/v1-api-conversion/bin/v1-api-conversion.sh. Two commands, in the order
+# the tool's docs give:
+#   convert-resource  converts every Kafka* / StrimziPodSet object to the v1
+#                     field names (applies the automatic field changes)
+#   crd-upgrade       makes v1 the CRDs' storage version, re-saves every
+#                     object, and removes the other versions from the CRDs'
+#                     status.storedVersions. Must run after convert-resource.
+# The re-save does not rewrite managedFields entries that were recorded under
+# v1beta2; kafka-operator.tf clears those once the v1-only CRDs are in.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: strimzi-v1-api-conversion
+  namespace: ${namespace}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: strimzi-v1-api-conversion
+rules:
+  - apiGroups:
+      - kafka.strimzi.io
+    resources:
+      - kafkas
+      - kafkanodepools
+      - kafkaconnects
+      - kafkaconnectors
+      - kafkabridges
+      - kafkamirrormaker2s
+      - kafkarebalances
+      - kafkatopics
+      - kafkausers
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - core.strimzi.io
+    resources:
+      - strimzipodsets
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+      - customresourcedefinitions/status
+    resourceNames:
+      - kafkabridges.kafka.strimzi.io
+      - kafkaconnectors.kafka.strimzi.io
+      - kafkaconnects.kafka.strimzi.io
+      - kafkamirrormaker2s.kafka.strimzi.io
+      - kafkanodepools.kafka.strimzi.io
+      - kafkarebalances.kafka.strimzi.io
+      - kafkas.kafka.strimzi.io
+      - kafkatopics.kafka.strimzi.io
+      - kafkausers.kafka.strimzi.io
+      - strimzipodsets.core.strimzi.io
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    # Required when converting KafkaBridge metrics configuration.
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - create
+      - patch
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: strimzi-v1-api-conversion
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: strimzi-v1-api-conversion
+subjects:
+  - kind: ServiceAccount
+    name: strimzi-v1-api-conversion
+    namespace: ${namespace}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: strimzi-v1-api-conversion
+  namespace: ${namespace}
+spec:
+  # Fail fast: the caller polls for success or failure and prints the log.
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: strimzi-v1-api-conversion
+      restartPolicy: Never
+      containers:
+        - name: strimzi-v1-api-conversion
+          image: ${image}
+          # convert-resource must complete for every object before crd-upgrade
+          # finalises the CRDs, hence the && .
+          command:
+            - /bin/sh
+            - -c
+            - >-
+              /opt/v1-api-conversion/bin/v1-api-conversion.sh convert-resource --all-namespaces --log-level INFO &&
+              /opt/v1-api-conversion/bin/v1-api-conversion.sh crd-upgrade --log-level INFO
