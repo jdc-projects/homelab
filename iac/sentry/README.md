@@ -73,6 +73,37 @@ print("reset:", u.email)
 EOF
 ```
 
+## Upgrading the chart
+
+`sentry_chart_version` and `sentry_image` are in `versions.tf`. The image tag
+has to carry the chart's appVersion, since every other component runs on that,
+and is built in `jdc-projects/sentry-oidc`. Check Sentry's upgrade page first:
+its hard-stops list decides whether the jump is allowed, and the chart's
+CHANGELOG lists the breaking changes per major version.
+
+The chart renders its workers (consumers, relay, taskworkers) as
+`post-install,post-upgrade` hooks, and Helm creates hook resources and then
+forgets them. So when a new chart version stops rendering one, nothing deletes
+the old Deployment: it keeps running the previous Sentry against the upgraded
+database, in the same consumer groups as whatever replaced it. After an
+upgrade, look for what the previous chart left behind:
+
+```bash
+kubectl -n sentry get deploy,rs,cm,sa -L helm.sh/chart
+```
+
+Whatever is still labelled with the old chart version, apart from the
+zero-replica old ReplicaSets of live Deployments, is an orphan and has to be
+deleted by hand. Going from 33.1.0 to 37.0.1 left twelve this way. A consumer
+group whose only member was one of them stays in Kafka with its last offsets
+until it expires; that is not lag.
+
+The hooks with a `hook-succeeded` delete policy (db-init, user-create and the
+snuba hooks) are removed when they complete, so no failed Job left in the
+namespace after an upgrade means they all ran. The Kafka provisioning job is a
+pre-upgrade hook: it creates any topics the new version needs, and never
+deletes ones that have left its list.
+
 ## Notes
 
 - **Backup scope** (velero): only the CNPG Postgres config DB (`sentry-db`, on

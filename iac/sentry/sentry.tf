@@ -34,13 +34,13 @@ resource "helm_release" "sentry" {
       email: "${var.admin_email}"
       existingSecret: "sentry-secrets"
 
-    # Custom Sentry image with the sentry-auth-oidc plugin baked in.
-    # All other images (snuba/relay/vroom/taskbroker/...) default to
-    # getsentry/<component>:<Chart.AppVersion>.
+    # Custom Sentry image with the sentry-auth-oidc plugin baked in, pinned in
+    # versions.tf. All other images (snuba/relay/vroom/taskbroker/...) default
+    # to getsentry/<component>:<Chart.AppVersion>.
     images:
       sentry:
-        repository: "ghcr.io/jdc-projects/sentry-oidc"
-        tag: "sentry-26.7.1-oidc-9.1.1"
+        repository: "${split(":", local.sentry_image)[0]}"
+        tag: "${split(":", local.sentry_image)[1]}"
 
     # ---- Bring-your-own dependencies (all in-cluster) ----
     postgresql:

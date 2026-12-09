@@ -6,7 +6,9 @@ locals {
   # Sentry Django image.
   # Custom image with OIDC SSO (Keycloak) via the sentry-auth-oidc plugin.
   # Source: https://github.com/jdc-projects/sentry-oidc
-  sentry_image = "ghcr.io/jdc-projects/sentry-oidc:sentry-26.7.1-oidc-9.1.1"
+  # The tag is `<Sentry version>-oidc-<plugin version>`, and the Sentry version
+  # has to be the chart's appVersion: every other component runs on that.
+  sentry_image = "ghcr.io/jdc-projects/sentry-oidc:sentry-26.11.0-oidc-9.1.1"
 
   # =========================================================================
   # Infrastructure images
@@ -36,7 +38,13 @@ locals {
 
   # Sentry chart (sentry-kubernetes/charts).
   # https://github.com/sentry-kubernetes/charts
-  sentry_chart_version = "33.1.0"
+  # 37.0.1 is appVersion 26.11.0, which every component but the Django image
+  # takes by default: snuba has nine fixable criticals at 26.7.1 and none from
+  # 26.10.1, and the memcached subchart moves to 1.6.45. None of the breaking
+  # changes between 33 and 37 touch this module (bundled Kafka, Redis and
+  # PgBouncer images, plaintext credentials), and 26.7.0 is the last hard stop
+  # in Sentry's upgrade list, so 26.7.1 -> 26.11.0 crosses none.
+  sentry_chart_version = "37.0.1"
 
   # Valkey chart. 1.0.0: valkey 9.1.3 clears the perl criticals, and it is the first
   # chart to ship redis_exporter v1.88.0 (0.12.x still ships v1.79.0,
