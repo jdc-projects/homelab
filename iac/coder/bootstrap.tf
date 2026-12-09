@@ -29,7 +29,10 @@
 # is shown once), so re-runs never mint duplicates.
 
 locals {
-  kubectl_image = "alpine/kubectl:1.33.4"
+  # 1.37.3 is the cluster's own Kubernetes version, and clears the three
+  # criticals 1.33.4 carries (openssl, Go stdlib); 1.35 and 1.36 still have one.
+  # https://hub.docker.com/r/alpine/kubectl/tags
+  kubectl_image = "alpine/kubectl:1.37.3"
 }
 
 resource "random_password" "coder_bootstrap_password" {

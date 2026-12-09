@@ -30,7 +30,9 @@ locals {
 
   # kubectl image for ClickHouse provisioning job.
   # https://hub.docker.com/r/alpine/kubectl/tags
-  kubectl_image = "alpine/kubectl:1.33.4"
+  # 1.37.3 is the cluster's own Kubernetes version, and clears the three
+  # criticals 1.33.4 carries (openssl, Go stdlib); 1.35 and 1.36 still have one.
+  kubectl_image = "alpine/kubectl:1.37.3"
 
   # =========================================================================
   # Helm chart versions
