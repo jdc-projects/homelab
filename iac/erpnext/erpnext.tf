@@ -160,6 +160,17 @@ resource "helm_release" "erpnext" {
           podAnnotations:
             "instrumentation.opentelemetry.io/inject-python": "true"
 
+      nginx:
+        # The frontend only passes Traefik's X-Forwarded-Proto on to gunicorn
+        # when this is on. Since frappe_docker PR #2064 (merged 19 Nov 2026)
+        # images default it to off, which had ERPNext building its Keycloak
+        # redirect_uri with http://, and Keycloak rejecting the login. Safe
+        # here: the only caller of this Service is Traefik, which sets the
+        # header from the connection itself rather than passing it on.
+        envVars:
+          - name: TRUST_UPSTREAM_FORWARDED_PROTO
+            value: "on"
+
       socketio:
         envVars:
           - name: FRAPPE_STREAM_LOGGING
