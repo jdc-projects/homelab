@@ -1,12 +1,15 @@
 # Backing Kafka for fn-kafka (KafkaSource) and fn-broker-* (Kafka Broker), using
 # the already-installed Strimzi operator (watchAnyNamespace=true, see
-# iac/kafka-operator). Mirrors the proven posthog/sentry inline Kafka pattern: a
+# iac/kafka-operator), on the v1 API that Strimzi 1.x serves. Mirrors the
+# proven posthog/sentry inline Kafka pattern: a
 # single KRaft broker (controller+broker node pool) with a plain 9092 listener.
 # No shared/central Kafka exists in the cluster, so each consumer brings its own
 # (see iac/modules/README.md coupling notes).
 
 locals {
-  test_kafka_version = "4.1.0"
+  # Has to be one the operator in iac/kafka-operator supports: Strimzi 1.3.1
+  # takes 4.2.0-4.3.2.
+  test_kafka_version = "4.2.2"
   test_kafka_topic   = "knative-test"
 }
 
@@ -14,7 +17,7 @@ resource "kubernetes_manifest" "test_kafka" {
   count = anytrue([var.enable_tests.kafka, var.enable_tests.broker]) ? 1 : 0
 
   manifest = {
-    apiVersion = "kafka.strimzi.io/v1beta2"
+    apiVersion = "kafka.strimzi.io/v1"
     kind       = "Kafka"
 
     metadata = {
@@ -55,7 +58,7 @@ resource "kubernetes_manifest" "test_kafka_node_pool" {
   count = anytrue([var.enable_tests.kafka, var.enable_tests.broker]) ? 1 : 0
 
   manifest = {
-    apiVersion = "kafka.strimzi.io/v1beta2"
+    apiVersion = "kafka.strimzi.io/v1"
     kind       = "KafkaNodePool"
 
     metadata = {
@@ -99,7 +102,7 @@ resource "kubernetes_manifest" "test_kafka_topic" {
   count = var.enable_tests.kafka ? 1 : 0
 
   manifest = {
-    apiVersion = "kafka.strimzi.io/v1beta2"
+    apiVersion = "kafka.strimzi.io/v1"
     kind       = "KafkaTopic"
 
     metadata = {
