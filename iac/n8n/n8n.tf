@@ -29,6 +29,17 @@ resource "kubernetes_config_map" "n8n_env" {
     OIDC_ISSUER_URL                   = data.terraform_remote_state.keycloak.outputs.keycloak_issuer_url
     OIDC_CLIENT_ID                    = keycloak_openid_client.n8n.client_id
     OIDC_REDIRECT_URI                 = "https://${local.n8n_domain}/auth/oidc/callback"
+    # n8n 3.0 lowers these three defaults. Set them to the 2.x values so the move to 3.x
+    # changes nothing but the image.
+    N8N_RUNNERS_TASK_TIMEOUT                         = "300"
+    N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES = "2147483648"
+    N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES             = "5000"
+    # n8n 3.0 enforces a nonce-based Content-Security-Policy. Cloudflare proxies this hostname
+    # with Rocket Loader on, and its bootstrap script carries no nonce, so the browser blocks it;
+    # n8n's own scripts, which Rocket Loader is then meant to start, never run: a blank page.
+    # {} disables the policy, which is how 2.x behaved (it only reported). Remove this once
+    # Rocket Loader is off for this hostname.
+    N8N_CONTENT_SECURITY_POLICY = "{}"
   }
 }
 
@@ -109,8 +120,11 @@ resource "kubernetes_deployment" "n8n" {
         }
 
         container {
-          # 2.44.7 bundles Node 26.12.1 (CVE-2026-111497 / Node2Shell fix).
-          image = "n8nio/n8n:2.44.7"
+          # 3.5.5 (n8n 3.x, stable since 3.4.1 on 26 Nov 2026) leaves one critical CVE in the
+          # image, the mongodb driver one (CVE-2026-126837) that no n8n release has fixed;
+          # 2.44.7 had seven. Starting on 3.x needs the HooksService-based hooks.js: n8n 2.50+
+          # moved the module the old hook loaded, and a failing n8n.ready hook stops n8n starting.
+          image = "n8nio/n8n:3.5.5"
           name  = "n8n"
 
           env_from {
