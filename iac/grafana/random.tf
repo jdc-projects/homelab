@@ -19,14 +19,17 @@ resource "random_password" "loki_gateway_password" {
   upper   = true
 }
 
-resource "random_password" "loki_minio_root_username" {
+# Loki's RustFS root credentials, used both to run the server and by Loki's S3
+# client directly (single-tenant homelab -> no separate readwrite app user).
+# Mirrors iac/tempo/random.tf.
+resource "random_password" "loki_rustfs_root_username" {
   length  = 16
   numeric = false
   special = false
   upper   = false
 }
 
-resource "random_password" "loki_minio_root_password" {
+resource "random_password" "loki_rustfs_root_password" {
   length  = 16
   numeric = true
   special = false
