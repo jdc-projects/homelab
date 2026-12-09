@@ -35,6 +35,7 @@ jobs:
 
     with:
       iac-dir: ./iac/github-org-runners
+      needs-kubectl: true
       runner-type: ${{ inputs.runner-type }}
 
   deploy-calico-operator:
@@ -50,6 +51,7 @@ jobs:
 
     with:
       iac-dir: ./iac/calico-operator
+      needs-kubectl: true
 
   deploy-calico:
     # The Installation CR — tells the operator to deploy Calico (calico-node,
@@ -63,6 +65,7 @@ jobs:
 
     with:
       iac-dir: ./iac/calico
+      needs-kubectl: true
 
   deploy-openebs:
     needs: [
@@ -151,6 +154,7 @@ jobs:
 
     with:
       iac-dir: ./iac/kafka-operator
+      needs-kubectl: true
 
   deploy-knative-operator:
     needs: [
@@ -193,6 +197,7 @@ jobs:
 
     with:
       iac-dir: ./iac/traefik
+      needs-kubectl: true
 
   deploy-cloudnative-pg:
     needs: [
