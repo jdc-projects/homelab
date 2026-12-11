@@ -22,8 +22,12 @@ resource "kubernetes_secret" "openldap_env" {
   }
 
   data = {
-    OPENLDAP_ADMIN_PASSWORD        = random_password.openldap_admin_password.result
-    OPENLDAP_CONFIG_ADMIN_PASSWORD = random_password.openldap_config_admin_password.result
+    OPENLDAP_ADMIN_PASSWORD         = random_password.openldap_admin_password.result
+    OPENLDAP_CONFIG_ADMIN_PASSWORD  = random_password.openldap_config_admin_password.result
+    OPENLDAP_TEST_ADMIN_PASSWORD    = random_password.openldap_test_admin_password.result
+    OPENLDAP_TEST_USER_PASSWORD     = random_password.openldap_test_user_password.result
+    OPENLDAP_TEST_GUEST_PASSWORD    = random_password.openldap_test_guest_password.result
+    OPENLDAP_TEST_DISABLED_PASSWORD = random_password.openldap_test_disabled_password.result
   }
 }
 
@@ -92,9 +96,20 @@ resource "kubernetes_deployment" "openldap" {
                 echo "Existing osixia data detected; skipping bootstrap."
                 exit 0
               fi
-              OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED="$(printf '%s' "$OPENLDAP_ADMIN_PASSWORD" | container run -- openldap-ctl password hash --stdin)"
-              OPENLDAP_BOOTSTRAP_CONFIG_ROOT_PASSWORD_HASHED="$(printf '%s' "$OPENLDAP_CONFIG_ADMIN_PASSWORD" | container run -- openldap-ctl password hash --stdin)"
-              export OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED OPENLDAP_BOOTSTRAP_CONFIG_ROOT_PASSWORD_HASHED
+              hash_pw() {
+                printf '%s' "$1" | container run -- openldap-ctl password hash --stdin
+              }
+              OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_ADMIN_PASSWORD")"
+              OPENLDAP_BOOTSTRAP_CONFIG_ROOT_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_CONFIG_ADMIN_PASSWORD")"
+              OPENLDAP_SEED_ADMIN_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_ADMIN_PASSWORD")"
+              OPENLDAP_SEED_TEST_ADMIN_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_TEST_ADMIN_PASSWORD")"
+              OPENLDAP_SEED_TEST_USER_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_TEST_USER_PASSWORD")"
+              OPENLDAP_SEED_TEST_GUEST_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_TEST_GUEST_PASSWORD")"
+              OPENLDAP_SEED_TEST_DISABLED_PASSWORD_HASHED="$(hash_pw "$OPENLDAP_TEST_DISABLED_PASSWORD")"
+              export OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED OPENLDAP_BOOTSTRAP_CONFIG_ROOT_PASSWORD_HASHED \
+                     OPENLDAP_SEED_ADMIN_PASSWORD_HASHED OPENLDAP_SEED_TEST_ADMIN_PASSWORD_HASHED \
+                     OPENLDAP_SEED_TEST_USER_PASSWORD_HASHED OPENLDAP_SEED_TEST_GUEST_PASSWORD_HASHED \
+                     OPENLDAP_SEED_TEST_DISABLED_PASSWORD_HASHED
               container --skip-process
             EOF
           ]

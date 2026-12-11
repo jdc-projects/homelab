@@ -8,7 +8,7 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
     # osixia/openldap creates the root dc=idm,dc=homelab entry via its built-in
     # 00-organization.ldif.template (0x ten-group). Prefix 10 puts the OUs in
     # the next ten-group so bootstrap separates them with a blank line.
-    "10-ous.ldif"    = <<-EOF
+    "10-ous.ldif"            = <<-EOF
       ## Build the people ou.
       dn: ou=people,dc=idm,dc=homelab
       objectClass: organizationalUnit
@@ -19,7 +19,7 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
       objectClass: organizationalUnit
       ou: groups
     EOF
-    "70-users.ldif"  = <<-EOF
+    "70-users.ldif.template" = <<-EOF
       # create admin user
       dn: uid=${random_password.openldap_admin_username.result},ou=people,dc=idm,dc=homelab
       objectClass: person
@@ -34,7 +34,7 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
       uidNumber: 5000
       gidNumber: 5000
       homeDirectory: /home/${random_password.openldap_admin_username.result}
-      userPassword: ${random_password.openldap_admin_password.result}
+      userPassword: $${OPENLDAP_SEED_ADMIN_PASSWORD_HASHED}
       memberOf: cn=system_admins,ou=groups,dc=idm,dc=homelab
 
       # create app test admin user
@@ -51,7 +51,7 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
       uidNumber: 6000
       gidNumber: 6000
       homeDirectory: /home/${random_password.openldap_test_admin_username.result}
-      userPassword: ${random_password.openldap_test_admin_password.result}
+      userPassword: $${OPENLDAP_SEED_TEST_ADMIN_PASSWORD_HASHED}
       memberOf: cn=app_admins,ou=groups,dc=idm,dc=homelab
 
       # create app test user
@@ -68,7 +68,7 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
       uidNumber: 6100
       gidNumber: 6100
       homeDirectory: /home/${random_password.openldap_test_user_username.result}
-      userPassword: ${random_password.openldap_test_user_password.result}
+      userPassword: $${OPENLDAP_SEED_TEST_USER_PASSWORD_HASHED}
       memberOf: cn=app_users,ou=groups,dc=idm,dc=homelab
 
       # create app test guest user
@@ -85,7 +85,7 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
       uidNumber: 6200
       gidNumber: 6200
       homeDirectory: /home/${random_password.openldap_test_guest_username.result}
-      userPassword: ${random_password.openldap_test_guest_password.result}
+      userPassword: $${OPENLDAP_SEED_TEST_GUEST_PASSWORD_HASHED}
       memberOf: cn=app_guests,ou=groups,dc=idm,dc=homelab
 
       # create app test disabled user
@@ -102,10 +102,10 @@ resource "kubernetes_config_map" "openldap_custom_ldifs" {
       uidNumber: 6300
       gidNumber: 6300
       homeDirectory: /home/${random_password.openldap_test_disabled_username.result}
-      userPassword: ${random_password.openldap_test_disabled_password.result}
+      userPassword: $${OPENLDAP_SEED_TEST_DISABLED_PASSWORD_HASHED}
       memberOf: cn=app_disabled,ou=groups,dc=idm,dc=homelab
     EOF
-    "80-groups.ldif" = <<-EOF
+    "80-groups.ldif"         = <<-EOF
       # create system admins group
       dn: cn=system_admins,ou=groups,dc=idm,dc=homelab
       objectClass: groupOfNames

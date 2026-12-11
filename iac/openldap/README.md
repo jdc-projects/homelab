@@ -10,10 +10,12 @@ homelab LDAP directory (`dc=idm,dc=homelab`), fronted by Traefik LDAPS terminati
 - **Schemas & overlays:** `osixia/openldap` v2 ships `core`, `cosine`, `inetorgperson`, and
   `rfc2307bis` schemas by default, and enables the `memberof` and `refint` overlays via
   `OPENLDAP_BOOTSTRAP_MEMBEROF=true` and `OPENLDAP_BOOTSTRAP_REFINT=true`.
-- **Root passwords:** `openldap-bootstrap` (init container) hashes the `random_password`
-  values from `openldap-env` Secret with Argon2 (`openldap-ctl password hash --stdin`) on
-  first boot and runs `container --skip-process` so the long-running `slapd` container does
-  not hold plaintext root passwords in its environment.
+- **Password hashing:** `openldap-bootstrap` (init container) hashes the root passwords and
+  all seeded user passwords from `openldap-env` Secret with randomly-salted Argon2id
+  (`openldap-ctl password hash --stdin`) on first boot, rendering `70-users.ldif.template`
+  via `osixia`'s built-in `envsubst` and running `container --skip-process`. Neither the
+  `openldap-custom-ldifs` ConfigMap nor the running `slapd` container holds plaintext
+  passwords.
 - **ACLs (`openldap-config.tf`):** `osixia/openldap` v2 is deny-by-default. Luminary binds as
   the MDB rootDN (`cn=<admin>,dc=idm,dc=homelab`), while Keycloak, OCIS, and Vaultwarden bind
   as the directory entry `uid=<admin>,ou=people,dc=idm,dc=homelab`. `66-admin-entry-acl.ldif`
@@ -21,9 +23,7 @@ homelab LDAP directory (`dc=idm,dc=homelab`), fronted by Traefik LDAPS terminati
   `entryUUID`, `createTimestamp`, `modifyTimestamp`) while keeping `userPassword` and
   `shadowLastChange` denied and anonymous access closed.
 - **Storage layout:** The `openldap` PVC mounts `osixia/slapd.d`, `osixia/openldap-data`, and
-  `osixia/openldap-backups` via `sub_path` (owned by UID/GID `911`). Legacy Bitnami files
-  (`data/`, `slapd.d/`) remain at the PVC root after the 2026-12 migration and can be removed
-  manually once no longer needed for rollback.
+  `osixia/openldap-backups` via `sub_path` (owned by UID/GID `911`).
 
 ## Observability
 
