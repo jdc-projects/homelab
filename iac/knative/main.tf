@@ -17,7 +17,7 @@ terraform {
     }
 
     # Required by the shared ingress module (used by the Tier-2 test fn); only
-    # actually invoked when auth_mode is an oidc mode. Mirrors iac/13ft.
+    # actually invoked when auth_mode is an oidc mode.
     keycloak = {
       source  = "keycloak/keycloak"
       version = "~> 5.8"
