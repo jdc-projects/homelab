@@ -8,8 +8,8 @@ into a custom image ([jdc-projects/sentry-oidc](https://github.com/jdc-projects/
 
 The plugin is installed and its `OIDC_*` settings are injected into
 `sentry.conf.py` (see `config.sentryConfPy` in `sentry.tf`). A Keycloak OIDC
-client (`keycloak.tf`) and Traefik IngressRoutes for web + relay are provisioned
-automatically.
+client (`keycloak.tf`) and three Traefik IngressRoutes (web, relay, api) are
+provisioned automatically (see Ingress below).
 
 ## One-time post-deploy setup
 
@@ -72,6 +72,46 @@ u.save()
 print("reset:", u.email)
 EOF
 ```
+
+## Ingress (three routes, geoblock per route)
+
+`ingress.tf` builds three IngressRoutes on `sentry.<domain>` with the shared
+ingress module. Sentry handles its own auth, so none use edge auth; what
+differs is the match and whether the UK-only geoblock middleware is attached.
+
+| Route | Matches | Backend | Reachable from |
+|---|---|---|---|
+| `sentry-relay` | `^/api/(store/|[1-9][0-9]*/)` | Relay | anywhere, DSN only |
+| `sentry-api` | the allow-list in `sentry_api_public_paths` | Sentry web | anywhere, token required |
+| `sentry-web` | everything else | Sentry web | UK only |
+
+- **`sentry-relay`** is SDK ingestion (envelopes, minidumps, CSP reports, cron
+  check-ins). It is world-open because browser SDKs report from wherever users
+  are, and a DSN key is public by design.
+- **`sentry-api`** is the token-authenticated API that CI calls from outside the
+  UK: what `sentry-cli` needs for releases and uploads, and what the
+  `jianyuan/sentry` provider needs for `sentry_team`, `sentry_project` and
+  `sentry_key`. That includes `internal/health/`, which the provider calls at
+  startup and aborts on unless it gets a 200.
+- **`sentry-web`** keeps the geoblock: the UI, SSO, `/api/0/auth/*`, users,
+  auth tokens, org members and settings, event reading, and `/api/0/relays/*`
+  (UK-only because `SENTRY_RELAY_OPEN_REGISTRATION` is on).
+
+Things to know:
+
+- **Nothing rate-limits ingestion.** No DSN key has a rate limit and no
+  `project-abuse-quota.*` option is set, so Relay's per-request limits are the
+  only cap on what a public DSN can push. Setting quotas is deferred to a
+  hardening pass.
+- **Tokens work worldwide on the open paths.** Give CI a token scoped to what it
+  does (`org:read` + `project:releases` for `sentry-cli`, team and project
+  read/write for the provider), not the admin token the bootstrap Job mints.
+- **A non-UK pipeline getting an empty 403** on an `/api/0/` path has hit one
+  that isn't listed. Add the path to `sentry_api_public_paths` rather than
+  widening a prefix.
+- The only listed paths that answer without a token are the API index and the
+  tokenised install-link download for mobile builds
+  (`files/installablepreprodartifact/…`).
 
 ## Upgrading the chart
 
