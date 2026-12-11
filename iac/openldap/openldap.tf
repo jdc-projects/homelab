@@ -64,16 +64,7 @@ resource "kubernetes_deployment" "openldap" {
             <<-EOF
               set -eu
               mkdir -p /mnt/openldap/osixia/slapd.d /mnt/openldap/osixia/openldap-data /mnt/openldap/osixia/openldap-backups
-              if [ -f /mnt/openldap/data/data.mdb ] && [ -d /mnt/openldap/slapd.d/cn=config ] && [ ! -f /mnt/openldap/osixia/openldap-backups/.migrated-from-bitnami ]; then
-                echo "Bitnami data detected without migration marker; preparing clean one-time migration."
-                find /mnt/openldap/osixia/slapd.d -mindepth 1 -maxdepth 1 ! -name "lost+found" -exec rm -rf {} +
-                find /mnt/openldap/osixia/openldap-data -mindepth 1 -maxdepth 1 ! -name "lost+found" -exec rm -rf {} +
-                touch /migration/need-migrate
-              else
-                echo "No Bitnami migration needed."
-              fi
               chown -R 911:911 /mnt/openldap/osixia
-              chmod 1777 /migration
             EOF
           ]
 
@@ -84,46 +75,6 @@ resource "kubernetes_deployment" "openldap" {
           volume_mount {
             mount_path = "/mnt/openldap"
             name       = "openldap-data"
-          }
-
-          volume_mount {
-            mount_path = "/migration"
-            name       = "migration"
-          }
-        }
-
-        init_container {
-          image = "ghcr.io/open-bitnami/containers/openldap:2.6.10"
-          name  = "openldap-migrate-export"
-
-          command = [
-            "sh",
-            "-c",
-            <<-EOF
-              set -eu
-              if [ ! -f /migration/need-migrate ]; then
-                echo "No migration flagged; skipping Bitnami export."
-                exit 0
-              fi
-              echo "Exporting Bitnami OpenLDAP data for dc=idm,dc=homelab..."
-              /opt/bitnami/openldap/sbin/slapcat -F /bitnami/openldap/slapd.d -b "dc=idm,dc=homelab" > /migration/bitnami-migration-data.ldif
-              grep -q "^dn: dc=idm,dc=homelab$" /migration/bitnami-migration-data.ldif
-              echo "Exported $(grep -c '^dn: ' /migration/bitnami-migration-data.ldif) entries."
-            EOF
-          ]
-
-          security_context {
-            run_as_user = 1001
-          }
-
-          volume_mount {
-            mount_path = "/bitnami/openldap"
-            name       = "openldap-data"
-          }
-
-          volume_mount {
-            mount_path = "/migration"
-            name       = "migration"
           }
         }
 
@@ -145,14 +96,6 @@ resource "kubernetes_deployment" "openldap" {
               OPENLDAP_BOOTSTRAP_CONFIG_ROOT_PASSWORD_HASHED="$(printf '%s' "$OPENLDAP_CONFIG_ADMIN_PASSWORD" | container run -- openldap-ctl password hash --stdin)"
               export OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED OPENLDAP_BOOTSTRAP_CONFIG_ROOT_PASSWORD_HASHED
               container --skip-process
-              if [ -f /migration/bitnami-migration-data.ldif ]; then
-                echo "Restoring exported Bitnami data into osixia DB 1..."
-                gzip -c /migration/bitnami-migration-data.ldif > /var/lib/openldap/openldap-backups/bitnami-migration-data.gz
-                container run -- openldap-ctl restore bitnami-migration --data --force
-                container run -- slapcat -F /etc/openldap/slapd.d -n 1 | grep -q "^dn: dc=idm,dc=homelab$"
-                echo "Restored $(container run -- slapcat -F /etc/openldap/slapd.d -n 1 | grep -c '^dn: ') entries."
-                touch /var/lib/openldap/openldap-backups/.migrated-from-bitnami
-              fi
             EOF
           ]
 
@@ -196,11 +139,6 @@ resource "kubernetes_deployment" "openldap" {
             mount_path = "/var/lib/openldap/openldap-backups"
             name       = "openldap-data"
             sub_path   = "osixia/openldap-backups"
-          }
-
-          volume_mount {
-            mount_path = "/migration"
-            name       = "migration"
           }
         }
 
@@ -290,12 +228,6 @@ resource "kubernetes_deployment" "openldap" {
           persistent_volume_claim {
             claim_name = kubernetes_persistent_volume_claim.openldap.metadata[0].name
           }
-        }
-
-        volume {
-          name = "migration"
-
-          empty_dir {}
         }
       }
     }
