@@ -73,6 +73,19 @@ print("reset:", u.email)
 EOF
 ```
 
+## Signup
+
+Email/password signup is off: `auth.register: false` in `sentry.tf`. Sentry
+only offers registration when that flag and the `auth.allow-registration`
+option are both on, and the option is off (Sentry's default).
+
+Keycloak signups are separate and stay on. The SSO pipeline creates the account
+and the org membership (default role) without consulting either switch, so a
+first-time Keycloak login gets a "continue" page and then an account. Anyone
+with an account in the realm therefore becomes a member, so the realm's own
+user policy is Sentry's. Inviting people by email still works: a valid invite
+allows registration even with signup off.
+
 ## Ingress (three routes, geoblock per route)
 
 `ingress.tf` builds three IngressRoutes on `sentry.<domain>` with the shared

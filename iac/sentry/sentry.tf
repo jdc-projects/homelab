@@ -34,6 +34,15 @@ resource "helm_release" "sentry" {
       email: "${var.admin_email}"
       existingSecret: "sentry-secrets"
 
+    # Email/password signup is off. Sentry only offers registration when this
+    # flag AND the `auth.allow-registration` option are both on, and the option
+    # is off (Sentry's default), so the chart's default of true was already a
+    # no-op: set it to match. SSO signups consult neither switch. The SSO
+    # pipeline creates the account and the org membership on its own, so a
+    # first-time Keycloak login still gets an account.
+    auth:
+      register: false
+
     # Custom Sentry image with the sentry-auth-oidc plugin baked in, pinned in
     # versions.tf. All other images (snuba/relay/vroom/taskbroker/...) default
     # to getsentry/<component>:<Chart.AppVersion>.
