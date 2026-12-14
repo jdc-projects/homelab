@@ -174,3 +174,9 @@ deletes ones that have left its list.
   migrations through the same host the app uses.
 - **ClickHouse** uses the AVX2-compat image (`clickhouse_compat_image`) and sets
   `allow_dimensions_outside_sorting_key=1` (Snuba's migrations require it).
+- **ClickHouse system logs** are kept for 30 days, with `text_log` at
+  `information` (`clickhouse_log_retention_days` in `clickhouse.tf`). Left at the
+  operator's defaults they have no TTL and fill the data volume. Changing a log
+  table's definition makes ClickHouse rename the old table to `<name>_0`; the
+  `clickhouse-log-cleanup` Job drops those copies on deploy, so ClickHouse's own
+  log history from before such a change is lost. Sentry's data is untouched.
