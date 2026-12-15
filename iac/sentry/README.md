@@ -159,14 +159,20 @@ deletes ones that have left its list.
 
 ## Notes
 
-- **Backup scope** (velero): only the CNPG Postgres config DB (`sentry-db`, on
-  `openebs-zfs-localpv-random`) is backed up — it holds orgs, projects, users,
-  rules, tokens (all manual config). ClickHouse, Kafka, taskbroker and RustFS
-  volumes use `openebs-zfs-localpv-bulk-no-backup` (skipped via the velero
-  resource-policy): analytics data and release artifacts are treated as
-  disposable in DR. After a restore, Postgres comes back populated and
+- **Backup scope** (velero): the CNPG Postgres DB (`sentry-db`, on
+  `openebs-zfs-localpv-random`) holds orgs, projects, users, rules, tokens and
+  event bodies (nodestore); RustFS (`rustfs-data`, on `openebs-zfs-localpv-bulk`)
+  holds the file store (source maps, debug files, attachments, avatars). Both
+  are backed up. ClickHouse, Kafka and taskbroker volumes use
+  `openebs-zfs-localpv-bulk-no-backup` (skipped via the velero
+  resource-policy): Kafka and taskbroker only hold in-flight work, and
+  ClickHouse is the event index, treated as disposable in DR. After a restore,
+  issues come back but their past events can't be browsed or searched;
   ClickHouse/Kafka come back empty (schema + topics re-provisioned by the
   operators/jobs).
+- **Nightly backup** stops (hibernates) only workloads with a backed-up volume,
+  so it leaves Kafka and ClickHouse running and stops just `sentry-db`, for
+  roughly ten minutes. Kafka must stay up: Relay drops events it can't deliver.
 - **Valkey is unauthenticated** (mirrors the PostHog module). The valkey.io chart
   uses ACL-based auth (`auth.aclUsers`), not a simple `auth.password`; wiring
   that is deferred to a hardening pass.

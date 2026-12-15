@@ -51,4 +51,10 @@ resource "kubernetes_job" "rustfs_provision" {
   }
 
   depends_on = [helm_release.rustfs]
+
+  # A new volume starts with no buckets, so create them again whenever it is
+  # replaced, even if this run's Job hasn't expired yet.
+  lifecycle {
+    replace_triggered_by = [kubernetes_persistent_volume_claim.rustfs_data]
+  }
 }

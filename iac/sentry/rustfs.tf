@@ -2,15 +2,19 @@ locals {
   rustfs_svc = "rustfs-svc"
 }
 
-resource "kubernetes_persistent_volume_claim" "rustfs" {
+# Backed up by velero: RustFS holds Sentry's file store (source maps, debug
+# files, attachments, avatars), which nothing regenerates after a restore.
+# Replaced the unbacked "rustfs" PVC (bulk-no-backup) while the bucket was
+# still empty; a storage class can't change in place.
+resource "kubernetes_persistent_volume_claim" "rustfs_data" {
   metadata {
-    name      = "rustfs"
+    name      = "rustfs-data"
     namespace = local.ns
   }
 
   spec {
     access_modes       = ["ReadWriteOnce"]
-    storage_class_name = "openebs-zfs-localpv-bulk-no-backup"
+    storage_class_name = "openebs-zfs-localpv-bulk"
 
     resources {
       requests = {
@@ -39,7 +43,7 @@ resource "helm_release" "rustfs" {
     { name = "fullnameOverride", value = "rustfs" },
     { name = "mode.standalone.enabled", value = "true" },
     { name = "mode.distributed.enabled", value = "false" },
-    { name = "mode.standalone.existingClaim.dataClaim", value = kubernetes_persistent_volume_claim.rustfs.metadata[0].name },
+    { name = "mode.standalone.existingClaim.dataClaim", value = kubernetes_persistent_volume_claim.rustfs_data.metadata[0].name },
     { name = "config.rustfs.obs_log_directory", value = "" },
     { name = "config.rustfs.region", value = "us-east-1" },
     { name = "ingress.enabled", value = "false" },
