@@ -38,7 +38,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh clusters.postgresql.cnpg.io '.metadata | pick(["name", "namespace"])' databases
+          utils/discover-hibernate-matrix.sh clusters.postgresql.cnpg.io '.metadata | pick(["name", "namespace"])' databases cnpg.io/cluster
 
   get-clickhouse-databases:
     runs-on: self-hosted
@@ -54,7 +54,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh clickhouseinstallations '{"name": .metadata.name, "namespace": .metadata.namespace, "replicas": (.spec.configuration.clusters[0].layout.replicasCount // 1)}' databases
+          utils/discover-hibernate-matrix.sh clickhouseinstallations '{"name": .metadata.name, "namespace": .metadata.namespace, "replicas": (.spec.configuration.clusters[0].layout.replicasCount // 1)}' databases clickhouse.altinity.com/chi
 
   get-clickhouse-keeper-databases:
     runs-on: self-hosted
@@ -70,7 +70,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh clickhousekeeperinstallations '{"name": .metadata.name, "namespace": .metadata.namespace}' databases
+          utils/discover-hibernate-matrix.sh clickhousekeeperinstallations '{"name": .metadata.name, "namespace": .metadata.namespace}' databases clickhouse-keeper.altinity.com/chk
 
   get-mariadb-databases:
     runs-on: self-hosted
@@ -86,7 +86,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases
+          utils/discover-hibernate-matrix.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance
 
   hibernate-postgres-databases:
     needs: [
@@ -220,7 +220,7 @@ jobs:
       - name: "Get Kafka clusters"
         id: "get-clusters"
         run: |
-          utils/discover-hibernate-matrix.sh kafkas.kafka.strimzi.io '.metadata | pick(["name", "namespace"])' clusters
+          utils/discover-hibernate-matrix.sh kafkas.kafka.strimzi.io '.metadata | pick(["name", "namespace"])' clusters strimzi.io/cluster
 
   hibernate-kafka-operator:
     # Only stop/start the operator when there's at least one cluster to
@@ -299,7 +299,7 @@ jobs:
       - name: "Get OpenSearch clusters"
         id: "get-clusters"
         run: |
-          utils/discover-hibernate-matrix.sh opensearchclusters.opensearch.org '.metadata | pick(["name", "namespace"])' clusters
+          utils/discover-hibernate-matrix.sh opensearchclusters.opensearch.org '.metadata | pick(["name", "namespace"])' clusters opster.io/opensearch-cluster
 
   hibernate-opensearch-operator:
     # Only stop/start the operator when there's at least one cluster to
@@ -381,7 +381,7 @@ jobs:
       - name: "Get Elasticsearch clusters"
         id: "get-clusters"
         run: |
-          utils/discover-hibernate-matrix.sh elasticsearches.elasticsearch.k8s.elastic.co '.metadata | pick(["name", "namespace"])' clusters
+          utils/discover-hibernate-matrix.sh elasticsearches.elasticsearch.k8s.elastic.co '.metadata | pick(["name", "namespace"])' clusters elasticsearch.k8s.elastic.co/cluster-name
 
   hibernate-elasticsearch-clusters:
     needs: [
