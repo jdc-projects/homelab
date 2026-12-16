@@ -53,10 +53,10 @@ locals {
   # The pin is a hard deadline: GitHub stops dispatching jobs to runners once
   # a version passes its runtime deprecation date. Check with:
   #   gh api /repos/jdc-projects/homelab/actions/runners/deprecations/<version>
-  # (2.339.0 has no date announced yet; keep this within ~30 days of each
+  # (2.339.1 has no date announced yet; keep this within ~30 days of each
   # upstream actions/runner release and rebuild the image in
   # jdc-projects/runner).
-  runner_version = "2.339.0"
+  runner_version = "2.339.1"
 
   # Docker-in-Docker sidecar for the runner pods (scale-set.tf). Kept in step
   # with the docker CLI that ghcr.io/jdc-projects/runner inherits from
@@ -64,8 +64,9 @@ locals {
   # client never leads or trails the daemon it talks to. Bump with the image.
   # The base is actions-runner at the runner version: the build workflow passes
   # it as BASE_IMAGE, overriding the Dockerfile's default, which is older.
-  # 29.3.0 in actions-runner 2.333.1 is not what runs; 29.10.1 in 2.339.0 is.
-  # 29.10.2-dind is the same minor as that and includes the 29.10.2 security
-  # fixes (BuildKit, Go, x/net, x/crypto, gRPC).
+  # 29.3.0 in actions-runner 2.333.1 is not what runs; 29.10.2 in 2.339.1 is.
+  # 29.10.2-dind is that same version, so client and daemon match exactly.
+  # (The pin already was 29.10.2 for the 29.10.1 CLI in 2.339.0, kept on the
+  # same minor for its security fixes; this image caught up.)
   dind_version = "29.10.2"
 }
