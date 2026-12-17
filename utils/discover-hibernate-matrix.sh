@@ -18,8 +18,10 @@ set -euo pipefail
 # Hibernating a workload velero never snapshots is pointless churn, and for
 # some (a Kafka others write to) it loses data. So a CR is dropped when:
 #   - its namespace is labeled velero.io/exclude-from-backup=true, or
-#   - pvc-label is given, the CR has PVCs, and every one of them uses a
-#     storage class that velero's resource-policy ConfigMap skips, or
+#   - pvc-label is given, the CR has PVCs, and velero skips every one of them:
+#     each is labeled velero.io/exclude-from-backup=true or uses a storage
+#     class that velero's resource-policy ConfigMap skips (a MariaDB set up with
+#     iac/modules/mariadb-nightly-backup, for one), or
 #   - single-volume is "live" and all of the CR's data is on one volume. That
 #     is one atomic ZFS snapshot, which a crash-safe store recovers from like a
 #     power cut, so it can stay up. With several volumes, each would be captured
@@ -52,6 +54,8 @@ if [ -n "$pvc_label" ]; then
   if [ -z "$skipped_classes" ]; then
     echo "No storage classes skipped by velero's resource-policy; storage class check off." >&2
   fi
+  # Stands in for the class of a PVC velero skips by label.
+  skipped_classes=$(printf '%s\n' "$skipped_classes" "label:velero.io/exclude-from-backup" | sed '/^$/d')
   kubectl get pvc -A -l "$pvc_label" -o yaml > pvcs.yml
   for cr in $(yq '.items[] | .metadata.namespace + "/" + .metadata.name' clusters.yml); do
     # Storage class of each volume. Unbound PVCs (e.g. the OpenSearch
@@ -59,7 +63,7 @@ if [ -n "$pvc_label" ]; then
     classes=$(NS="${cr%%/*}" NAME="${cr#*/}" LABEL="$pvc_label" yq '.items[]
       | select(.metadata.namespace == strenv(NS) and .metadata.labels[strenv(LABEL)] == strenv(NAME))
       | select(.status.phase == "Bound")
-      | .spec.storageClassName' pvcs.yml)
+      | if .metadata.labels["velero.io/exclude-from-backup"] == "true" then "label:velero.io/exclude-from-backup" else .spec.storageClassName end' pvcs.yml)
     [ -n "$classes" ] || continue
     if [ -n "$skipped_classes" ] && [ -z "$(grep -vxF -f <(printf '%s\n' "$skipped_classes") <<< "$classes")" ]; then
       echo "Skipping $cr: velero backs up none of its volumes ($(sort -u <<< "$classes" | paste -sd ' ' -))." >&2

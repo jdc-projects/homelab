@@ -50,6 +50,9 @@ jobs:
     ]
     runs-on: self-hosted
 
+    outputs:
+      mariadb-backup: ${{ steps.mariadb-backup.outcome }}
+
     steps:
       - name: "Repo checkout"
         uses: actions/checkout@v7
@@ -76,6 +79,14 @@ jobs:
       - name: "Delete failed backups"
         if: steps.get-failed-backups-to-delete.outputs.failed-backups-to-delete != ''
         run: velero delete backup ${{ steps.get-failed-backups-to-delete.outputs.failed-backups-to-delete }} --confirm
+      # Online backups of the MariaDBs set up with iac/modules/mariadb-nightly-backup,
+      # just before velero copies their backup volumes. A failure doesn't hold up
+      # the velero backup (it then copies the previous night's); check-backup-success
+      # reports it.
+      - name: "Back up MariaDB databases"
+        id: mariadb-backup
+        continue-on-error: true
+        run: utils/mariadb-nightly-backup.sh "${{ github.run_id }}-${{ github.run_attempt }}"
       - name: "Start backup"
         run: retry --times="$BACKUP_START_MAX_RETRIES" --delay="$BACKUP_START_RETRY_DELAY" -- velero create backup --from-schedule nightly
       - name: "Wait for snapshots"
@@ -117,6 +128,11 @@ jobs:
         run: |
           velero get backups -o yaml > backups.yml
           kubectl -n "$(yq '.items[-1].metadata.namespace' backups.yml)" wait backups.velero.io "$(yq '.items[-1].metadata.name' backups.yml)" --timeout 2h --for "jsonpath={.status.phase}=Completed"
+      - name: "Check MariaDB backups"
+        if: ${{ !cancelled() && needs.start-velero-backup.outputs.mariadb-backup != 'success' }}
+        run: |
+          echo "::error::A nightly MariaDB backup failed (see the start-velero-backup job), so velero copied the previous one."
+          exit 1
 
   restart-databases:
     needs: [
