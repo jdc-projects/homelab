@@ -58,9 +58,24 @@ jobs:
     with:
       iac-dir: ./iac/velero-restore
 
-  run-deploy:
+  # The nightly backup captures some datastores stopped or with fenced replicas,
+  # so that's how they come back. Resume them before the deploy waits on them.
+  resume-databases:
     needs: [
       do-velero-restore,
     ]
+    uses: ./.github/workflows/databases-hibernate.yml
+    secrets: inherit
+
+    with:
+      do-hibernate: false
+
+  run-deploy:
+    needs: [
+      do-velero-restore,
+      resume-databases,
+    ]
+    # One datastore failing to resume shouldn't hold up the rest of the recovery.
+    if: ${{ !cancelled() && needs.do-velero-restore.result == 'success' }}
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
