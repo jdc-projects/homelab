@@ -1,6 +1,6 @@
 # Shared OpenTofu modules
 
-Shared modules under `iac/modules/` — `ingress`, `temporal`, `grafana-dashboard` — that are
+Shared modules under `iac/modules/` — `ingress`, `temporal`, `grafana-dashboard`, `mariadb-nightly-backup` — that are
 consumed by the service root modules in this repo and (optionally) from other repos.
 
 ## Consuming from another repo
@@ -180,3 +180,72 @@ module "dashboards" {
 Required: `namespace`, `dashboards` (map of name -> dashboard JSON string).
 
 Full reference: [`grafana-dashboard/variables.tf`](grafana-dashboard/variables.tf).
+
+## `mariadb-nightly-backup`
+
+Keeps a mariadb-operator `MariaDB` up through the nightly backup. Use it for every MariaDB;
+without it, the nightly backup stops the database fully while velero snapshots it.
+
+- `.github/workflows/nightly-backup.yml` (via `utils/mariadb-nightly-backup.sh`) asks the
+  module's `PhysicalBackup` for an online backup to its volume just before velero starts,
+  and fails the run if one fails. It finds them by the label `homelab.jdc/nightly-backup=true`.
+- Velero copies only that volume. The outputs label the CR, its data volumes and
+  everything the operator creates for it, so velero skips them, and
+  `utils/discover-hibernate-matrix.sh` then leaves the database running.
+- After a restore, Tofu recreates the CR and the operator rebuilds it from the latest
+  backup on the volume (`bootstrapFrom`). Backups older than `max_retention` are deleted by
+  each new backup.
+
+### Coupling notes
+
+- Needs mariadb-operator (26.6.0 tested) and the homelab's nightly workflow; the default
+  storage classes are the homelab's.
+- `bootstrapFrom` only acts when the MariaDB is created. To move an existing MariaDB onto
+  the module, it has to be rebuilt once: take a one-off `PhysicalBackup` to the module's
+  volume, delete that `PhysicalBackup` (its Job's pod holds a data volume), check nothing
+  was written since (`@@gtid_current_pos` against the backup's GTID), delete the MariaDB
+  CR and then its `storage-<name>-<n>` PVCs, and apply. See `iac/erpnext/mariadb.tf`.
+- A velero backup taken before the move holds the data volumes, not the backup volume.
+  To restore one, apply that module once without `bootstrapFrom`, so the operator adopts
+  the restored volumes; put it back afterwards.
+
+### Snippet
+
+```hcl
+module "db_nightly_backup" {
+  source = "../modules/mariadb-nightly-backup"
+
+  namespace    = "example"
+  mariadb_name = "example-db"
+  data_size    = "10Gi"
+  backup_size  = "2Gi"
+}
+
+resource "kubernetes_manifest" "db" {
+  manifest = {
+    apiVersion = "k8s.mariadb.com/v1alpha1"
+    kind       = "MariaDB"
+    metadata = {
+      name      = "example-db"
+      namespace = "example"
+      labels    = module.db_nightly_backup.labels
+    }
+    spec = {
+      bootstrapFrom   = module.db_nightly_backup.bootstrap_from
+      inheritMetadata = module.db_nightly_backup.inherit_metadata
+      storage         = module.db_nightly_backup.storage
+      # ...
+    }
+  }
+}
+```
+
+`storage` is complete on purpose: given a partial `volumeClaimTemplate`, the operator
+replaces it and drops the label, so data volumes made later would be backed up.
+
+### Variables
+
+Required: `namespace`, `mariadb_name`, `data_size`, `backup_size`. Optional:
+`data_storage_class_name`, `backup_storage_class_name`, `max_retention` (default `168h`).
+
+Full reference: [`mariadb-nightly-backup/variables.tf`](mariadb-nightly-backup/variables.tf).

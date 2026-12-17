@@ -9,7 +9,7 @@ Guidance for agents (and humans) working in this repo. Read before deploying.
   state. States live in the cluster (kubernetes backend): secret `tfstate-default-<module>` in
   the `tf-state` namespace. Modules are independent and are applied in dependency order by the
   deploy workflow (below).
-- `iac/modules/` — shared OpenTofu modules (`ingress`, `temporal`, `grafana-dashboard`).
+- `iac/modules/` — shared OpenTofu modules (`ingress`, `temporal`, `grafana-dashboard`, `mariadb-nightly-backup`).
   Version constraints belong in **root modules only**, never in shared child modules.
   See `iac/modules/README.md` for how to consume these modules from other repos.
 - `.github/workflows/deploy.yml` — the deploy pipeline (`workflow_dispatch`); each job applies
