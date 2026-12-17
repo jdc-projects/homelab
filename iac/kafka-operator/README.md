@@ -82,3 +82,15 @@ The operator exposes `/metrics` on port 8080: `servicemonitor.tf` points
 Prometheus at it, and `dashboards.tf` installs the Strimzi dashboard through
 `modules/grafana-dashboard`. Kafka's own JMX metrics are the consuming module's
 job (`iac/sentry/kafka.tf`).
+
+## Nightly backup
+
+A cluster with a backed-up volume stays up if it has only one (a single node with
+no JBOD). With more than one it stops fully, along with this operator.
+
+Strimzi keeps the Kafka cluster ID only in the `Kafka` resource's status, which
+velero doesn't restore by default. Without it, Strimzi generates a new ID that
+doesn't match the one on the volume. To restore a Kafka whose volume is backed
+up, set `restoreStatus.includedResources: [kafkas.kafka.strimzi.io]` on the
+velero `Restore`. `iac/velero-restore` doesn't, as no such Kafka exists yet
+(Sentry's is recreated empty).
