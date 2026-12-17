@@ -2,6 +2,19 @@ locals {
   mariadb_replicas = 2
 }
 
+# Backs the database up online for the nightly backup, so it stays up. A
+# recreated MariaDB rebuilds itself from the latest of these backups. Moved
+# onto this on 2026-12-17: restoring a velero backup from before then needs
+# the steps in iac/modules/README.md.
+module "erpnext_db_nightly_backup" {
+  source = "../modules/mariadb-nightly-backup"
+
+  namespace    = kubernetes_namespace.erpnext.metadata[0].name
+  mariadb_name = "erpnext-db"
+  data_size    = "10Gi"
+  backup_size  = "2Gi"
+}
+
 resource "kubernetes_manifest" "erpnext_db_recovery_template" {
   manifest = {
     apiVersion = "k8s.mariadb.com/v1alpha1"
@@ -42,13 +55,14 @@ resource "kubernetes_manifest" "erpnext_db" {
       name      = "erpnext-db"
       namespace = kubernetes_namespace.erpnext.metadata[0].name
 
-      labels = {
-        "velero.io/exclude-from-backup" = "true"
-      }
+      labels = module.erpnext_db_nightly_backup.labels
     }
 
     spec = {
       image = "mariadb:12.3.2"
+
+      bootstrapFrom   = module.erpnext_db_nightly_backup.bootstrap_from
+      inheritMetadata = module.erpnext_db_nightly_backup.inherit_metadata
 
       replicas = local.mariadb_replicas
 
@@ -57,14 +71,7 @@ resource "kubernetes_manifest" "erpnext_db" {
         key  = "password"
       }
 
-      storage = {
-        storageClassName = "openebs-zfs-localpv-random"
-        size             = "10Gi"
-
-        volumeClaimTemplate = {
-          accessModes = ["ReadWriteOnce"]
-        }
-      }
+      storage = module.erpnext_db_nightly_backup.storage
 
       replication = {
         enabled = true
