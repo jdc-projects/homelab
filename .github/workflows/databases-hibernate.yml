@@ -88,7 +88,10 @@ jobs:
         run: |
           utils/discover-hibernate-matrix.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance
 
-  hibernate-postgres-databases:
+  # Postgres isn't hibernated: only its replicas are stopped, and the primary
+  # keeps serving while its volume is snapshotted. See the script for why that
+  # restores cleanly, and for clusters without replicas or with several volumes.
+  fence-postgres-replicas:
     needs: [
       get-postgres-databases,
     ]
@@ -105,16 +108,10 @@ jobs:
         uses: actions/checkout@v7
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
-      - name: "Hibernate / restart DB"
+      - name: "Fence / unfence replicas"
         env:
-          HIBERNATE_CHOICE: ${{ inputs.do-hibernate && 'on' || 'off' }}
-        run: "kubectl -n ${{ matrix.database.namespace }} annotate clusters.postgresql.cnpg.io ${{ matrix.database.name }} --overwrite cnpg.io/hibernation=${{ env.HIBERNATE_CHOICE }}"
-      - name: "Wait for hibernate"
-        if: ${{ inputs.do-hibernate }}
-        run: kubectl -n ${{ matrix.database.namespace }} wait clusters.postgresql.cnpg.io ${{ matrix.database.name }} --timeout 30m --for "jsonpath={.status.conditions[?(.type==\"cnpg.io/hibernation\")].status}=True"
-      - name: "Wait for restart"
-        if: ${{ !inputs.do-hibernate }}
-        run: kubectl -n ${{ matrix.database.namespace }} wait clusters.postgresql.cnpg.io ${{ matrix.database.name }} --timeout 30m --for "jsonpath={.status.readyInstances}=$(kubectl -n ${{ matrix.database.namespace }} get clusters.postgresql.cnpg.io ${{ matrix.database.name }} -o "jsonpath={.status.instances}")"
+          FENCE_CHOICE: ${{ inputs.do-hibernate && 'on' || 'off' }}
+        run: utils/postgres-backup-fence.sh "$FENCE_CHOICE" "${{ matrix.database.namespace }}" "${{ matrix.database.name }}"
 
   hibernate-clickhouse-databases:
     needs: [
@@ -446,7 +443,7 @@ jobs:
 
   report-hibernation-status:
     needs: [
-      hibernate-postgres-databases,
+      fence-postgres-replicas,
       hibernate-clickhouse-databases,
       hibernate-clickhouse-keeper-databases,
       hibernate-mariadb-databases,
@@ -457,7 +454,7 @@ jobs:
     if: always() && !cancelled() && inputs.do-hibernate
     runs-on: ubuntu-latest
     outputs:
-      attempted: ${{ (needs.hibernate-postgres-databases.result != 'skipped') || (needs.hibernate-clickhouse-databases.result != 'skipped') || (needs.hibernate-clickhouse-keeper-databases.result != 'skipped') || (needs.hibernate-mariadb-databases.result != 'skipped') || (needs.hibernate-kafka-clusters.result != 'skipped') || (needs.hibernate-opensearch-clusters.result != 'skipped') || (needs.hibernate-elasticsearch-clusters.result != 'skipped') }}
+      attempted: ${{ (needs.fence-postgres-replicas.result != 'skipped') || (needs.hibernate-clickhouse-databases.result != 'skipped') || (needs.hibernate-clickhouse-keeper-databases.result != 'skipped') || (needs.hibernate-mariadb-databases.result != 'skipped') || (needs.hibernate-kafka-clusters.result != 'skipped') || (needs.hibernate-opensearch-clusters.result != 'skipped') || (needs.hibernate-elasticsearch-clusters.result != 'skipped') }}
     steps:
       - name: "Report status"
         run: echo "done"

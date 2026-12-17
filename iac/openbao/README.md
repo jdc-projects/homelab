@@ -52,13 +52,13 @@ An additional copy outside GitHub and the cluster (e.g. Vaultwarden — noting
 it is itself hosted here — or paper) is cheap belt-and-braces; rotate with
 `bao operator rekey` (then update the GitHub secret).
 
-## Hibernation
+## Nightly backup
 
-`openbao-db` is auto-discovered by the nightly hibernation workflow like every
-other CNPG cluster (deliberate). OpenBao cannot serve while its DB is asleep
-and recovers automatically on wake (`max_connect_retries = 0` + unseal
-sidecar); if its pod restarts mid-hibernation the sidecar retries until the
-DB is back.
+`openbao-db` is auto-discovered by the nightly backup like every other CNPG
+cluster. Only its replica is stopped (`utils/postgres-backup-fence.sh`); the
+primary is snapshotted live, so OpenBao keeps serving throughout. If the DB is
+ever stopped (e.g. `is_db_hibernate`), OpenBao recovers by itself once it is
+back (`max_connect_retries = 0` + unseal sidecar, which retries until then).
 
 ## Observability
 

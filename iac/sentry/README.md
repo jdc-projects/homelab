@@ -170,9 +170,11 @@ deletes ones that have left its list.
   issues come back but their past events can't be browsed or searched;
   ClickHouse/Kafka come back empty (schema + topics re-provisioned by the
   operators/jobs).
-- **Nightly backup** stops (hibernates) only workloads with a backed-up volume,
-  so it leaves Kafka and ClickHouse running and stops just `sentry-db`, for
-  roughly ten minutes. Kafka must stay up: Relay drops events it can't deliver.
+- **Nightly backup** stops only workloads with a backed-up volume, so it leaves
+  Kafka and ClickHouse running. Of `sentry-db` it stops just the replica, for
+  roughly ten minutes; the primary keeps serving and is snapshotted live
+  (`utils/postgres-backup-fence.sh`). Kafka must stay up: Relay drops events it
+  can't deliver.
 - **Valkey is unauthenticated** (mirrors the PostHog module). The valkey.io chart
   uses ACL-based auth (`auth.aclUsers`), not a simple `auth.password`; wiring
   that is deferred to a hardening pass.
