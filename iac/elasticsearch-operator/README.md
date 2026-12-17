@@ -148,6 +148,16 @@ in `podTemplate.spec.initContainers` running
 the plugin persist across container restarts but **not** across pod
 recreations — keep the init container idempotent.
 
+### Nightly backup
+
+A cluster with a single volume (one node) stays up: velero snapshots the volume
+live, which Elasticsearch recovers from like a power cut. A cluster with more
+than one volume is hibernated as described below, because its volumes aren't
+captured at the same moment. Either way, Elastic
+[doesn't support](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/important-settings.html)
+restoring from a copy of the data directory. For data that can't be rebuilt, also
+set up Elasticsearch's own snapshots.
+
 ### Hibernation
 
 ECK has no native `suspend`/`hibernate` field on the `Elasticsearch` CRD, and

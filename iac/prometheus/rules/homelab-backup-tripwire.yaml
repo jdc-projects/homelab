@@ -26,4 +26,4 @@ spec:
         severity: warning
       annotations:
         summary: "Nightly backup alert silence active for over 3h"
-        description: "A silence (normally only the nightly backup's) has been active for more than 3h. The backup pipeline has likely stalled mid-hibernation with all datastores still down. Restore with databases-hibernate.yml (do-hibernate=false) and cancel the stuck Nightly Backup run."
+        description: "A silence (normally only the nightly backup's) has been active for more than 3h. The backup pipeline has likely stalled mid-hibernation with some datastores, or their replicas, still down. Restore with databases-hibernate.yml (do-hibernate=false) and cancel the stuck Nightly Backup run."
