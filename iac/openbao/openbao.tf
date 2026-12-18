@@ -107,8 +107,8 @@ locals {
     # ~92% of cfs periods (CPUThrottlingHigh) — see the script comment above.
     resources = {
       requests = {
-        cpu    = "25m"
-        memory = "64Mi"
+        cpu    = "10m"
+        memory = "16Mi"
       }
 
       limits = {
@@ -215,13 +215,13 @@ resource "helm_release" "openbao" {
 
         resources = {
           requests = {
-            cpu    = "100m"
-            memory = "256Mi"
+            cpu    = "30m"
+            memory = "96Mi"
           }
 
           limits = {
-            cpu    = "500m"
-            memory = "512Mi"
+            cpu    = "200m"
+            memory = "192Mi"
           }
         }
       }
