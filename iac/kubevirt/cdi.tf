@@ -22,13 +22,13 @@ resource "kubernetes_manifest" "cdi_instance" {
             resourceType = "Deployment"
             resourceName = "cdi-apiserver"
             type         = "strategic"
-            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-apiserver", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-apiserver", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "1250m", memory = "128Mi" } } }] } } } })
           },
           {
             resourceType = "Deployment"
             resourceName = "cdi-deployment"
             type         = "strategic"
-            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-deployment", resources = { requests = { cpu = "50m", memory = "192Mi" }, limits = { cpu = "300m", memory = "384Mi" } } }] } } } })
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-deployment", resources = { requests = { cpu = "50m", memory = "192Mi" }, limits = { cpu = "1500m", memory = "384Mi" } } }] } } } })
           },
           {
             resourceType = "Deployment"

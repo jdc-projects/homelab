@@ -10,7 +10,7 @@ data "kubectl_file_documents" "cdi_operator_yaml" {
 # only a token request), so its containers get requests ~ 7-day p95 and limits
 # ~ 1.5x the 30-day peak here. Every other document is applied unchanged.
 locals {
-  cdi_operator_resources = { requests = { cpu = "25m", memory = "256Mi" }, limits = { cpu = "400m", memory = "384Mi" } }
+  cdi_operator_resources = { requests = { cpu = "25m", memory = "256Mi" }, limits = { cpu = "1500m", memory = "384Mi" } }
 
   cdi_operator_docs = {
     for k, v in data.kubectl_file_documents.cdi_operator_yaml.manifests : k => (

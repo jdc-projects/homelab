@@ -25,7 +25,7 @@ resource "helm_release" "valkey" {
     { name = "initResources.limits.memory", value = "256Mi" },
     { name = "metrics.exporter.resources.requests.cpu", value = "10m" },
     { name = "metrics.exporter.resources.requests.memory", value = "16Mi" },
-    { name = "metrics.exporter.resources.limits.cpu", value = "200m" },
+    { name = "metrics.exporter.resources.limits.cpu", value = "1" },
     { name = "metrics.exporter.resources.limits.memory", value = "128Mi" },
     { name = "metrics.enabled", value = "true" },
     { name = "metrics.serviceMonitor.enabled", value = "true" },
