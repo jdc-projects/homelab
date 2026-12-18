@@ -125,13 +125,13 @@ resource "kubernetes_deployment" "outline" {
 
           resources {
             requests = {
-              cpu    = "200m"
-              memory = "512Mi"
+              cpu    = "30m"
+              memory = "384Mi"
             }
 
             limits = {
-              cpu    = "500m"
-              memory = "1Gi"
+              cpu    = "400m"
+              memory = "768Mi"
             }
           }
         }

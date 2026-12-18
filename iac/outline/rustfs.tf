@@ -60,11 +60,11 @@ resource "helm_release" "rustfs" {
     },
     {
       name  = "resources.requests.cpu"
-      value = "100m"
+      value = "10m"
     },
     {
       name  = "resources.requests.memory"
-      value = "1G"
+      value = "128Mi"
     },
     {
       name  = "resources.limits.cpu"
@@ -72,7 +72,7 @@ resource "helm_release" "rustfs" {
     },
     {
       name  = "resources.limits.memory"
-      value = "2G"
+      value = "768Mi"
     },
   ]
 
