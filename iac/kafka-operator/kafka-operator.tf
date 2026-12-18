@@ -155,4 +155,14 @@ resource "helm_release" "kafka_operator" {
   # 4. The operator goes last, on top of the converted objects and this
   # version's CRDs.
   depends_on = [terraform_data.strimzi_managed_fields]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      resources = {
+        requests = { cpu = "75m", memory = "384Mi" }
+        limits   = { cpu = "2500m", memory = "768Mi" }
+      }
+    }),
+  ]
 }
