@@ -79,15 +79,16 @@ resource "helm_release" "loki_rustfs" {
       name  = "ingress.enabled"
       value = "false"
     },
-    # Same limits as the tempo and sentry RustFS instances: ingest flushes in
-    # bursts, so the limit is high while requests stay low enough to schedule.
+    # Same CPU limit as the tempo and sentry RustFS instances: ingest flushes
+    # in bursts, so the limit is high while the request stays at the observed
+    # p95. Memory from the 7-day p95 / 30-day peak (~86Mi).
     {
       name  = "resources.requests.cpu"
       value = "100m"
     },
     {
       name  = "resources.requests.memory"
-      value = "256Mi"
+      value = "96Mi"
     },
     {
       name  = "resources.limits.cpu"
@@ -95,7 +96,7 @@ resource "helm_release" "loki_rustfs" {
     },
     {
       name  = "resources.limits.memory"
-      value = "512Mi"
+      value = "192Mi"
     },
   ]
 

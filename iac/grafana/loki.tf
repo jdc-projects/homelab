@@ -78,8 +78,14 @@ resource "helm_release" "loki" {
           insecure: true
           s3ForcePathStyle: true
 
+    # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak. The memcached
+    # caches keep the chart's memory sizing (allocatedMemory x 1.2): memcached
+    # grows until the cache is full, so the 7-day p95 under-reads it.
     singleBinary:
       replicas: 1
+      resources:
+        requests: { cpu: 100m, memory: 512Mi }
+        limits: { cpu: 1500m, memory: 768Mi }
       # null removes the chart's required anti-affinity: this is a one-node
       # cluster, so a pod that refuses to sit beside its own scheduler never
       # schedules. The schema rejects the "" the old chart took.
@@ -89,7 +95,37 @@ resource "helm_release" "loki" {
         size: 20Gi
         storageClass: openebs-zfs-localpv-random-no-backup
 
+    sidecar:
+      resources:
+        requests: { cpu: 10m, memory: 96Mi }
+        limits: { cpu: 300m, memory: 192Mi }
+
+    chunksCache:
+      resources:
+        requests: { cpu: 10m, memory: 9830Mi }
+        limits: { cpu: 200m, memory: 9830Mi }
+
+    resultsCache:
+      resources:
+        requests: { cpu: 10m, memory: 1229Mi }
+        limits: { cpu: 200m, memory: 1229Mi }
+
+    memcachedExporter:
+      resources:
+        requests: { cpu: 25m, memory: 16Mi }
+        limits: { cpu: 200m, memory: 128Mi }
+
+    lokiCanary:
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { cpu: 200m, memory: 128Mi }
+
     gateway:
+      # nginx here sits at ~0.5 core (p95): basic auth is checked on every
+      # push. Limit ~ 1.5x the 30-day peak.
+      resources:
+        requests: { cpu: 500m, memory: 16Mi }
+        limits: { cpu: "2", memory: 128Mi }
       basicAuth:
         enabled: true
       affinity: null

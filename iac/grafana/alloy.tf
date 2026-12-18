@@ -250,8 +250,17 @@ resource "helm_release" "alloy" {
                 path: /var/lib/alloy
                 type: DirectoryOrCreate
 
+      # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+      configReloader:
+        resources:
+          requests: { cpu: 10m, memory: 16Mi }
+          limits: { cpu: 200m, memory: 128Mi }
+
       alloy:
         storagePath: /var/lib/alloy
+        resources:
+          requests: { cpu: 500m, memory: 256Mi }
+          limits: { cpu: "3", memory: 512Mi }
 
         configMap:
           create: false

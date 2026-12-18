@@ -88,6 +88,17 @@ resource "kubernetes_manifest" "grafana_deployment" {
                 "velero.io/exclude-from-backup" = "true"
               }
             }
+
+            # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+            spec = {
+              containers = [{
+                name = "grafana"
+                resources = {
+                  requests = { cpu = "200m", memory = "256Mi" }
+                  limits   = { cpu = "1", memory = "1Gi" }
+                }
+              }]
+            }
           }
         }
       }

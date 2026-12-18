@@ -58,15 +58,15 @@ resource "kubernetes_manifest" "grafana_db" {
 
       resources = {
         requests = {
-          # Idle homelab DB: peak usage 12-70m measured 2026-08-29. 150m is
-          # 2x+ headroom; the old 500m/instance starved the node (99% CPU
-          # requests) and blocked xitter-prod's first apply from scheduling.
-          cpu    = "150m"
+          # Sized from 7-day usage (2026-12-18): request ~ p95, limit leaves
+          # room for vacuum/backup bursts (500m throttled ~6% of periods).
+          # Memory stays fixed around shared_buffers.
+          cpu    = "100m"
           memory = "1Gi"
         }
 
         limits = {
-          cpu    = "500m"
+          cpu    = "750m"
           memory = "1Gi"
         }
       }
