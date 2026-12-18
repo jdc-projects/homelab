@@ -16,8 +16,8 @@
 #
 # This is the only place the profile spec is set. kubevirt/cdi.tf used to
 # kubectl-patch the same profiles (RWO only) on every CDI readiness check,
-# overwriting this declaration; that patch was removed and its cloneStrategy
-# moved here.
+# overwriting this declaration (RWO only, clone strategy "copy"); that patch
+# was removed.
 resource "kubernetes_manifest" "cdi_storage_profile" {
   for_each = kubernetes_storage_class.openebs_zfs_localpv
 
@@ -30,9 +30,12 @@ resource "kubernetes_manifest" "cdi_storage_profile" {
     }
 
     spec = {
-      # Host-assisted copy for DataVolume clones. Carried over unchanged from
-      # the kubectl patch kubevirt/cdi.tf used to apply.
-      cloneStrategy = "copy"
+      # Smart clone through the zfs VolumeSnapshotClass (openebs-zfs-localpv).
+      # This is what CDI picked on its own while this field was unset, and
+      # smart clone (or RWX) is what keeps CDIDefaultStorageClassDegraded
+      # quiet. The old kubevirt patch forced "copy" (host-assisted), which
+      # fired that alert when it re-ran.
+      cloneStrategy = "snapshot"
       claimPropertySets = [
         {
           accessModes = ["ReadWriteOnce", "ReadWriteMany"]
