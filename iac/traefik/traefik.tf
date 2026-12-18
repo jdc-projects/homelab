@@ -317,6 +317,18 @@ resource "helm_release" "traefik" {
     replace_triggered_by  = [null_resource.traefik_version]
     create_before_destroy = false
   }
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      # CPU limit set above the data (~330m peak) so the edge proxy has room
+      # for traffic spikes rather than adding latency through throttling.
+      resources = {
+        requests = { cpu = "25m", memory = "384Mi" }
+        limits   = { cpu = "1", memory = "768Mi" }
+      }
+    }),
+  ]
 }
 
 # ClusterIP Service that selects the Traefik DaemonSet pods (hostNetwork) on the
