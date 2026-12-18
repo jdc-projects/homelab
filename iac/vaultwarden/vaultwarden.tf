@@ -89,13 +89,13 @@ resource "kubernetes_deployment" "vaultwarden_deployment" {
 
           resources {
             requests = {
-              cpu    = "200m"
-              memory = "256Mi"
+              cpu    = "10m"
+              memory = "48Mi"
             }
 
             limits = {
               cpu    = "500m"
-              memory = "512Mi"
+              memory = "128Mi"
             }
           }
         }

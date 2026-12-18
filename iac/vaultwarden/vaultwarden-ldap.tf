@@ -73,13 +73,13 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
 
           resources {
             requests = {
-              cpu    = "100m"
-              memory = "128Mi"
+              cpu    = "15m"
+              memory = "16Mi"
             }
 
             limits = {
-              cpu    = "1000m"
-              memory = "256Mi"
+              cpu    = "200m"
+              memory = "128Mi"
             }
           }
         }
