@@ -62,6 +62,18 @@ resource "kubernetes_deployment" "openldap" {
           image = "alpine:3.24.1"
           name  = "openldap-init-dirs"
 
+          resources {
+            requests = {
+              cpu    = "10m"
+              memory = "32Mi"
+            }
+
+            limits = {
+              cpu    = "500m"
+              memory = "256Mi"
+            }
+          }
+
           command = [
             "sh",
             "-c",
@@ -85,6 +97,18 @@ resource "kubernetes_deployment" "openldap" {
         init_container {
           image = "osixia/openldap:2.6.15"
           name  = "openldap-bootstrap"
+
+          resources {
+            requests = {
+              cpu    = "10m"
+              memory = "32Mi"
+            }
+
+            limits = {
+              cpu    = "500m"
+              memory = "256Mi"
+            }
+          }
 
           command = [
             "sh",
@@ -210,13 +234,13 @@ resource "kubernetes_deployment" "openldap" {
 
           resources {
             requests = {
-              cpu    = "200m"
-              memory = "256Mi"
+              cpu    = "25m"
+              memory = "32Mi"
             }
 
             limits = {
               cpu    = "500m"
-              memory = "512Mi"
+              memory = "128Mi"
             }
           }
         }

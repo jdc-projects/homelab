@@ -82,13 +82,13 @@ resource "kubernetes_deployment" "ldap_user_manager" {
 
           resources {
             requests = {
-              cpu    = "200m"
-              memory = "256Mi"
+              cpu    = "10m"
+              memory = "64Mi"
             }
 
             limits = {
-              cpu    = "500m"
-              memory = "512Mi"
+              cpu    = "200m"
+              memory = "128Mi"
             }
           }
         }
