@@ -29,13 +29,14 @@ resource "helm_release" "velero" {
   timeout = 300
 
   set = [
+    # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
     {
       name  = "resources.requests.cpu"
-      value = "100m"
+      value = "15m"
     },
     {
       name  = "resources.requests.memory"
-      value = "256Mi"
+      value = "768Mi"
     },
     {
       name  = "resources.limits.cpu"
@@ -43,7 +44,7 @@ resource "helm_release" "velero" {
     },
     {
       name  = "resources.limits.memory"
-      value = "4Gi"
+      value = "2Gi"
     },
     {
       name  = "initContainers[0].name"
@@ -95,6 +96,39 @@ resource "helm_release" "velero" {
     {
       name  = "upgradeCRDs"
       value = "true"
+    },
+    # Plugin init containers only copy a binary into /plugins.
+    {
+      name  = "initContainers[0].resources.requests.cpu"
+      value = "10m"
+    },
+    {
+      name  = "initContainers[0].resources.requests.memory"
+      value = "32Mi"
+    },
+    {
+      name  = "initContainers[0].resources.limits.cpu"
+      value = "500m"
+    },
+    {
+      name  = "initContainers[0].resources.limits.memory"
+      value = "256Mi"
+    },
+    {
+      name  = "initContainers[1].resources.requests.cpu"
+      value = "10m"
+    },
+    {
+      name  = "initContainers[1].resources.requests.memory"
+      value = "32Mi"
+    },
+    {
+      name  = "initContainers[1].resources.limits.cpu"
+      value = "500m"
+    },
+    {
+      name  = "initContainers[1].resources.limits.memory"
+      value = "256Mi"
     },
     {
       name  = "cleanUpCRDs"
@@ -216,21 +250,54 @@ resource "helm_release" "velero" {
       name  = "metrics.nodeAgentPodMonitor.enabled"
       value = "true"
     },
+    # node-agent only runs controllers: the data itself is moved by separate
+    # data-mover / pod-volume pods (see node_agent_config). Its data says
+    # 200m / 192Mi limits would do; 500m / 512Mi leaves room.
     {
       name  = "nodeAgent.resources.requests.cpu"
-      value = "100m"
+      value = "10m"
     },
     {
       name  = "nodeAgent.resources.requests.memory"
-      value = "256Mi"
+      value = "96Mi"
     },
     {
       name  = "nodeAgent.resources.limits.cpu"
-      value = "4"
+      value = "500m"
     },
     {
       name  = "nodeAgent.resources.limits.memory"
-      value = "4Gi"
+      value = "512Mi"
+    },
+    {
+      name  = "nodeAgent.extraArgs[0]"
+      value = "--node-agent-configmap=${kubernetes_config_map.node_agent_config.metadata[0].name}"
+    },
+    # Repository maintenance jobs (one per repository, every 8h, so several
+    # can overlap): median ~190m / ~140Mi, peaks 4.6 cores / 1.46Gi. The CPU
+    # limit is held at 2 to keep node headroom; it only makes maintenance
+    # slower. keepLatestMaintenanceJobs restates the chart default, because
+    # setting global.* here replaces the chart's global block.
+    {
+      name  = "configuration.repositoryMaintenanceJob.repositoryConfigData.global.keepLatestMaintenanceJobs"
+      value = "3"
+    },
+    {
+      name  = "configuration.repositoryMaintenanceJob.repositoryConfigData.global.podResources.cpuRequest"
+      value = "200m"
+    },
+    {
+      name  = "configuration.repositoryMaintenanceJob.repositoryConfigData.global.podResources.cpuLimit"
+      value = "2"
+      type  = "string"
+    },
+    {
+      name  = "configuration.repositoryMaintenanceJob.repositoryConfigData.global.podResources.memoryRequest"
+      value = "256Mi"
+    },
+    {
+      name  = "configuration.repositoryMaintenanceJob.repositoryConfigData.global.podResources.memoryLimit"
+      value = "2560Mi"
     },
   ]
 }
