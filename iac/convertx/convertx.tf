@@ -85,8 +85,8 @@ resource "kubernetes_deployment" "convertx" {
 
           resources {
             requests = {
-              cpu    = "500m"
-              memory = "1Gi"
+              cpu    = "10m"
+              memory = "64Mi"
             }
 
             limits = {
