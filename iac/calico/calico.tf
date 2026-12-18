@@ -11,9 +11,9 @@ locals {
   ippool_cidr = "10.42.0.0/16"
 
   res = {
-    calico_node      = { requests = { cpu = "400m", memory = "192Mi" }, limits = { cpu = "4", memory = "384Mi" } }
+    calico_node      = { requests = { cpu = "400m", memory = "192Mi" }, limits = { cpu = "4", memory = "512Mi" } }
     kube_controllers = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "200m", memory = "512Mi" } }
-    typha            = { requests = { cpu = "10m", memory = "64Mi" }, limits = { cpu = "200m", memory = "128Mi" } }
+    typha            = { requests = { cpu = "10m", memory = "64Mi" }, limits = { cpu = "250m", memory = "192Mi" } }
     csi              = { requests = { cpu = "10m", memory = "16Mi" }, limits = { cpu = "200m", memory = "128Mi" } }
     init             = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "500m", memory = "256Mi" } }
   }
@@ -57,7 +57,7 @@ resource "kubernetes_manifest" "installation" {
       }
 
       # CPU/memory sized from 7-day Prometheus usage: request ~ p95, limit
-      # ~ 1.5x the observed peak (memory: 1.5x the peak working set).
+      # ~ 1.5x the 30-day peak (memory: 1.5x the peak working set).
       calicoNodeDaemonSet = {
         spec = {
           template = {
