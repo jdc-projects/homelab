@@ -43,7 +43,54 @@ resource "kubernetes_manifest" "kubevirt_instance" {
           },
         ]
       }
-      customizeComponents    = {}
+      # Component resources, from observed usage: requests ~ 7-day p95,
+      # limits ~ 1.5x the 30-day peak. Patches are applied by the operator.
+      customizeComponents = {
+        patches = [
+          {
+            resourceType = "Deployment"
+            resourceName = "virt-api"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-api", resources = { requests = { cpu = "15m", memory = "384Mi" }, limits = { cpu = "200m", memory = "768Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "virt-controller"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-controller", resources = { requests = { cpu = "20m", memory = "384Mi" }, limits = { cpu = "750m", memory = "768Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "virt-exportproxy"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "exportproxy", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+          },
+          {
+            resourceType = "DaemonSet"
+            resourceName = "virt-handler"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-handler", resources = { requests = { cpu = "10m", memory = "256Mi" }, limits = { cpu = "200m", memory = "384Mi" } } }] } } } })
+          },
+          {
+            resourceType = "DaemonSet"
+            resourceName = "virt-handler"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { initContainers = [{ name = "virt-launcher", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "500m", memory = "256Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "virt-template-apiserver"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "apiserver", resources = { requests = { cpu = "10m", memory = "48Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "virt-template-controller"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "manager", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+          },
+        ]
+      }
       imagePullPolicy        = "IfNotPresent"
       workloadUpdateStrategy = {}
     }

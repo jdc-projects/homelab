@@ -14,6 +14,30 @@ resource "kubernetes_manifest" "cdi_instance" {
         ]
         scratchSpaceStorageClass = "openebs-zfs-localpv-bulk-no-backup"
       }
+      # Component resources, from observed usage: requests ~ 7-day p95,
+      # limits ~ 1.5x the 30-day peak. Patches are applied by the operator.
+      customizeComponents = {
+        patches = [
+          {
+            resourceType = "Deployment"
+            resourceName = "cdi-apiserver"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-apiserver", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "cdi-deployment"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-deployment", resources = { requests = { cpu = "50m", memory = "192Mi" }, limits = { cpu = "300m", memory = "384Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "cdi-uploadproxy"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-uploadproxy", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+          },
+        ]
+      }
       imagePullPolicy = "IfNotPresent"
       infra = {
         nodeSelector = {
