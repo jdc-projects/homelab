@@ -86,6 +86,15 @@ resource "helm_release" "trivy_operator" {
       trivy = {
         severity = "HIGH,CRITICAL"
 
+        # trivy-server (the built-in server above). Requests ~ 7-day p95,
+        # limits ~ 1.5x the 30-day peak.
+        server = {
+          resources = {
+            requests = { cpu = "25m", memory = "96Mi" }
+            limits   = { cpu = "1500m", memory = "384Mi" }
+          }
+        }
+
         # Fixed only. An unfixed finding is not actionable, and dropping them
         # keeps the reports (CRs in etcd, rebuilt daily) small.
         ignoreUnfixed = true
@@ -140,14 +149,16 @@ resource "helm_release" "trivy_operator" {
       }
 
       # The operator Deployment reads this top-level key for its own resources
-      # (there is no operator.resources). Sized from observation: ~220m CPU and
-      # ~780Mi with 30s scrapes, of which a large share was SBOM report cache.
+      # (there is no operator.resources). Requests ~ 7-day p95 (with 60s
+      # scrapes); CPU limit ~ 1.5x the 30-day peak. Memory limit stays 2Gi for
+      # the report cache.
       resources = {
         requests = {
-          cpu    = "200m"
-          memory = "512Mi"
+          cpu    = "75m"
+          memory = "768Mi"
         }
         limits = {
+          cpu    = "1250m"
           memory = "2Gi"
         }
       }
