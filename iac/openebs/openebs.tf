@@ -46,4 +46,27 @@ resource "helm_release" "openebs" {
       value = "false"
     },
   ]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      "zfs-localpv" = {
+        # zfs-localpv applies one resources block to every container in a pod,
+        # so requests here are the pod total split across its containers
+        # (node: 2 containers, controller: 5).
+        zfsNode = {
+          resources = {
+            requests = { cpu = "100m", memory = "96Mi" }
+            limits   = { cpu = "1500m", memory = "1Gi" }
+          }
+        }
+        zfsController = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "200m", memory = "192Mi" }
+          }
+        }
+      }
+    }),
+  ]
 }
