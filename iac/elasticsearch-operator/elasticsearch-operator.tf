@@ -23,4 +23,14 @@ resource "helm_release" "elastic_operator" {
   version    = "3.5.0"
 
   timeout = 300
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      resources = {
+        requests = { cpu = "20m", memory = "128Mi" }
+        limits   = { cpu = "500m", memory = "1Gi" }
+      }
+    }),
+  ]
 }
