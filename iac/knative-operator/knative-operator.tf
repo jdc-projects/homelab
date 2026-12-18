@@ -85,4 +85,25 @@ resource "helm_release" "knative_operator" {
   }
 
   depends_on = [kubernetes_config_map.kodata_redis_source]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      knative_operator = {
+        knative_operator = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "250m", memory = "128Mi" }
+          }
+        }
+        # operator_webhook keeps its 500m CPU limit: it throttles slightly at it.
+        operator_webhook = {
+          resources = {
+            requests = { cpu = "20m", memory = "256Mi" }
+            limits   = { cpu = "500m", memory = "384Mi" }
+          }
+        }
+      }
+    }),
+  ]
 }
