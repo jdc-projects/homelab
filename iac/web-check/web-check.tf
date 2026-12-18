@@ -101,8 +101,8 @@ resource "kubernetes_deployment" "web_check" {
 
           resources {
             requests = {
-              cpu    = "200m"
-              memory = "512Mi"
+              cpu    = "750m"
+              memory = "192Mi"
             }
 
             # Each scan launches several Chromium instances in parallel; a
