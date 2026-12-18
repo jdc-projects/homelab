@@ -75,6 +75,17 @@ options are a `needrestart` `override_rc` deferral for `k3s.service` and
 Container images are scanned separately by Trivy Operator
 (`iac/trivy-operator/`); it cannot scan the host's OS packages.
 
+## Built-in add-ons: coredns and metrics-server resources
+
+coredns and metrics-server are k3s's packaged add-ons, deployed from
+`/var/lib/rancher/k3s/server/manifests/` and re-applied by k3s on every start,
+so edits to them don't stick. They keep k3s's own resources: coredns 100m /
+70Mi requests with a 170Mi memory limit; metrics-server 100m / 70Mi requests
+and no limits. Every other workload has requests and limits set in its `iac/`
+module (see "Sizing requests and limits" in `AGENTS.md`). Changing these two
+would mean disabling the add-on (`disable:` in `k3s.tf`) and deploying it from
+an `iac/` module instead.
+
 ## CNI: Calico (flannel disabled)
 
 k3s's bundled flannel is disabled (`flannel-backend: none`, `disable-network-policy:
