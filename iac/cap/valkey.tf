@@ -45,7 +45,7 @@ resource "helm_release" "valkey" {
     # limit floored at 256Mi so the store has room to grow before OOM).
     { name = "resources.requests.cpu", value = "50m" },
     { name = "resources.requests.memory", value = "32Mi" },
-    { name = "resources.limits.cpu", value = "200m" },
+    { name = "resources.limits.cpu", value = "2" },
     { name = "resources.limits.memory", value = "256Mi" },
     { name = "initResources.requests.cpu", value = "10m" },
     { name = "initResources.requests.memory", value = "32Mi" },
@@ -53,7 +53,7 @@ resource "helm_release" "valkey" {
     { name = "initResources.limits.memory", value = "256Mi" },
     { name = "metrics.exporter.resources.requests.cpu", value = "10m" },
     { name = "metrics.exporter.resources.requests.memory", value = "16Mi" },
-    { name = "metrics.exporter.resources.limits.cpu", value = "200m" },
+    { name = "metrics.exporter.resources.limits.cpu", value = "1" },
     { name = "metrics.exporter.resources.limits.memory", value = "128Mi" },
     { name = "metrics.enabled", value = "true" },
     { name = "metrics.serviceMonitor.enabled", value = "true" },

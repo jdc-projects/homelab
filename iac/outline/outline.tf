@@ -130,7 +130,7 @@ resource "kubernetes_deployment" "outline" {
             }
 
             limits = {
-              cpu    = "400m"
+              cpu    = "600m"
               memory = "768Mi"
             }
           }

@@ -198,7 +198,7 @@ resource "helm_release" "erpnext" {
         } }
         default = { resources = {
           requests = { cpu = "200m", memory = "192Mi" }
-          limits   = { cpu = "750m", memory = "768Mi" }
+          limits   = { cpu = "2", memory = "768Mi" }
         } }
         short = { resources = {
           requests = { cpu = "200m", memory = "192Mi" }
@@ -210,7 +210,7 @@ resource "helm_release" "erpnext" {
         } }
         scheduler = { resources = {
           requests = { cpu = "150m", memory = "256Mi" }
-          limits   = { cpu = "600m", memory = "768Mi" }
+          limits   = { cpu = "1250m", memory = "768Mi" }
         } }
       }
     }),

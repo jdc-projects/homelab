@@ -58,7 +58,7 @@ resource "helm_release" "clickhouse_operator" {
       metrics = {
         resources = {
           requests = { cpu = "10m", memory = "48Mi" }
-          limits   = { cpu = "200m", memory = "128Mi" }
+          limits   = { cpu = "2500m", memory = "128Mi" }
         }
       }
     }),

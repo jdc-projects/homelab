@@ -73,7 +73,7 @@ resource "kubernetes_manifest" "outline_db" {
         }
 
         limits = {
-          cpu    = "750m"
+          cpu    = "2"
           memory = "1Gi"
         }
       }

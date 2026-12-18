@@ -12,17 +12,17 @@ locals {
     sentry = {
       web                             = { resources = { requests = { cpu = "50m", memory = "2Gi" }, limits = { cpu = "4", memory = "3Gi" } } }
       taskBroker                      = { resources = { requests = { cpu = "50m", memory = "32Mi" }, limits = { cpu = "400m", memory = "128Mi" } } }
-      taskScheduler                   = { resources = { requests = { cpu = "20m", memory = "384Mi" }, limits = { cpu = "500m", memory = "768Mi" } } }
-      ingestConsumerAttachments       = { resources = { requests = { cpu = "15m", memory = "768Mi" }, limits = { cpu = "2", memory = "1536Mi" } } }
+      taskScheduler                   = { resources = { requests = { cpu = "20m", memory = "384Mi" }, limits = { cpu = "750m", memory = "768Mi" } } }
+      ingestConsumerAttachments       = { resources = { requests = { cpu = "15m", memory = "768Mi" }, limits = { cpu = "2500m", memory = "1536Mi" } } }
       ingestConsumerEvents            = { resources = { requests = { cpu = "20m", memory = "768Mi" }, limits = { cpu = "2500m", memory = "1536Mi" } } }
-      ingestConsumerTransactions      = { resources = { requests = { cpu = "15m", memory = "768Mi" }, limits = { cpu = "1250m", memory = "1536Mi" } } }
+      ingestConsumerTransactions      = { resources = { requests = { cpu = "15m", memory = "768Mi" }, limits = { cpu = "1500m", memory = "1536Mi" } } }
       ingestOccurrences               = { resources = { requests = { cpu = "20m", memory = "384Mi" }, limits = { cpu = "1", memory = "768Mi" } } }
-      ingestFeedback                  = { resources = { requests = { cpu = "15m", memory = "512Mi" }, limits = { cpu = "1250m", memory = "768Mi" } } }
-      ingestMonitors                  = { resources = { requests = { cpu = "50m", memory = "768Mi" }, limits = { cpu = "600m", memory = "1536Mi" } } }
+      ingestFeedback                  = { resources = { requests = { cpu = "15m", memory = "512Mi" }, limits = { cpu = "1500m", memory = "768Mi" } } }
+      ingestMonitors                  = { resources = { requests = { cpu = "50m", memory = "768Mi" }, limits = { cpu = "1", memory = "1536Mi" } } }
       monitorsClockTasks              = { resources = { requests = { cpu = "15m", memory = "384Mi" }, limits = { cpu = "1", memory = "768Mi" } } }
       monitorsClockTick               = { resources = { requests = { cpu = "15m", memory = "384Mi" }, limits = { cpu = "1", memory = "768Mi" } } }
-      metricsConsumer                 = { resources = { requests = { cpu = "15m", memory = "768Mi" }, limits = { cpu = "1250m", memory = "1536Mi" } } }
-      uptimeResults                   = { resources = { requests = { cpu = "10m", memory = "384Mi" }, limits = { cpu = "750m", memory = "768Mi" } } }
+      metricsConsumer                 = { resources = { requests = { cpu = "15m", memory = "768Mi" }, limits = { cpu = "1500m", memory = "1536Mi" } } }
+      uptimeResults                   = { resources = { requests = { cpu = "10m", memory = "384Mi" }, limits = { cpu = "1", memory = "768Mi" } } }
       postProcessForwardErrors        = { resources = { requests = { cpu = "20m", memory = "768Mi" }, limits = { cpu = "1250m", memory = "1536Mi" } } }
       postProcessForwardTransactions  = { resources = { requests = { cpu = "20m", memory = "768Mi" }, limits = { cpu = "1250m", memory = "1536Mi" } } }
       postProcessForwardIssuePlatform = { resources = { requests = { cpu = "20m", memory = "768Mi" }, limits = { cpu = "1250m", memory = "1536Mi" } } }
@@ -34,28 +34,28 @@ locals {
         workers = [
           { name = "default", brokerName = "default", brokerReplicas = 1, concurrency = 4, replicas = 1, resources = { requests = { cpu = "125m", memory = "2Gi" }, limits = { cpu = "4", memory = "3Gi" } } },
           { name = "ingest", brokerName = "ingest", brokerReplicas = 1, concurrency = 4, replicas = 1, resources = { requests = { cpu = "100m", memory = "2Gi" }, limits = { cpu = "4", memory = "3Gi" } } },
-          { name = "long", brokerName = "long", brokerReplicas = 1, concurrency = 4, replicas = 1, resources = { requests = { cpu = "50m", memory = "1536Mi" }, limits = { cpu = "2500m", memory = "3Gi" } } },
-          { name = "products", brokerName = "products", brokerReplicas = 1, concurrency = 4, replicas = 1, resources = { requests = { cpu = "60m", memory = "1536Mi" }, limits = { cpu = "3", memory = "3Gi" } } },
+          { name = "long", brokerName = "long", brokerReplicas = 1, concurrency = 4, replicas = 1, resources = { requests = { cpu = "50m", memory = "1536Mi" }, limits = { cpu = "3", memory = "3Gi" } } },
+          { name = "products", brokerName = "products", brokerReplicas = 1, concurrency = 4, replicas = 1, resources = { requests = { cpu = "60m", memory = "1536Mi" }, limits = { cpu = "4", memory = "3Gi" } } },
         ]
       }
     }
     snuba = {
       api                              = { resources = { requests = { cpu = "10m", memory = "192Mi" }, limits = { cpu = "750m", memory = "1Gi" } } }
-      consumer                         = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "400m", memory = "192Mi" } } }
-      eapItemsConsumer                 = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "400m", memory = "192Mi" } } }
+      consumer                         = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "750m", memory = "192Mi" } } }
+      eapItemsConsumer                 = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
       outcomesConsumer                 = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "4", memory = "192Mi" } } }
-      outcomesAcceptedConsumer         = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "400m", memory = "192Mi" } } }
-      outcomesBillingConsumer          = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "400m", memory = "192Mi" } } }
-      replacer                         = { resources = { requests = { cpu = "10m", memory = "96Mi" }, limits = { cpu = "250m", memory = "192Mi" } } }
-      metricsConsumer                  = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "400m", memory = "192Mi" } } }
-      subscriptionConsumerEapItems     = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
-      subscriptionConsumerEvents       = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
-      subscriptionConsumerMetrics      = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
+      outcomesAcceptedConsumer         = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
+      outcomesBillingConsumer          = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "500m", memory = "192Mi" } } }
+      replacer                         = { resources = { requests = { cpu = "10m", memory = "96Mi" }, limits = { cpu = "500m", memory = "192Mi" } } }
+      metricsConsumer                  = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
+      subscriptionConsumerEapItems     = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "750m", memory = "192Mi" } } }
+      subscriptionConsumerEvents       = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "750m", memory = "192Mi" } } }
+      subscriptionConsumerMetrics      = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "750m", memory = "192Mi" } } }
       subscriptionConsumerTransactions = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
       replaysConsumer                  = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
-      transactionsConsumer             = { resources = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "600m", memory = "384Mi" } } }
-      issueOccurrenceConsumer          = { resources = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "750m", memory = "384Mi" } } }
-      groupAttributesConsumer          = { resources = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "750m", memory = "384Mi" } } }
+      transactionsConsumer             = { resources = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "1", memory = "384Mi" } } }
+      issueOccurrenceConsumer          = { resources = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "1250m", memory = "384Mi" } } }
+      groupAttributesConsumer          = { resources = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "1", memory = "384Mi" } } }
     }
     relay = {
       resources = { requests = { cpu = "300m", memory = "384Mi" }, limits = { cpu = "2500m", memory = "1536Mi" } }

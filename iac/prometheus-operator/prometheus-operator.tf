@@ -100,7 +100,7 @@ resource "helm_release" "kube_prometheus_stack_operator" {
       prometheusOperator = {
         resources = {
           requests = { cpu = "15m", memory = "64Mi" }
-          limits   = { cpu = "200m", memory = "128Mi" }
+          limits   = { cpu = "250m", memory = "128Mi" }
         }
         # Applied by the operator to the config-reloader sidecars (and init
         # containers) of every Prometheus and Alertmanager it runs.

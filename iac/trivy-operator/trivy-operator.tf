@@ -91,7 +91,7 @@ resource "helm_release" "trivy_operator" {
         server = {
           resources = {
             requests = { cpu = "25m", memory = "96Mi" }
-            limits   = { cpu = "1500m", memory = "384Mi" }
+            limits   = { cpu = "3", memory = "384Mi" }
           }
         }
 

@@ -69,7 +69,7 @@ resource "kubernetes_manifest" "knative_eventing" {
           resources = [{
             container = "eventing-controller"
             requests  = { cpu = "20m", memory = "384Mi" }
-            limits    = { cpu = "200m", memory = "768Mi" }
+            limits    = { cpu = "1250m", memory = "768Mi" }
           }]
           }, {
           name = "eventing-webhook"
@@ -83,7 +83,7 @@ resource "kubernetes_manifest" "knative_eventing" {
           resources = [{
             container = "controller"
             requests  = { cpu = "20m", memory = "64Mi" }
-            limits    = { cpu = "200m", memory = "128Mi" }
+            limits    = { cpu = "3", memory = "128Mi" }
           }]
           }, {
           name = "imc-dispatcher"

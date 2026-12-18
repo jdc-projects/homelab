@@ -244,7 +244,7 @@ resource "helm_release" "kube_prometheus_stack" {
       "prometheus-node-exporter" = {
         resources = {
           requests = { cpu = "60m", memory = "48Mi" }
-          limits   = { cpu = "200m", memory = "128Mi" }
+          limits   = { cpu = "2500m", memory = "128Mi" }
         }
       }
     }),

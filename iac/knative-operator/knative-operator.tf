@@ -93,7 +93,7 @@ resource "helm_release" "knative_operator" {
         knative_operator = {
           resources = {
             requests = { cpu = "10m", memory = "64Mi" }
-            limits   = { cpu = "250m", memory = "128Mi" }
+            limits   = { cpu = "1500m", memory = "128Mi" }
           }
         }
         # operator_webhook keeps its 500m CPU limit: it throttles slightly at it.

@@ -12,7 +12,7 @@ locals {
 
   res = {
     calico_node      = { requests = { cpu = "400m", memory = "192Mi" }, limits = { cpu = "4", memory = "512Mi" } }
-    kube_controllers = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "200m", memory = "512Mi" } }
+    kube_controllers = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "2", memory = "512Mi" } }
     typha            = { requests = { cpu = "10m", memory = "64Mi" }, limits = { cpu = "250m", memory = "192Mi" } }
     csi              = { requests = { cpu = "10m", memory = "16Mi" }, limits = { cpu = "200m", memory = "128Mi" } }
     init             = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "500m", memory = "256Mi" } }

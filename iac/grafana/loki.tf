@@ -85,7 +85,7 @@ resource "helm_release" "loki" {
       replicas: 1
       resources:
         requests: { cpu: 100m, memory: 512Mi }
-        limits: { cpu: 1500m, memory: 768Mi }
+        limits: { cpu: 2500m, memory: 768Mi }
       # null removes the chart's required anti-affinity: this is a one-node
       # cluster, so a pod that refuses to sit beside its own scheduler never
       # schedules. The schema rejects the "" the old chart took.
@@ -98,7 +98,7 @@ resource "helm_release" "loki" {
     sidecar:
       resources:
         requests: { cpu: 10m, memory: 96Mi }
-        limits: { cpu: 300m, memory: 192Mi }
+        limits: { cpu: 400m, memory: 192Mi }
 
     chunksCache:
       resources:
@@ -113,7 +113,7 @@ resource "helm_release" "loki" {
     memcachedExporter:
       resources:
         requests: { cpu: 25m, memory: 16Mi }
-        limits: { cpu: 200m, memory: 128Mi }
+        limits: { cpu: "2", memory: 128Mi }
 
     lokiCanary:
       resources:

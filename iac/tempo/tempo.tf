@@ -211,7 +211,7 @@ resource "helm_release" "tempo" {
       ingester = {
         resources = {
           requests = { cpu = "100m", memory = "1Gi" }
-          limits   = { cpu = "500m", memory = "1536Mi" }
+          limits   = { cpu = "1500m", memory = "1536Mi" }
         }
       }
       memcached = {
@@ -223,7 +223,7 @@ resource "helm_release" "tempo" {
       metricsGenerator = {
         resources = {
           requests = { cpu = "30m", memory = "192Mi" }
-          limits   = { cpu = "200m", memory = "768Mi" }
+          limits   = { cpu = "2", memory = "768Mi" }
         }
       }
       querier = {

@@ -215,11 +215,13 @@ resource "helm_release" "crowdsec" {
       value = "true"
     },
     {
+      # Not tied to the appsec incident above: 1000m throttled ~2% of periods
+      # at idle (short multi-threaded bursts), so it is sized from that.
       name  = "lapi.resources.limits.cpu"
-      value = "1000m"
+      value = "2"
     },
     # The rest sized from usage: requests ~ 7-day p95, memory limits ~ 1.5x
-    # the 30-day peak. The two 1000m CPU limits above stay as documented.
+    # the 30-day peak. The appsec 1000m CPU limit above stays as documented.
     { name = "lapi.resources.requests.cpu", value = "40m" },
     { name = "lapi.resources.requests.memory", value = "64Mi" },
     { name = "lapi.resources.limits.memory", value = "256Mi" },

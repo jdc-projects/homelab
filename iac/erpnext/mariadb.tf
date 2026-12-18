@@ -86,7 +86,7 @@ resource "kubernetes_manifest" "erpnext_db" {
         agent = {
           resources = {
             requests = { cpu = "10m", memory = "32Mi" }
-            limits   = { cpu = "200m", memory = "128Mi" }
+            limits   = { cpu = "2", memory = "128Mi" }
           }
         }
 
@@ -127,7 +127,7 @@ resource "kubernetes_manifest" "erpnext_db" {
 
           resources = {
             requests = { cpu = "10m", memory = "16Mi" }
-            limits   = { cpu = "200m", memory = "128Mi" }
+            limits   = { cpu = "1250m", memory = "128Mi" }
           }
         }
 

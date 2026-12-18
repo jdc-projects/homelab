@@ -17,7 +17,7 @@ data "kubectl_file_documents" "kubevirt_operator_yaml" {
 # only a token request), so its containers get requests ~ 7-day p95 and limits
 # ~ 1.5x the 30-day peak here. Every other document is applied unchanged.
 locals {
-  kubevirt_operator_resources = { requests = { cpu = "100m", memory = "512Mi" }, limits = { cpu = "1", memory = "768Mi" } }
+  kubevirt_operator_resources = { requests = { cpu = "100m", memory = "512Mi" }, limits = { cpu = "2500m", memory = "768Mi" } }
 
   kubevirt_operator_docs = {
     for k, v in data.kubectl_file_documents.kubevirt_operator_yaml.manifests : k => (

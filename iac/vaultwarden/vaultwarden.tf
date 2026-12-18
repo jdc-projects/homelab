@@ -94,7 +94,7 @@ resource "kubernetes_deployment" "vaultwarden_deployment" {
             }
 
             limits = {
-              cpu    = "500m"
+              cpu    = "2"
               memory = "128Mi"
             }
           }

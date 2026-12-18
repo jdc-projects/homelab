@@ -78,7 +78,7 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
             }
 
             limits = {
-              cpu    = "200m"
+              cpu    = "1500m"
               memory = "128Mi"
             }
           }

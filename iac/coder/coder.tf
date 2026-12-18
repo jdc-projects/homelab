@@ -213,7 +213,7 @@ resource "helm_release" "coder" {
           }
 
           limits = {
-            cpu    = "300m"
+            cpu    = "400m"
             memory = "768Mi"
           }
         }

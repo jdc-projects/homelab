@@ -80,7 +80,7 @@ resource "kubernetes_manifest" "openbao_db" {
         }
 
         limits = {
-          cpu    = "750m"
+          cpu    = "1500m"
           memory = "1Gi"
         }
       }

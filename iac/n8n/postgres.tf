@@ -72,7 +72,7 @@ resource "kubernetes_manifest" "n8n_db" {
         }
 
         limits = {
-          cpu    = "750m"
+          cpu    = "2"
           memory = "1Gi"
         }
       }

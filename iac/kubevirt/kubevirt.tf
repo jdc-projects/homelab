@@ -51,13 +51,13 @@ resource "kubernetes_manifest" "kubevirt_instance" {
             resourceType = "Deployment"
             resourceName = "virt-api"
             type         = "strategic"
-            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-api", resources = { requests = { cpu = "15m", memory = "384Mi" }, limits = { cpu = "200m", memory = "768Mi" } } }] } } } })
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-api", resources = { requests = { cpu = "15m", memory = "384Mi" }, limits = { cpu = "2", memory = "768Mi" } } }] } } } })
           },
           {
             resourceType = "Deployment"
             resourceName = "virt-controller"
             type         = "strategic"
-            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-controller", resources = { requests = { cpu = "20m", memory = "384Mi" }, limits = { cpu = "750m", memory = "768Mi" } } }] } } } })
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-controller", resources = { requests = { cpu = "20m", memory = "384Mi" }, limits = { cpu = "2", memory = "768Mi" } } }] } } } })
           },
           {
             resourceType = "Deployment"
@@ -69,7 +69,7 @@ resource "kubernetes_manifest" "kubevirt_instance" {
             resourceType = "DaemonSet"
             resourceName = "virt-handler"
             type         = "strategic"
-            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-handler", resources = { requests = { cpu = "10m", memory = "256Mi" }, limits = { cpu = "200m", memory = "384Mi" } } }] } } } })
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "virt-handler", resources = { requests = { cpu = "10m", memory = "256Mi" }, limits = { cpu = "2500m", memory = "384Mi" } } }] } } } })
           },
           {
             resourceType = "DaemonSet"

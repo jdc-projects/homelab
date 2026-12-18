@@ -17,7 +17,7 @@ resource "helm_release" "valkey" {
     # (memory limit floored at 256Mi so the store has room to grow).
     { name = "resources.requests.cpu", value = "50m" },
     { name = "resources.requests.memory", value = "32Mi" },
-    { name = "resources.limits.cpu", value = "200m" },
+    { name = "resources.limits.cpu", value = "2" },
     { name = "resources.limits.memory", value = "384Mi" },
     { name = "initResources.requests.cpu", value = "10m" },
     { name = "initResources.requests.memory", value = "32Mi" },

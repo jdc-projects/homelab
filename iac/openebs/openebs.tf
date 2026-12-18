@@ -63,7 +63,7 @@ resource "helm_release" "openebs" {
         zfsController = {
           resources = {
             requests = { cpu = "10m", memory = "64Mi" }
-            limits   = { cpu = "200m", memory = "192Mi" }
+            limits   = { cpu = "2", memory = "192Mi" }
           }
         }
       }

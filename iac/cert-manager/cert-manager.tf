@@ -30,7 +30,7 @@ resource "helm_release" "cert_manager" {
       cainjector = {
         resources = {
           requests = { cpu = "10m", memory = "256Mi" }
-          limits   = { cpu = "200m", memory = "512Mi" }
+          limits   = { cpu = "2", memory = "512Mi" }
         }
       }
       webhook = {
