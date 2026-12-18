@@ -107,6 +107,18 @@ resource "kubernetes_deployment" "n8n" {
           image = "alpine:3.24.1"
           name  = "n8n-chown"
 
+          resources {
+            requests = {
+              cpu    = "10m"
+              memory = "32Mi"
+            }
+
+            limits = {
+              cpu    = "500m"
+              memory = "256Mi"
+            }
+          }
+
           command = ["sh", "-c", "chown -R 1000:1000 /home/node/.n8n"]
 
           security_context {
@@ -186,13 +198,13 @@ resource "kubernetes_deployment" "n8n" {
 
           resources {
             requests = {
-              cpu    = "200m"
-              memory = "512Mi"
+              cpu    = "60m"
+              memory = "768Mi"
             }
 
             limits = {
-              cpu    = "1"
-              memory = "2Gi"
+              cpu    = "2"
+              memory = "1536Mi"
             }
           }
         }
