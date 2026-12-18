@@ -215,4 +215,38 @@ resource "helm_release" "kube_prometheus_stack" {
 
   # The Secret has to exist before the chart stops rendering its own.
   depends_on = [kubernetes_secret.alertmanager_config]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      prometheus = {
+        prometheusSpec = {
+          resources = {
+            requests = { cpu = "500m", memory = "6Gi" }
+            limits   = { cpu = "5", memory = "12Gi" }
+          }
+        }
+      }
+      alertmanager = {
+        alertmanagerSpec = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "200m", memory = "128Mi" }
+          }
+        }
+      }
+      "kube-state-metrics" = {
+        resources = {
+          requests = { cpu = "30m", memory = "96Mi" }
+          limits   = { cpu = "250m", memory = "256Mi" }
+        }
+      }
+      "prometheus-node-exporter" = {
+        resources = {
+          requests = { cpu = "60m", memory = "48Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+      }
+    }),
+  ]
 }
