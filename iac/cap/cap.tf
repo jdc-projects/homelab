@@ -130,13 +130,13 @@ resource "kubernetes_deployment" "cap" {
 
           resources {
             requests = {
-              cpu    = "100m"
-              memory = "128Mi"
+              cpu    = "10m"
+              memory = "48Mi"
             }
 
             limits = {
-              cpu    = "1"
-              memory = "512Mi"
+              cpu    = "200m"
+              memory = "128Mi"
             }
           }
         }
