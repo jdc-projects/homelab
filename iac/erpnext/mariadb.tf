@@ -73,8 +73,29 @@ resource "kubernetes_manifest" "erpnext_db" {
 
       storage = module.erpnext_db_nightly_backup.storage
 
+      # From observed usage: requests ~ 7-day p95, limits ~ 1.5x the 30-day
+      # peak; the database itself gets a 1-core / 1Gi floor for headroom.
+      resources = {
+        requests = { cpu = "10m", memory = "256Mi" }
+        limits   = { cpu = "1", memory = "1Gi" }
+      }
+
       replication = {
         enabled = true
+
+        agent = {
+          resources = {
+            requests = { cpu = "10m", memory = "32Mi" }
+            limits   = { cpu = "200m", memory = "128Mi" }
+          }
+        }
+
+        initContainer = {
+          resources = {
+            requests = { cpu = "10m", memory = "16Mi" }
+            limits   = { cpu = "200m", memory = "128Mi" }
+          }
+        }
 
         replica = {
           bootstrapFrom = {
@@ -103,6 +124,11 @@ resource "kubernetes_manifest" "erpnext_db" {
         exporter = {
           image = "prom/mysqld-exporter:v0.21.0"
           port  = 9104
+
+          resources = {
+            requests = { cpu = "10m", memory = "16Mi" }
+            limits   = { cpu = "200m", memory = "128Mi" }
+          }
         }
 
         username = "erpnext-db-metrics"

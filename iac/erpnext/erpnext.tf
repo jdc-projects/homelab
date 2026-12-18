@@ -179,6 +179,41 @@ resource "helm_release" "erpnext" {
       ingress:
         enabled: false
     EOT
+    ,
+    # From observed usage: requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+    # The RQ workers idle at ~150-200m each (they poll the queue).
+    yamlencode({
+      nginx = { resources = {
+        requests = { cpu = "10m", memory = "32Mi" }
+        limits   = { cpu = "200m", memory = "128Mi" }
+      } }
+      socketio = { resources = {
+        requests = { cpu = "10m", memory = "48Mi" }
+        limits   = { cpu = "200m", memory = "128Mi" }
+      } }
+      worker = {
+        gunicorn = { resources = {
+          requests = { cpu = "15m", memory = "384Mi" }
+          limits   = { cpu = "1500m", memory = "768Mi" }
+        } }
+        default = { resources = {
+          requests = { cpu = "200m", memory = "192Mi" }
+          limits   = { cpu = "750m", memory = "768Mi" }
+        } }
+        short = { resources = {
+          requests = { cpu = "200m", memory = "192Mi" }
+          limits   = { cpu = "4", memory = "768Mi" }
+        } }
+        long = { resources = {
+          requests = { cpu = "200m", memory = "192Mi" }
+          limits   = { cpu = "2", memory = "768Mi" }
+        } }
+        scheduler = { resources = {
+          requests = { cpu = "150m", memory = "256Mi" }
+          limits   = { cpu = "600m", memory = "768Mi" }
+        } }
+      }
+    }),
   ]
 }
 

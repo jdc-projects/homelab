@@ -11,4 +11,17 @@ resource "helm_release" "valkey" {
   version = "1.0.0"
 
   timeout = 300
+
+  set = [
+    # Sized from usage: request ~ 7-day p95, limit ~ 1.5x the 30-day peak
+    # (memory limit floored at 256Mi so the store has room to grow).
+    { name = "resources.requests.cpu", value = "50m" },
+    { name = "resources.requests.memory", value = "32Mi" },
+    { name = "resources.limits.cpu", value = "200m" },
+    { name = "resources.limits.memory", value = "384Mi" },
+    { name = "initResources.requests.cpu", value = "10m" },
+    { name = "initResources.requests.memory", value = "32Mi" },
+    { name = "initResources.limits.cpu", value = "500m" },
+    { name = "initResources.limits.memory", value = "256Mi" },
+  ]
 }
