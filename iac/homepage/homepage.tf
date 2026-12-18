@@ -75,13 +75,13 @@ resource "kubernetes_deployment" "homepage" {
 
           resources {
             requests = {
-              cpu    = "100m"
-              memory = "256Mi"
+              cpu    = "15m"
+              memory = "192Mi"
             }
 
             limits = {
-              cpu    = "200m"
-              memory = "512Mi"
+              cpu    = "400m"
+              memory = "384Mi"
             }
           }
         }
