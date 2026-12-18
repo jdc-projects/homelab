@@ -10,8 +10,7 @@ spec:
     - alert: VeleroBackupFailed
       # Velero's built-in gauge (1 = success, 0 = failure), updated on every
       # backup regardless of trigger (nightly workflow, manual, ad-hoc). Scraped
-      # via the existing velero ServiceMonitor, so it carries namespace=velero and
-      # is outside the nightly-backup alert silence -> backup failures always page.
+      # via the existing velero ServiceMonitor.
       expr: velero_backup_last_status == 0
       for: 5m
       labels:
