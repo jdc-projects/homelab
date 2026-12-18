@@ -192,4 +192,52 @@ resource "helm_release" "tempo" {
   # Bucket must exist before Tempo installs, else Tempo crash-loops at startup
   # ("bucket does not exist") and helm --wait deadlocks.
   depends_on = [kubernetes_job.rustfs_provision]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      compactor = {
+        resources = {
+          requests = { cpu = "75m", memory = "512Mi" }
+          limits   = { cpu = "500m", memory = "768Mi" }
+        }
+      }
+      distributor = {
+        resources = {
+          requests = { cpu = "20m", memory = "64Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+      }
+      ingester = {
+        resources = {
+          requests = { cpu = "100m", memory = "1Gi" }
+          limits   = { cpu = "500m", memory = "1536Mi" }
+        }
+      }
+      memcached = {
+        resources = {
+          requests = { cpu = "10m", memory = "96Mi" }
+          limits   = { cpu = "200m", memory = "192Mi" }
+        }
+      }
+      metricsGenerator = {
+        resources = {
+          requests = { cpu = "30m", memory = "192Mi" }
+          limits   = { cpu = "200m", memory = "768Mi" }
+        }
+      }
+      querier = {
+        resources = {
+          requests = { cpu = "10m", memory = "48Mi" }
+          limits   = { cpu = "500m", memory = "192Mi" }
+        }
+      }
+      queryFrontend = {
+        resources = {
+          requests = { cpu = "10m", memory = "32Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+      }
+    }),
+  ]
 }

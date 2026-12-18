@@ -59,15 +59,15 @@ resource "helm_release" "rustfs" {
     # Tempo ingesters batch-flush trace blocks to RustFS, producing short CPU
     # bursts well above the ~70m average. 500m clipped them (~40% CFS
     # throttle), 1000m still throttled ~37% (CPUThrottlingHigh); 2000m matches
-    # the posthog/sentry bursty-ingest rustfs limit while requests stay at
-    # 100m so scheduling/QoS are unchanged.
+    # the posthog/sentry bursty-ingest rustfs limit. Requests are the 7-day
+    # p95; the memory limit is ~1.5x the 30-day peak.
     {
       name  = "resources.requests.cpu"
-      value = "100m"
+      value = "20m"
     },
     {
       name  = "resources.requests.memory"
-      value = "256Mi"
+      value = "64Mi"
     },
     {
       name  = "resources.limits.cpu"
@@ -75,7 +75,7 @@ resource "helm_release" "rustfs" {
     },
     {
       name  = "resources.limits.memory"
-      value = "512Mi"
+      value = "768Mi"
     },
   ]
 
