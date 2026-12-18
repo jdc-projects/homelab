@@ -14,4 +14,14 @@ resource "helm_release" "cloudnative_pg" {
       value = "true"
     }
   ]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      resources = {
+        requests = { cpu = "30m", memory = "96Mi" }
+        limits   = { cpu = "600m", memory = "384Mi" }
+      }
+    }),
+  ]
 }
