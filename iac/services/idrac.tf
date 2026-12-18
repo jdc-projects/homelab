@@ -73,13 +73,13 @@ resource "kubernetes_deployment" "idrac_fan_controller_deployment" {
 
           resources {
             requests = {
-              cpu    = "100m"
-              memory = "128Mi"
+              cpu    = "20m"
+              memory = "16Mi"
             }
 
             limits = {
-              cpu    = "500m"
-              memory = "256Mi"
+              cpu    = "750m"
+              memory = "128Mi"
             }
           }
         }

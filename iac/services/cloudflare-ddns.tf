@@ -69,13 +69,13 @@ resource "kubernetes_deployment" "cloudflare_ddns_deployment" {
 
           resources {
             requests = {
-              cpu    = "100m"
-              memory = "128Mi"
+              cpu    = "10m"
+              memory = "16Mi"
             }
 
             limits = {
               cpu    = "200m"
-              memory = "256Mi"
+              memory = "128Mi"
             }
           }
         }
