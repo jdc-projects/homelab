@@ -45,4 +45,22 @@ resource "helm_release" "clickhouse_operator" {
       value = ".*"
     },
   ]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      operator = {
+        resources = {
+          requests = { cpu = "10m", memory = "128Mi" }
+          limits   = { cpu = "200m", memory = "192Mi" }
+        }
+      }
+      metrics = {
+        resources = {
+          requests = { cpu = "10m", memory = "48Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+      }
+    }),
+  ]
 }
