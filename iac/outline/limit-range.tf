@@ -1,6 +1,6 @@
-# Defaults for containers that set no resources of their own: chiefly charts
-# that don't template resources for some containers (e.g. rustfs's init-step).
-# Containers with explicit values are unaffected.
+# Defaults for any resource a container leaves unset: chiefly charts that don't
+# template resources for some containers (e.g. rustfs's init-step). Values a
+# container does set are kept.
 resource "kubernetes_limit_range_v1" "container_defaults" {
   metadata {
     name      = "container-defaults"
