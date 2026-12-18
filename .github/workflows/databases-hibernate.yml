@@ -88,6 +88,36 @@ jobs:
         run: |
           utils/discover-hibernate-matrix.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance ${{ inputs.do-hibernate && 'live' || '' }}
 
+  # A datastore stopped fully takes its apps down with it, so alerts in its
+  # namespace are silenced until it's back up (unsilence-stopped-namespaces).
+  # Only those namespaces: datastores left running, and Postgres replica
+  # fencing, take nothing down. ClickHouse is included although its script may
+  # keep it running, since that's only decided when it runs. The silence comes
+  # before any stop job runs; a failed silence doesn't hold the stops up.
+  silence-stopped-namespaces:
+    needs: [
+      get-clickhouse-databases,
+      get-clickhouse-keeper-databases,
+      get-mariadb-databases,
+      get-kafka-clusters,
+      get-opensearch-clusters,
+      get-elasticsearch-clusters,
+    ]
+    if: ${{ !cancelled() && inputs.do-hibernate }}
+    uses: ./.github/workflows/alertmanager-silence.yml
+    secrets: inherit
+
+    with:
+      do_silence: true
+      run_tag: databases-hibernate-${{ github.run_id }}
+      datastores: >-
+        ${{ needs.get-clickhouse-databases.outputs.databases }}
+        ${{ needs.get-clickhouse-keeper-databases.outputs.databases }}
+        ${{ needs.get-mariadb-databases.outputs.databases }}
+        ${{ needs.get-kafka-clusters.outputs.clusters }}
+        ${{ needs.get-opensearch-clusters.outputs.clusters }}
+        ${{ needs.get-elasticsearch-clusters.outputs.clusters }}
+
   # Postgres isn't hibernated: only its replicas are stopped, and the primary
   # keeps serving while its volume is snapshotted. See the script for why that
   # restores cleanly, and for clusters without replicas or with several volumes.
@@ -119,6 +149,7 @@ jobs:
     needs: [
       get-clickhouse-databases,
       hibernate-clickhouse-keeper-databases,
+      silence-stopped-namespaces,
     ]
     runs-on: self-hosted
     # Also runs when there's no Keeper to stop, or stopping it failed (the script
@@ -143,9 +174,10 @@ jobs:
   hibernate-clickhouse-keeper-databases:
     needs: [
       get-clickhouse-keeper-databases,
+      silence-stopped-namespaces,
     ]
     runs-on: self-hosted
-    if: ${{ needs.get-clickhouse-keeper-databases.outputs.databases != '' }}
+    if: ${{ !cancelled() && needs.get-clickhouse-keeper-databases.outputs.databases != '' }}
 
     strategy:
       fail-fast: false
@@ -172,9 +204,10 @@ jobs:
   hibernate-mariadb-databases:
     needs: [
       get-mariadb-databases,
+      silence-stopped-namespaces,
     ]
     runs-on: self-hosted
-    if: ${{ needs.get-mariadb-databases.outputs.databases != '' }}
+    if: ${{ !cancelled() && needs.get-mariadb-databases.outputs.databases != '' }}
 
     strategy:
       fail-fast: false
@@ -230,8 +263,9 @@ jobs:
     # operator is left alone.
     needs: [
       get-kafka-clusters,
+      silence-stopped-namespaces,
     ]
-    if: ${{ needs.get-kafka-clusters.outputs.clusters != '' }}
+    if: ${{ !cancelled() && needs.get-kafka-clusters.outputs.clusters != '' }}
     runs-on: self-hosted
 
     steps:
@@ -308,8 +342,9 @@ jobs:
     # hibernate (i.e. some OpenSearchCluster survives the ns filter).
     needs: [
       get-opensearch-clusters,
+      silence-stopped-namespaces,
     ]
-    if: ${{ needs.get-opensearch-clusters.outputs.clusters != '' }}
+    if: ${{ !cancelled() && needs.get-opensearch-clusters.outputs.clusters != '' }}
     runs-on: self-hosted
 
     steps:
@@ -388,9 +423,10 @@ jobs:
   hibernate-elasticsearch-clusters:
     needs: [
       get-elasticsearch-clusters,
+      silence-stopped-namespaces,
     ]
     runs-on: self-hosted
-    if: ${{ needs.get-elasticsearch-clusters.outputs.clusters != '' }}
+    if: ${{ !cancelled() && needs.get-elasticsearch-clusters.outputs.clusters != '' }}
 
     strategy:
       fail-fast: false
@@ -445,6 +481,25 @@ jobs:
           # intervention mid-window) doesn't fail the job.
           kubectl -n "$NS" annotate elasticsearch "$CLUSTER" eck.k8s.elastic.co/pause-orchestration- --overwrite || true
           kubectl -n "$NS" wait elasticsearch "$CLUSTER" --timeout=10m --for "jsonpath={.status.phase}=Ready"
+
+  # Waits for the alerts the stop caused to clear, then lifts the silence. A
+  # restart in a run that silenced nothing (or a DR restore) finds no silence.
+  unsilence-stopped-namespaces:
+    needs: [
+      stop-clickhouse-databases,
+      hibernate-clickhouse-keeper-databases,
+      hibernate-mariadb-databases,
+      hibernate-kafka-clusters,
+      hibernate-opensearch-clusters,
+      hibernate-elasticsearch-clusters,
+    ]
+    if: ${{ !cancelled() && !inputs.do-hibernate }}
+    uses: ./.github/workflows/alertmanager-silence.yml
+    secrets: inherit
+
+    with:
+      do_silence: false
+      run_tag: databases-hibernate-${{ github.run_id }}
 
   report-hibernation-status:
     needs: [
