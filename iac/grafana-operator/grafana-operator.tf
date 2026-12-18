@@ -18,4 +18,14 @@ resource "helm_release" "grafana_operator" {
   ]
 
   timeout = 300
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      resources = {
+        requests = { cpu = "25m", memory = "64Mi" }
+        limits   = { cpu = "250m", memory = "128Mi" }
+      }
+    }),
+  ]
 }
