@@ -2,7 +2,7 @@
 
 [Actions Runner Controller](https://docs.github.com/en/actions/concepts/runners/actions-runner-controller)
 (ARC) scale set for the `jdc-projects` org: the controller plus one scale set
-named `self-hosted` (the label jobs select with `runs-on`), 10–20 ephemeral
+named `self-hosted` (the label jobs select with `runs-on`), 5–10 ephemeral
 runners that live in this cluster. Each runner is a pod that is thrown away
 after one job.
 

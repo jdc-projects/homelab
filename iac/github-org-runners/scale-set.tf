@@ -29,11 +29,11 @@ resource "helm_release" "runner_scale_set" {
     },
     {
       name  = "maxRunners"
-      value = "20"
+      value = "10"
     },
     {
       name  = "minRunners"
-      value = "10"
+      value = "5"
     },
     {
       name  = "runnerScaleSetName"
@@ -54,6 +54,17 @@ resource "helm_release" "runner_scale_set" {
     {
       name  = "containerMode.kubernetesModeWorkVolumeClaim.resources.requests.storage"
       value = "1Gi"
+    },
+    # Pod-level resources cover the runner and the dind sidecar together, so a
+    # job can't get around the limit by doing its work in docker. The request
+    # is set explicitly because it would otherwise default to the limit.
+    {
+      name  = "template.spec.resources.requests.cpu"
+      value = "100m"
+    },
+    {
+      name  = "template.spec.resources.limits.cpu"
+      value = "8"
     },
     {
       name  = "template.spec.initContainers[0].name"
