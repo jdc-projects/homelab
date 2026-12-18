@@ -32,4 +32,26 @@ resource "helm_release" "mariadb_operator" {
   ]
 
   depends_on = [helm_release.mariadb_operator_crds]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      resources = {
+        requests = { cpu = "15m", memory = "192Mi" }
+        limits   = { cpu = "750m", memory = "512Mi" }
+      }
+      certController = {
+        resources = {
+          requests = { cpu = "10m", memory = "96Mi" }
+          limits   = { cpu = "200m", memory = "256Mi" }
+        }
+      }
+      webhook = {
+        resources = {
+          requests = { cpu = "10m", memory = "48Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+      }
+    }),
+  ]
 }
