@@ -32,6 +32,48 @@ resource "kubernetes_manifest" "knative_serving" {
         }
       }
 
+      # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak. The activator is
+      # in the request path (it buffers requests while a revision scales from
+      # zero), so it gets 500m / 256Mi.
+      workloads = [
+        {
+          name = "activator"
+          resources = [{
+            container = "activator"
+            requests  = { cpu = "10m", memory = "48Mi" }
+            limits    = { cpu = "500m", memory = "256Mi" }
+          }]
+          }, {
+          name = "autoscaler"
+          resources = [{
+            container = "autoscaler"
+            requests  = { cpu = "15m", memory = "48Mi" }
+            limits    = { cpu = "200m", memory = "128Mi" }
+          }]
+          }, {
+          name = "autoscaler-hpa"
+          resources = [{
+            container = "autoscaler-hpa"
+            requests  = { cpu = "10m", memory = "32Mi" }
+            limits    = { cpu = "200m", memory = "128Mi" }
+          }]
+          }, {
+          name = "controller"
+          resources = [{
+            container = "controller"
+            requests  = { cpu = "10m", memory = "96Mi" }
+            limits    = { cpu = "200m", memory = "192Mi" }
+          }]
+          }, {
+          name = "webhook"
+          resources = [{
+            container = "webhook"
+            requests  = { cpu = "10m", memory = "48Mi" }
+            limits    = { cpu = "200m", memory = "128Mi" }
+          }]
+        },
+      ]
+
       config = {
         network = {
           ingress-class = local.ingress_class
