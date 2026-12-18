@@ -62,12 +62,12 @@ resource "kubernetes_manifest" "otel_collector" {
 
       resources = {
         requests = {
-          cpu    = "100m"
-          memory = "256Mi"
+          cpu    = "15m"
+          memory = "96Mi"
         }
         limits = {
-          cpu    = "500m"
-          memory = "512Mi"
+          cpu    = "200m"
+          memory = "384Mi"
         }
       }
 
