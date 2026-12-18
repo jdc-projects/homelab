@@ -15,6 +15,27 @@ resource "helm_release" "runner_scale_set" {
   timeout = 300
 
   set = [
+    # Listener: ~1m CPU and ~10-36Mi observed.
+    {
+      name  = "listenerTemplate.spec.containers[0].name"
+      value = "listener"
+    },
+    {
+      name  = "listenerTemplate.spec.containers[0].resources.requests.cpu"
+      value = "10m"
+    },
+    {
+      name  = "listenerTemplate.spec.containers[0].resources.requests.memory"
+      value = "32Mi"
+    },
+    {
+      name  = "listenerTemplate.spec.containers[0].resources.limits.cpu"
+      value = "200m"
+    },
+    {
+      name  = "listenerTemplate.spec.containers[0].resources.limits.memory"
+      value = "128Mi"
+    },
     {
       name  = "githubConfigUrl"
       value = "https://github.com/${var.github_org_name}"
@@ -58,9 +79,17 @@ resource "helm_release" "runner_scale_set" {
     # Pod-level resources cover the runner and the dind sidecar together, so a
     # job can't get around the limit by doing its work in docker. The request
     # is set explicitly because it would otherwise default to the limit.
+    # Sized from observed usage: a runner pod idles at ~25m / ~200Mi (median),
+    # and ~10 run at once averaging ~0.4 cores / ~2Gi in total, bursting to
+    # several cores per job. The request covers the idle pool plus some slack;
+    # bursts use the limit. No memory limit, deliberately.
     {
       name  = "template.spec.resources.requests.cpu"
-      value = "100m"
+      value = "150m"
+    },
+    {
+      name  = "template.spec.resources.requests.memory"
+      value = "256Mi"
     },
     {
       name  = "template.spec.resources.limits.cpu"

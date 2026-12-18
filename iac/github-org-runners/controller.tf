@@ -49,5 +49,22 @@ resource "helm_release" "actions_runner_controller" {
       name  = "flags.logLevel"
       value = "info"
     },
+    # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+    {
+      name  = "resources.requests.cpu"
+      value = "10m"
+    },
+    {
+      name  = "resources.requests.memory"
+      value = "96Mi"
+    },
+    {
+      name  = "resources.limits.cpu"
+      value = "200m"
+    },
+    {
+      name  = "resources.limits.memory"
+      value = "192Mi"
+    },
   ]
 }
