@@ -757,6 +757,15 @@ spec:
         - name: tigera-operator
           image: quay.io/tigera/operator:v1.42.8
           imagePullPolicy: IfNotPresent
+          # LOCAL CHANGE (not upstream): sized from observed usage. Re-apply
+          # when re-vendoring this manifest.
+          resources:
+            requests:
+              cpu: 15m
+              memory: 384Mi
+            limits:
+              cpu: "3"
+              memory: 768Mi
           command:
             - operator
           args:
