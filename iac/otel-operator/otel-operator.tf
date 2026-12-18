@@ -30,4 +30,16 @@ resource "helm_release" "otel_operator" {
       value = "true"
     },
   ]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      manager = {
+        resources = {
+          requests = { cpu = "10m", memory = "96Mi" }
+          limits   = { cpu = "200m", memory = "192Mi" }
+        }
+      }
+    }),
+  ]
 }
