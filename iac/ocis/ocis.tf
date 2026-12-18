@@ -323,6 +323,88 @@ resource "helm_release" "ocis" {
   lifecycle {
     replace_triggered_by = [null_resource.ocis_helm_repo_clone]
   }
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      # Default for every service; most idle at ~10m / ~60Mi.
+      resources = {
+        requests = { cpu = "10m", memory = "64Mi" }
+        limits   = { cpu = "200m", memory = "128Mi" }
+      }
+      # The CronJobs (cleanups, notification digests).
+      jobResources = {
+        requests = { cpu = "10m", memory = "32Mi" }
+        limits   = { cpu = "500m", memory = "256Mi" }
+      }
+      services = {
+        # Services that touch file content (uploads, WebDAV, thumbnails,
+        # indexing, post-processing) get 1 CPU / 512Mi limits: the 30-day
+        # data barely covers real file work, and a small limit would OOM or
+        # stall an upload.
+        nats = {
+          resources = {
+            requests = { cpu = "30m", memory = "128Mi" }
+            limits   = { cpu = "200m", memory = "256Mi" }
+          }
+        }
+        web = {
+          resources = {
+            requests = { cpu = "10m", memory = "96Mi" }
+            limits   = { cpu = "200m", memory = "192Mi" }
+          }
+        }
+        storageusers = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        ocdav = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        webdav = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        frontend = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        thumbnails = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        search = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        postprocessing = {
+          resources = {
+            requests = { cpu = "10m", memory = "64Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+        proxy = {
+          resources = {
+            requests = { cpu = "15m", memory = "96Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+      }
+    }),
+  ]
 }
 
 module "ocis_ingress" {
