@@ -9,6 +9,14 @@ locals {
   # address plan are unchanged. Calico's block IPAM (/26 blocks on demand)
   # removes the per-node /24 podCIDR ceiling that flannel was hitting.
   ippool_cidr = "10.42.0.0/16"
+
+  res = {
+    calico_node      = { requests = { cpu = "400m", memory = "192Mi" }, limits = { cpu = "4", memory = "384Mi" } }
+    kube_controllers = { requests = { cpu = "20m", memory = "256Mi" }, limits = { cpu = "200m", memory = "512Mi" } }
+    typha            = { requests = { cpu = "10m", memory = "64Mi" }, limits = { cpu = "200m", memory = "128Mi" } }
+    csi              = { requests = { cpu = "10m", memory = "16Mi" }, limits = { cpu = "200m", memory = "128Mi" } }
+    init             = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "500m", memory = "256Mi" } }
+  }
 }
 
 # Defensive: ensure the operator CRDs are Established before the Installation
@@ -46,6 +54,65 @@ resource "kubernetes_manifest" "installation" {
           encapsulation = "VXLAN"
           natOutgoing   = "Enabled"
         }]
+      }
+
+      # CPU/memory sized from 7-day Prometheus usage: request ~ p95, limit
+      # ~ 1.5x the observed peak (memory: 1.5x the peak working set).
+      calicoNodeDaemonSet = {
+        spec = {
+          template = {
+            spec = {
+              containers = [{
+                name      = "calico-node"
+                resources = local.res.calico_node
+              }]
+              initContainers = [
+                for n in ["install-cni", "flexvol-driver", "ebpf-bootstrap"] : {
+                  name      = n
+                  resources = local.res.init
+                }
+              ]
+            }
+          }
+        }
+      }
+      calicoKubeControllersDeployment = {
+        spec = {
+          template = {
+            spec = {
+              containers = [{
+                name      = "calico-kube-controllers"
+                resources = local.res.kube_controllers
+              }]
+            }
+          }
+        }
+      }
+      typhaDeployment = {
+        spec = {
+          template = {
+            spec = {
+              containers = [{
+                name      = "calico-typha"
+                resources = local.res.typha
+              }]
+            }
+          }
+        }
+      }
+      csiNodeDriverDaemonSet = {
+        spec = {
+          template = {
+            spec = {
+              containers = [
+                for n in ["calico-csi", "csi-node-driver-registrar"] : {
+                  name      = n
+                  resources = local.res.csi
+                }
+              ]
+            }
+          }
+        }
       }
     }
   }
