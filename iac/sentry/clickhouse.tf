@@ -108,9 +108,11 @@ resource "kubernetes_manifest" "sentry_clickhouse" {
                 {
                   name  = "clickhouse"
                   image = local.clickhouse_compat_image
+                  # CPU request ~ 7-day p95; limit 4 (the 30-day peak would
+                  # justify ~5; capped to keep node headroom). Memory unchanged.
                   resources = {
-                    requests = { cpu = "1", memory = "3Gi" }
-                    limits   = { cpu = "3", memory = "6Gi" }
+                    requests = { cpu = "750m", memory = "3Gi" }
+                    limits   = { cpu = "4", memory = "6Gi" }
                   }
                 }
               ]

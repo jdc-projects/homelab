@@ -47,10 +47,12 @@ resource "helm_release" "rustfs" {
     { name = "config.rustfs.obs_log_directory", value = "" },
     { name = "config.rustfs.region", value = "us-east-1" },
     { name = "ingress.enabled", value = "false" },
-    { name = "resources.requests.cpu", value = "100m" },
-    { name = "resources.requests.memory", value = "512Mi" },
+    # Requests ~ 7-day p95; the 2-core limit stays for ingest bursts, memory
+    # limit ~ 1.5x the 30-day peak.
+    { name = "resources.requests.cpu", value = "10m" },
+    { name = "resources.requests.memory", value = "32Mi" },
     { name = "resources.limits.cpu", value = "2000m" },
-    { name = "resources.limits.memory", value = "1Gi" },
+    { name = "resources.limits.memory", value = "512Mi" },
   ]
 
   set_sensitive = [

@@ -62,11 +62,14 @@ resource "kubernetes_manifest" "sentry_db" {
 
       resources = {
         requests = {
-          cpu    = "1"
+          # Sized from 7-day usage (2026-12-18): request ~ p95, limit leaves
+          # room for vacuum/backup/cleanup bursts (peak ~315m).
+          # Memory stays fixed around shared_buffers.
+          cpu    = "75m"
           memory = "2Gi"
         }
         limits = {
-          cpu    = "2"
+          cpu    = "1"
           memory = "2Gi"
         }
       }
@@ -120,6 +123,18 @@ resource "kubernetes_manifest" "sentry_db_pooler" {
       instances = 2
 
       type = "rw"
+
+      template = {
+        spec = {
+          containers = [{
+            name = "pgbouncer"
+            resources = {
+              requests = { cpu = "10m", memory = "48Mi" }
+              limits   = { cpu = "250m", memory = "128Mi" }
+            }
+          }]
+        }
+      }
 
       pgbouncer = {
         poolMode = "transaction"

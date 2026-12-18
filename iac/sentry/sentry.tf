@@ -163,6 +163,7 @@ resource "helm_release" "sentry" {
         OIDC_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "")
         OIDC_SCOPE = "openid email"
   YAML
+    , yamlencode(local.sentry_resources),
   ]
 
   depends_on = [

@@ -207,10 +207,22 @@ resource "kubernetes_manifest" "kafka" {
       }
 
       entityOperator = {
-        topicOperator = {}
+        # JVM: Strimzi sizes the heap from the memory limit, so 1Gi leaves
+        # room above the ~460Mi it uses.
+        topicOperator = {
+          resources = {
+            requests = { cpu = "10m", memory = "512Mi" }
+            limits   = { cpu = "1500m", memory = "1Gi" }
+          }
+        }
       }
 
-      kafkaExporter = {}
+      kafkaExporter = {
+        resources = {
+          requests = { cpu = "10m", memory = "16Mi" }
+          limits   = { cpu = "500m", memory = "128Mi" }
+        }
+      }
     }
   }
 
@@ -249,14 +261,16 @@ resource "kubernetes_manifest" "kafka_node_pool" {
         deleteClaim = false
       }
 
+      # From observed usage: requests ~ 7-day p95, limits ~ 1.5x the 30-day
+      # peak (the broker had been running close to its old 1Gi limit).
       resources = {
         requests = {
-          cpu    = "250m"
-          memory = "512Mi"
+          cpu    = "200m"
+          memory = "1Gi"
         }
         limits = {
-          cpu    = "2000m"
-          memory = "1Gi"
+          cpu    = "2500m"
+          memory = "1536Mi"
         }
       }
     }
