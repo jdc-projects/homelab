@@ -63,6 +63,16 @@ resource "helm_release" "keycloak" {
       http = {
         relativePath = "/"
       }
+
+      # Requests ~ 7-day p95 (heap-dominated, ~1.4Gi). The JVM sizes its heap
+      # as a percentage of the memory limit, so 3Gi leaves ~2.1Gi of heap.
+      # CPU peaks (~5.5 cores) are startup only: `start` re-augments the build
+      # on every boot. 4 cores lets that finish promptly without leaving the
+      # pod free to take the whole node.
+      resources = {
+        requests = { cpu = "25m", memory = "2Gi" }
+        limits   = { cpu = "4", memory = "3Gi" }
+      }
     })
   ]
 
