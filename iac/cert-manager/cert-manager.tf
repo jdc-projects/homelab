@@ -19,4 +19,26 @@ resource "helm_release" "cert_manager" {
       value = "true"
     },
   ]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      resources = {
+        requests = { cpu = "10m", memory = "96Mi" }
+        limits   = { cpu = "200m", memory = "192Mi" }
+      }
+      cainjector = {
+        resources = {
+          requests = { cpu = "10m", memory = "256Mi" }
+          limits   = { cpu = "200m", memory = "512Mi" }
+        }
+      }
+      webhook = {
+        resources = {
+          requests = { cpu = "10m", memory = "48Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+      }
+    }),
+  ]
 }
