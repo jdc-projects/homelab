@@ -218,6 +218,18 @@ resource "helm_release" "crowdsec" {
       name  = "lapi.resources.limits.cpu"
       value = "1000m"
     },
+    # The rest sized from usage: requests ~ 7-day p95, memory limits ~ 1.5x
+    # the 30-day peak. The two 1000m CPU limits above stay as documented.
+    { name = "lapi.resources.requests.cpu", value = "40m" },
+    { name = "lapi.resources.requests.memory", value = "64Mi" },
+    { name = "lapi.resources.limits.memory", value = "256Mi" },
+    { name = "appsec.resources.requests.cpu", value = "10m" },
+    { name = "appsec.resources.requests.memory", value = "128Mi" },
+    { name = "appsec.resources.limits.memory", value = "384Mi" },
+    { name = "agent.resources.requests.cpu", value = "15m" },
+    { name = "agent.resources.requests.memory", value = "96Mi" },
+    { name = "agent.resources.limits.cpu", value = "300m" },
+    { name = "agent.resources.limits.memory", value = "192Mi" },
     {
       name  = "lapi.persistentVolume.data.existingClaim"
       value = kubernetes_persistent_volume_claim.crowdsec["lapi-data"].metadata[0].name
