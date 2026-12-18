@@ -11,6 +11,10 @@ resource "kubernetes_config_map" "web_check_env" {
   data = {
     PORT        = "3000"
     TRUST_PROXY = "1"
+
+    # Per-check API timeout (ms). The default 40s is too tight for the
+    # Chromium-backed checks (tech-stack, screenshot, trackers) on heavy sites.
+    PUBLIC_API_TIMEOUT_LIMIT = "90000"
   }
 }
 
@@ -75,10 +79,12 @@ resource "kubernetes_deployment" "web_check" {
               port = 3000
             }
 
+            # Generous: a full scan runs several headless Chromiums at once and
+            # can briefly starve the event loop; don't kill the pod mid-scan.
             initial_delay_seconds = 30
             period_seconds        = 10
-            timeout_seconds       = 5
-            failure_threshold     = 3
+            timeout_seconds       = 10
+            failure_threshold     = 6
           }
 
           readiness_probe {
@@ -99,8 +105,10 @@ resource "kubernetes_deployment" "web_check" {
               memory = "512Mi"
             }
 
+            # Each scan launches several Chromium instances in parallel; a
+            # 1-CPU limit throttled them into timeouts.
             limits = {
-              cpu    = "1"
+              cpu    = "4"
               memory = "2Gi"
             }
           }
