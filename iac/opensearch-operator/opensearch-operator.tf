@@ -36,4 +36,16 @@ resource "helm_release" "opensearch_operator" {
   ]
 
   timeout = 300
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      manager = {
+        resources = {
+          requests = { cpu = "15m", memory = "128Mi" }
+          limits   = { cpu = "500m", memory = "512Mi" }
+        }
+      }
+    }),
+  ]
 }
