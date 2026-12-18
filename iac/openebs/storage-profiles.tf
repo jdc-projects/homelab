@@ -13,6 +13,11 @@
 #
 # Existing profiles were imported into state; the CDI operator keeps
 # ownership of labels/ownerReferences/status (server-side apply).
+#
+# This is the only place the profile spec is set. kubevirt/cdi.tf used to
+# kubectl-patch the same profiles (RWO only) on every CDI readiness check,
+# overwriting this declaration; that patch was removed and its cloneStrategy
+# moved here.
 resource "kubernetes_manifest" "cdi_storage_profile" {
   for_each = kubernetes_storage_class.openebs_zfs_localpv
 
@@ -25,6 +30,9 @@ resource "kubernetes_manifest" "cdi_storage_profile" {
     }
 
     spec = {
+      # Host-assisted copy for DataVolume clones. Carried over unchanged from
+      # the kubectl patch kubevirt/cdi.tf used to apply.
+      cloneStrategy = "copy"
       claimPropertySets = [
         {
           accessModes = ["ReadWriteOnce", "ReadWriteMany"]
