@@ -93,4 +93,24 @@ resource "helm_release" "kube_prometheus_stack_operator" {
       value = "false"
     },
   ]
+
+  # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
+  values = [
+    yamlencode({
+      prometheusOperator = {
+        resources = {
+          requests = { cpu = "15m", memory = "64Mi" }
+          limits   = { cpu = "200m", memory = "128Mi" }
+        }
+        # Applied by the operator to the config-reloader sidecars (and init
+        # containers) of every Prometheus and Alertmanager it runs.
+        prometheusConfigReloader = {
+          resources = {
+            requests = { cpu = "10m", memory = "32Mi" }
+            limits   = { cpu = "200m", memory = "128Mi" }
+          }
+        }
+      }
+    }),
+  ]
 }
