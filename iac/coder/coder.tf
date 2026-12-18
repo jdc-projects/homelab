@@ -205,15 +205,16 @@ resource "helm_release" "coder" {
           },
         ]
 
+        # Sized from usage: request ~ 7-day p95, limits ~ 1.5x the 30-day peak.
         resources = {
           requests = {
-            cpu    = "250m"
-            memory = "512Mi"
+            cpu    = "10m"
+            memory = "96Mi"
           }
 
           limits = {
-            cpu    = "1"
-            memory = "2Gi"
+            cpu    = "300m"
+            memory = "768Mi"
           }
         }
       }
