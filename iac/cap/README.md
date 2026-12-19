@@ -34,7 +34,7 @@ CrowdSec + Cloudflare remain.
 
 ## Observability — intentionally none
 
-Per `AGENTS.md`, signals are omitted when the app can't support them. Verified
+Per `docs/observability.md`, signals are omitted when the app can't support them. Verified
 against the Cap Standalone source (`standalone/src/`):
 
 - **Tracing**: none. Cap runs on **Bun**; the OTel Operator's auto-instrumentation

@@ -3,6 +3,8 @@
 Shared modules under `iac/modules/` — `ingress`, `temporal`, `grafana-dashboard`, `mariadb-nightly-backup` — that are
 consumed by the service root modules in this repo and (optionally) from other repos.
 
+`valkey/` is not a module: it holds a Helm post-render script shared by the Valkey releases.
+
 ## Consuming from another repo
 
 Point `source` at the module subdirectory over git and pin to a **full commit SHA**:

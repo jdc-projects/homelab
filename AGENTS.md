@@ -51,152 +51,21 @@ them mid-plan/apply).
   `../cluster.yml` automatically. **Run `tofu init`/`apply` directly from the module dir —
   do not copy `cluster.yml` around.** In a fresh checkout/worktree, regenerate it first via
   `iac/cluster-config-write.sh` (needs the cluster secrets/env).
-- **Provider plugins come from a shared cache.** `~/.terraformrc` sets `plugin_cache_dir` to
-  `~/.terraform.d/plugin-cache` (both `tofu` and `terraform` read it; a `~/.tofurc` would take
-  precedence over it). `tofu init` downloads each provider version once and symlinks it into the
-  module's `.terraform/`. Create both on a new machine. Without that setting, every `init`
-  downloads a private copy of each provider into the module (about 125 MB per module); across
-  ~50 modules that had grown to 13 GB. `.terraform/` dirs hold no state and are safe to delete —
-  the module just needs `tofu init` again:
-  ```bash
-  find iac k3s -type d -name .terraform -prune -exec rm -rf {} +
-  ```
-  The cache never prunes itself; delete unused provider versions under
-  `~/.terraform.d/plugin-cache/` by hand when it grows.
+- **Provider plugins come from a shared cache** set in `~/.terraformrc`. On a new machine, or if
+  disk space runs low, see `docs/local-setup.md`.
 - `tofu fmt -check` is enforced in CI — run `tofu fmt` before committing.
 - Prefer small, self-contained commits (one per logical change).
 
-## Observability
+## Adding or changing a workload
 
-Every app module wires observability as standard, not as an afterthought.
+Read these first; they apply to every module that runs something in the cluster:
 
-- **Tracing**: OTel `Instrumentation` CR in the module namespace pointing at
-  `http://otel-collector.otel.svc:4318` (mirror `iac/outline/instrumentation.tf`). For
-  owned Deployments, add `instrumentation.opentelemetry.io/inject-nodejs` (or
-  `-python` / `-java`) directly to the pod template. For chart-managed pods that don't
-  expose an annotation hook, use helm `postrender` with a small `yq` script that reads
-  the rendered manifests on stdin, adds the annotation to every `Deployment`, and
-  writes them back to stdout.
-- **Errors**: Sentry project + DSN via the `sentry` provider, **but only if the app
-  supports Sentry upstream** (grep the source/chart first — many apps don't bundle the
-  SDK, in which case wiring Sentry is wasted effort).
-- **Metrics**: `ServiceMonitor` or `PodMonitor` if the app exposes `/metrics` or
-  `/prometheus`. Skip silently if not.
-- **Dashboards**: Grafana dashboard via `modules/grafana-dashboard` when the app exposes
-  meaningful metrics.
+- `docs/rollouts.md` — probes, shutdown delays, `wait` blocks, and the outages we accept.
+  Never use `replace_triggered_by` on a Deployment or Helm release (it deletes it first), and
+  never let a liveness probe check a dependency.
+- `docs/resource-sizing.md` — every container needs requests and limits. Don't set a CPU limit
+  from averaged usage alone: it will throttle.
+- `docs/observability.md` — every app module wires tracing, errors, metrics and dashboards as
+  standard.
 
-If an app can't support a given signal (no metrics endpoint, no Sentry SDK, etc.), note
-it in the module's `README.md` so the next person doesn't repeat the search.
-
-## Sizing requests and limits
-
-The cluster is one node (40 logical CPUs). Requests are what reserve capacity and decide
-who gets CPU when the node is saturated, so keep them honest; limits only cap one
-container's burst and reserve nothing.
-
-- **Requests** (CPU and memory): ~7-day p95 of usage. Averaged usage data
-  (`rate(container_cpu_usage_seconds_total[5m])`) is the right input here.
-- **Memory limits**: ~1.5x the 30-day peak working set. Memory doesn't burst on a
-  sub-second scale, so the same data works.
-- **CPU limits: don't derive them from averaged usage alone.** The kernel enforces a CPU
-  limit per 100ms period, and most processes here run several threads, so a container
-  averaging 5m can need over 1 core for a few milliseconds (a scrape, a GC cycle, a queue
-  poll). Limits set at 1.5x a 5-minute peak throttled dozens of containers.
-  Size them from:
-  - the 30-day peak of the **1-minute** rate, x1.5; and
-  - for a container that already has a limit, its CFS throttling: the stall per throttled
-    period, `increase(container_cpu_cfs_throttled_seconds_total) /
-    increase(container_cpu_cfs_throttled_periods_total)`, gives the extra CPU it wanted;
-    `limit + stall/0.1s`, x1.5, is the limit it needs. Measure on pods that have been up
-    for 30+ minutes, or startup bursts skew it.
-  - Containers with no limit yet have no throttling data: after setting one, wait ~30
-    minutes and check throttling is under ~2% before moving on.
-- **Verify after every change**: pods healthy *and* throttling low. `CPUThrottlingHigh`
-  fires at >25% of periods for 15 minutes, so it surfaces after a rollout looks done.
-
-## Probes and rollouts
-
-Applying a module should not cause an outage. For anything that serves traffic:
-
-- **Readiness** every 5s or so. **Liveness** checks only the process itself, never a
-  dependency: a database outage must not restart every app that uses it. Use a TCP check if
-  the app's health endpoint looks at its dependencies.
-- **Startup probe** every 1-2s with a generous `failureThreshold`, rather than a long
-  `initialDelaySeconds`. It stops once it has passed, so it costs nothing afterwards. Sidecars
-  count too: the pod isn't Ready until they all are.
-- **`preStop` sleep of 5s**, so the old pod keeps serving while Traefik and the Services
-  move over. Without it nearly every app here dropped requests on each rollout. The kubernetes
-  provider only supports `exec` (`["sleep", "5"]`, which needs a `sleep` binary in the
-  image); in charts and CRDs use the native `preStop.sleep.seconds`.
-- **Rolling update with `maxUnavailable: 0`.** Use `Recreate` only when two copies can't
-  coexist (one writer on a volume).
-- **Config changes: annotate the pod template** with a checksum of the ConfigMap/Secret
-  (`"checksum/config"`, see `iac/outline/outline.tf`). Never use `replace_triggered_by` on a
-  Deployment or Helm release: it deletes it first.
-- **Charts with no value for this**: patch with a Helm `postrender` script, and pass
-  `args = [filesha256(...)]`, or edits to the script are never applied. It can't reach
-  resources a chart installs as hooks. Hooks are also deleted and recreated on every
-  upgrade, so turn that off if the chart allows (Sentry's `asHook`).
-- **Custom resources**: add a `wait` block to any `kubernetes_manifest` whose operator
-  starts something (databases, Kafka, Knative, certificates), normally `condition { type =
-  "Ready", status = "True" }`. Not needed for config-only objects (ServiceMonitors,
-  middlewares, dashboards).
-
-To check a rollout, poll the app several times a second while applying. If the old pod
-predates the `preStop`, the first rollout still drops requests; judge the second.
-
-### Accepted gaps
-
-These have one writer on one volume, so a restart is a short outage. Probes and shutdown
-are tuned to keep it short; only replication would remove it.
-
-| Service | Gap when last measured | Removing it would take |
-|---|---|---|
-| rustfs (Outline, Sentry, Loki, Tempo) | 5-8s | distributed rustfs (4+ volumes) |
-| CrowdSec LAPI | ~6s (the edge keeps its cached decisions) | Postgres instead of SQLite, then 2 replicas |
-| openldap | ~9s | multi-provider replication |
-| Valkey | 4-8s (data survives) | a replica with Sentinel, and clients that support it |
-| oCIS nats, search | 7-8s | a 3-node NATS cluster; search can't be replicated |
-
-### Workloads without probes, on purpose
-
-- **No port to check**: `cloudflare-ddns`, `idrac` fan control, `vaultwarden-ldap`, Sentry's
-  queue consumers without a chart probe, taskbrokers and taskscheduler. They exit on failure
-  and are restarted.
-- **OpenBao** has readiness only: its health endpoint can fail while its database is away, and
-  a liveness restart would leave it sealed or looping.
-- **Operators whose chart has no setting for it**: cert-manager controller and cainjector, ECK,
-  mariadb-operator, OpenEBS, the GitHub runner controller, Knative, KubeVirt/CDI, Tigera. They serve no
-  user traffic.
-
-### Restarting ERPNext's Valkey
-
-Frappe's scheduler can go into a tight loop (one full core) when Valkey restarts. Its liveness
-probe (`iac/erpnext/erpnext.tf`) detects that and restarts it after about 4 minutes, so
-expect one scheduler restart each time.
-
-## Consuming modules from other repos
-
-The shared modules under `iac/modules/` are consumable from other repos via git
-source URLs — no registry, no submodule. Point `source` at the module subdirectory
-and pin with `?ref=<commit-sha>`:
-
-```hcl
-module "ingress" {
-  source = "git::https://github.com/jdc-projects/homelab.git//iac/modules/ingress?ref=<commit-sha>"
-  # ...
-}
-```
-
-- Pin to a **full commit SHA** for reproducibility (the only recommended pinning method;
-  there are no moving or CalVer tags).
-- The `git::` prefix and the `//iac/modules/<name>` subdirectory path are required.
-- See `iac/modules/README.md` for per-module variable references and copy-paste snippets.
-
-### The `temporal` module's ingress dependency
-
-The `temporal` module internally instantiates the `ingress` module for its optional UI
-ingress. By default it pulls `ingress` from the same git source as above (floating on
-`main`), so external consumers don't need to do anything special. In-repo callers (e.g.
-`iac/posthog/temporal.tf`) override this with `ingress_module_source = "../ingress"` to
-use the local copy that sits next to the temporal module.
+Also check for a `README.md` in the module's own directory.

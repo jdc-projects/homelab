@@ -82,7 +82,7 @@ coredns and metrics-server are k3s's packaged add-ons, deployed from
 so edits to them don't stick. They keep k3s's own resources: coredns 100m /
 70Mi requests with a 170Mi memory limit; metrics-server 100m / 70Mi requests
 and no limits. Every other workload has requests and limits set in its `iac/`
-module (see "Sizing requests and limits" in `AGENTS.md`). Changing these two
+module (see `docs/resource-sizing.md`). Changing these two
 would mean disabling the add-on (`disable:` in `k3s.tf`) and deploying it from
 an `iac/` module instead.
 
