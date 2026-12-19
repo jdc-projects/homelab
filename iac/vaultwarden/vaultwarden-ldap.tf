@@ -52,10 +52,17 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
         labels = {
           app = "vaultwarden-ldap"
         }
+
+        # Rolls the pod when its config changes: the new pod has to be ready
+        # before the old one goes (replace_triggered_by deleted it first).
+        annotations = {
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.vaultwarden_ldap_env.data, kubernetes_secret.vaultwarden_ldap_env.data])))
+        }
       }
 
       spec {
         container {
+          # No probes: a sync loop with no endpoint; it exits (and restarts) on failure.
           image = "vividboarder/vaultwarden_ldap:2.2.1"
           name  = "vaultwarden-ldap"
 
@@ -87,12 +94,6 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
     }
   }
 
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_config_map.vaultwarden_ldap_env,
-      kubernetes_secret.vaultwarden_ldap_env
-    ]
-  }
 
   depends_on = [kubernetes_deployment.vaultwarden_deployment]
 }

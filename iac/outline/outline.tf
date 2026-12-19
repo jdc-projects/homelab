@@ -101,6 +101,9 @@ resource "kubernetes_deployment" "outline" {
         # inject-nodejs would make the operator try to inject the Node SDK
         # into rustfs and break it. Keep this on the pod template only.
         annotations = {
+          # Rolls the pod when its config changes: the new pod has to be ready
+          # before the old one goes (replace_triggered_by deleted it first).
+          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map.outline_env.data, kubernetes_secret.outline_env.data])))
           "instrumentation.opentelemetry.io/inject-nodejs" = "true"
         }
       }
@@ -123,6 +126,49 @@ resource "kubernetes_deployment" "outline" {
             }
           }
 
+          # Holds the other two probes off until the app is up (max 120s).
+          startup_probe {
+            http_get {
+              path = "/_health"
+              port = 3000
+            }
+
+            period_seconds    = 2
+            timeout_seconds   = 2
+            failure_threshold = 60
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/_health"
+              port = 3000
+            }
+
+            period_seconds    = 5
+            timeout_seconds   = 3
+            failure_threshold = 3
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/_health"
+              port = 3000
+            }
+
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 6
+          }
+
+          # Keep serving while Traefik drops this pod from its endpoints.
+          lifecycle {
+            pre_stop {
+              exec {
+                command = ["sleep", "5"]
+              }
+            }
+          }
+
           resources {
             requests = {
               cpu    = "30m"
@@ -137,13 +183,6 @@ resource "kubernetes_deployment" "outline" {
         }
       }
     }
-  }
-
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_config_map.outline_env,
-      kubernetes_secret.outline_env,
-    ]
   }
 }
 

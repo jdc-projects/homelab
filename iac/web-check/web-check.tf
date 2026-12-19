@@ -53,6 +53,9 @@ resource "kubernetes_deployment" "web_check" {
         # kubernetes_manifest.web_check_instrumentation). Injected on pod
         # creation, so changes here trigger a rolling restart.
         annotations = {
+          # Rolls the pod when its config changes: the new pod has to be ready
+          # before the old one goes (replace_triggered_by deleted it first).
+          "checksum/config"                                = nonsensitive(sha256(jsonencode(kubernetes_config_map.web_check_env.data)))
           "instrumentation.opentelemetry.io/inject-nodejs" = "true"
         }
       }
@@ -73,6 +76,18 @@ resource "kubernetes_deployment" "web_check" {
             name           = "http"
           }
 
+          # Holds the other two probes off until the app is up (max 120s).
+          startup_probe {
+            http_get {
+              path = "/"
+              port = 3000
+            }
+
+            period_seconds    = 2
+            timeout_seconds   = 2
+            failure_threshold = 60
+          }
+
           liveness_probe {
             http_get {
               path = "/"
@@ -81,10 +96,9 @@ resource "kubernetes_deployment" "web_check" {
 
             # Generous: a full scan runs several headless Chromiums at once and
             # can briefly starve the event loop; don't kill the pod mid-scan.
-            initial_delay_seconds = 30
-            period_seconds        = 10
-            timeout_seconds       = 10
-            failure_threshold     = 6
+            period_seconds    = 10
+            timeout_seconds   = 10
+            failure_threshold = 6
           }
 
           readiness_probe {
@@ -93,10 +107,18 @@ resource "kubernetes_deployment" "web_check" {
               port = 3000
             }
 
-            initial_delay_seconds = 10
-            period_seconds        = 5
-            timeout_seconds       = 3
-            failure_threshold     = 3
+            period_seconds    = 5
+            timeout_seconds   = 3
+            failure_threshold = 3
+          }
+
+          # Keep serving while Traefik drops this pod from its endpoints.
+          lifecycle {
+            pre_stop {
+              exec {
+                command = ["sleep", "5"]
+              }
+            }
           }
 
           resources {
@@ -115,12 +137,6 @@ resource "kubernetes_deployment" "web_check" {
         }
       }
     }
-  }
-
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_config_map.web_check_env,
-    ]
   }
 }
 

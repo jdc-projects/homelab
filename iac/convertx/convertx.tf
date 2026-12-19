@@ -36,6 +36,12 @@ resource "kubernetes_deployment" "convertx" {
         labels = {
           app = "convertx"
         }
+
+        # Rolls the pod when its config changes: the new pod has to be ready
+        # before the old one goes (replace_triggered_by deleted it first).
+        annotations = {
+          "checksum/config" = nonsensitive(sha256(jsonencode(kubernetes_config_map.convertx_env.data)))
+        }
       }
 
       spec {
@@ -59,16 +65,27 @@ resource "kubernetes_deployment" "convertx" {
             mount_path = "/app/data"
           }
 
+          # Holds the other two probes off until the app is up (max 120s).
+          startup_probe {
+            http_get {
+              path = "/"
+              port = 3000
+            }
+
+            period_seconds    = 2
+            timeout_seconds   = 2
+            failure_threshold = 60
+          }
+
           liveness_probe {
             http_get {
               path = "/"
               port = 3000
             }
 
-            initial_delay_seconds = 30
-            period_seconds        = 10
-            timeout_seconds       = 5
-            failure_threshold     = 3
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 3
           }
 
           readiness_probe {
@@ -77,10 +94,18 @@ resource "kubernetes_deployment" "convertx" {
               port = 3000
             }
 
-            initial_delay_seconds = 10
-            period_seconds        = 5
-            timeout_seconds       = 3
-            failure_threshold     = 3
+            period_seconds    = 5
+            timeout_seconds   = 3
+            failure_threshold = 3
+          }
+
+          # Keep serving while Traefik drops this pod from its endpoints.
+          lifecycle {
+            pre_stop {
+              exec {
+                command = ["sleep", "5"]
+              }
+            }
           }
 
           resources {
@@ -108,12 +133,6 @@ resource "kubernetes_deployment" "convertx" {
         }
       }
     }
-  }
-
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_config_map.convertx_env,
-    ]
   }
 }
 

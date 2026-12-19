@@ -61,6 +61,12 @@ resource "kubernetes_deployment" "ldap_user_manager" {
         labels = {
           app = "ldap-user-manager"
         }
+
+        # Rolls the pod when its config changes: the new pod has to be ready
+        # before the old one goes (replace_triggered_by deleted it first).
+        annotations = {
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.ldap_user_manager_env.data, kubernetes_secret.ldap_user_manager_env.data])))
+        }
       }
 
       spec {
@@ -80,6 +86,49 @@ resource "kubernetes_deployment" "ldap_user_manager" {
             }
           }
 
+          # Holds the other two probes off until the app is up (max 60s).
+          startup_probe {
+            http_get {
+              path = "/"
+              port = 80
+            }
+
+            period_seconds    = 2
+            timeout_seconds   = 2
+            failure_threshold = 30
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/"
+              port = 80
+            }
+
+            period_seconds    = 5
+            timeout_seconds   = 3
+            failure_threshold = 3
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/"
+              port = 80
+            }
+
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 6
+          }
+
+          # Keep serving while Traefik drops this pod from its endpoints.
+          lifecycle {
+            pre_stop {
+              exec {
+                command = ["sleep", "5"]
+              }
+            }
+          }
+
           resources {
             requests = {
               cpu    = "10m"
@@ -94,13 +143,6 @@ resource "kubernetes_deployment" "ldap_user_manager" {
         }
       }
     }
-  }
-
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_config_map.ldap_user_manager_env,
-      kubernetes_secret.ldap_user_manager_env
-    ]
   }
 }
 

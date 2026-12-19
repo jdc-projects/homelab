@@ -55,6 +55,11 @@ resource "kubernetes_deployment" "openldap" {
         labels = {
           app = "openldap"
         }
+
+        # Restarts the pod when its config changes.
+        annotations = {
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.openldap_env.data, kubernetes_secret.openldap_env.data, kubernetes_config_map.openldap_custom_ldifs.data, kubernetes_config_map.openldap_custom_config.data])))
+        }
       }
 
       spec {
@@ -214,13 +219,23 @@ resource "kubernetes_deployment" "openldap" {
             sub_path   = "osixia/openldap-backups"
           }
 
+          # Recreate means every second before ready is LDAP downtime, so poll
+          # fast while starting.
+          startup_probe {
+            tcp_socket {
+              port = 3890
+            }
+
+            period_seconds    = 1
+            failure_threshold = 60
+          }
+
           readiness_probe {
             tcp_socket {
               port = 3890
             }
 
-            initial_delay_seconds = 5
-            period_seconds        = 10
+            period_seconds = 5
           }
 
           liveness_probe {
@@ -228,8 +243,7 @@ resource "kubernetes_deployment" "openldap" {
               port = 3890
             }
 
-            initial_delay_seconds = 15
-            period_seconds        = 20
+            period_seconds = 20
           }
 
           resources {
@@ -270,14 +284,5 @@ resource "kubernetes_deployment" "openldap" {
         }
       }
     }
-  }
-
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_config_map.openldap_env,
-      kubernetes_secret.openldap_env,
-      kubernetes_config_map.openldap_custom_ldifs,
-      kubernetes_config_map.openldap_custom_config
-    ]
   }
 }
