@@ -4,7 +4,7 @@ resource "null_resource" "image_upload" {
     opnsense_version  = "26.1"
     image_size        = "5Gi"
     image_upload_name = "opnsense-install-image"
-    image_namespace   = kubernetes_namespace.opnsense.metadata[0].name
+    image_namespace   = kubernetes_namespace_v1.opnsense.metadata[0].name
   }
 
   provisioner "local-exec" {
@@ -25,6 +25,6 @@ resource "null_resource" "image_upload" {
   }
 
   depends_on = [
-    kubernetes_namespace.opnsense
+    kubernetes_namespace_v1.opnsense
   ]
 }

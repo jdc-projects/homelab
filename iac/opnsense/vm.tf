@@ -5,7 +5,7 @@ resource "kubectl_manifest" "opnsense_kubevirt_vm" {
 
     metadata = {
       name      = "opnsense"
-      namespace = kubernetes_namespace.opnsense.metadata[0].name
+      namespace = kubernetes_namespace_v1.opnsense.metadata[0].name
 
       labels = {
         "kubevirt.io/vm" = "opnsense"
@@ -104,7 +104,7 @@ resource "kubectl_manifest" "opnsense_kubevirt_vm" {
             # },
             {
               persistentVolumeClaim = {
-                claimName = kubernetes_persistent_volume_claim.opnsense.metadata[0].name
+                claimName = kubernetes_persistent_volume_claim_v1.opnsense.metadata[0].name
               }
               name = "os-disk"
             },

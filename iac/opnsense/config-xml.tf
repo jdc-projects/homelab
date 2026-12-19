@@ -2,7 +2,7 @@ resource "null_resource" "config_xml" {
   triggers = {
     image_size        = "5Mi"
     image_upload_name = "opnsense-config"
-    image_namespace   = kubernetes_namespace.opnsense.metadata[0].name
+    image_namespace   = kubernetes_namespace_v1.opnsense.metadata[0].name
   }
 
   provisioner "local-exec" {
@@ -26,6 +26,6 @@ resource "null_resource" "config_xml" {
   }
 
   depends_on = [
-    kubernetes_namespace.opnsense
+    kubernetes_namespace_v1.opnsense
   ]
 }

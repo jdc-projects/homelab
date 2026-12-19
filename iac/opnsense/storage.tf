@@ -1,7 +1,7 @@
-resource "kubernetes_persistent_volume_claim" "opnsense" {
+resource "kubernetes_persistent_volume_claim_v1" "opnsense" {
   metadata {
     name      = "opnsense"
-    namespace = kubernetes_namespace.opnsense.metadata[0].name
+    namespace = kubernetes_namespace_v1.opnsense.metadata[0].name
   }
 
   spec {
