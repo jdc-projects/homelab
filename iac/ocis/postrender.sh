@@ -9,6 +9,8 @@
 #   few that serve nothing), NOT /readyz: that tests dependencies, so a NATS
 #   restart would take every service out at once, and on `graph` it always
 #   fails (it dials the LDAP host without a port).
+#   A startupProbe runs the same check every second until it first passes, so
+#   readiness itself can be slow.
 # - an init container that waits for NATS, on everything except NATS itself.
 #   Services exit at once if they can't register with it, so when one rollout
 #   restarts NATS too they used to crash-loop until it was back.
@@ -22,9 +24,10 @@ yq -c '
     | .spec.template.spec.containers[0] |= (
         . as $c
         | ([$c.ports[] | select(.name != "metrics-debug") | .name] | .[0]) as $port
-        | .readinessProbe = {"periodSeconds": 2, "timeoutSeconds": 2, "failureThreshold": 3}
-        | with(select($port != null); .readinessProbe.tcpSocket.port = $port)
-        | with(select($port == null); .readinessProbe.httpGet = {"path": "/healthz", "port": "metrics-debug"})
+        | .startupProbe = {"periodSeconds": 1, "timeoutSeconds": 2, "failureThreshold": 300}
+        | .readinessProbe = {"periodSeconds": 10, "timeoutSeconds": 2, "failureThreshold": 3}
+        | with(select($port != null); .startupProbe.tcpSocket.port = $port | .readinessProbe.tcpSocket.port = $port)
+        | with(select($port == null); .startupProbe.httpGet = {"path": "/healthz", "port": "metrics-debug"} | .readinessProbe.httpGet = .startupProbe.httpGet)
       )
     | with(select(.metadata.name != "nats"); .spec.template.spec.initContainers = [{
         "name": "wait-for-nats",

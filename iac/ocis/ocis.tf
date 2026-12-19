@@ -234,20 +234,12 @@ resource "helm_release" "ocis" {
       value = "true"
     },
     {
-      name  = "services.nats.persistence.chownInitContainer"
-      value = "true"
-    },
-    {
       name  = "services.nats.persistence.existingClaim"
       value = kubernetes_persistent_volume_claim.ocis["nats"].metadata[0].name
     },
 
     {
       name  = "services.search.persistence.enabled"
-      value = "true"
-    },
-    {
-      name  = "services.search.persistence.chownInitContainer"
       value = "true"
     },
     {
