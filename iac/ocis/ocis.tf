@@ -1,25 +1,19 @@
-resource "null_resource" "ocis_helm_repo_clone" {
-  triggers = {
-    always_run = timestamp()
-    # The owncloud/ocis-charts repo does not publish versioned releases, so we
-    # pin to a commit on `main` and bump deliberately. This pin is chart 0.8.0
-    # (appVersion 8.2.4): the 8.x app baseline, the storage-users
-    # clean-expired-uploads CronJob NATS fix, and optional (off by default)
-    # MFA/Vault chart support. Note the 0.7 -> 0.8 jump also upgrades the ocis
-    # app itself 7.1.4 -> 8.2.0. Get the latest SHA from:
-    # https://github.com/owncloud/ocis-charts/commits/main/
-    commit_sha = "d9fd9ac62ef4532a4b8ac8012389a1b41c1b1cf9"
-  }
+# The owncloud/ocis-charts repo does not publish versioned releases, so the
+# chart is fetched at a commit on `main`, bumped deliberately. This pin is
+# chart 0.8.0 (appVersion 8.2.4): the 8.x app baseline, the storage-users
+# clean-expired-uploads CronJob NATS fix, and optional (off by default)
+# MFA/Vault chart support. Note the 0.7 -> 0.8 jump also upgrades the ocis
+# app itself 7.1.4 -> 8.2.0. Get the latest SHA from:
+# https://github.com/owncloud/ocis-charts/commits/main/
+#
+# A data source, so the chart is on disk at plan time on a fresh checkout. (A
+# null_resource that re-cloned on every apply used to force the whole release
+# to be uninstalled and reinstalled each time.)
+data "external" "ocis_chart" {
+  program = ["${path.module}/fetch-chart.sh"]
 
-  provisioner "local-exec" {
-    command = <<-EOF
-      mkdir ./ocis-charts
-      cd ./ocis-charts
-      git init
-      git remote add origin https://github.com/owncloud/ocis-charts.git
-      git fetch origin ${self.triggers.commit_sha}
-      git reset --hard FETCH_HEAD
-    EOF
+  query = {
+    commit_sha = "d9fd9ac62ef4532a4b8ac8012389a1b41c1b1cf9"
   }
 }
 
@@ -29,7 +23,7 @@ locals {
 
 resource "helm_release" "ocis" {
   name  = "ocis"
-  chart = "./ocis-charts/charts/ocis"
+  chart = data.external.ocis_chart.result.path
 
   namespace = kubernetes_namespace.ocis.metadata[0].name
 
@@ -318,10 +312,12 @@ resource "helm_release" "ocis" {
     },
   ]
 
-  depends_on = [null_resource.ocis_helm_repo_clone]
-
-  lifecycle {
-    replace_triggered_by = [null_resource.ocis_helm_repo_clone]
+  # Adds the readiness probes the chart has no values for.
+  postrender = {
+    binary_path = "${path.module}/postrender.sh"
+    # Ignored by the script: the provider only compares this block, so without
+    # the hash an edit to the script would never be rolled out.
+    args = [filesha256("${path.module}/postrender.sh")]
   }
 
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.

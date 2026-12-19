@@ -6,6 +6,11 @@ terraform {
   }
 
   required_providers {
+    external = {
+      source  = "hashicorp/external"
+      version = "~> 2.0"
+    }
+
     helm = {
       source  = "hashicorp/helm"
       version = "~> 3.0"
