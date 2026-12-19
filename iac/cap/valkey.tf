@@ -40,6 +40,13 @@ resource "helm_release" "valkey" {
 
   timeout = 300
 
+  postrender = {
+    binary_path = "${path.module}/../modules/valkey/postrender.sh"
+    # Ignored by the script: without the hash an edit to it would never be
+    # rolled out.
+    args = [filesha256("${path.module}/../modules/valkey/postrender.sh")]
+  }
+
   set = [
     # Sized from 7-day usage: request ~ p95, limit ~ 1.5x peak (memory
     # limit floored at 256Mi so the store has room to grow before OOM).
