@@ -17,6 +17,14 @@ resource "kubernetes_manifest" "sentry_db" {
     metadata = {
       name      = "sentry-db"
       namespace = local.ns
+
+      labels = {
+        "velero.io/exclude-from-backup" = "true"
+      }
+
+      annotations = {
+        "cnpg.io/hibernation" = "off"
+      }
     }
 
     spec = {

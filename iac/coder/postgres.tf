@@ -11,6 +11,10 @@ resource "kubernetes_manifest" "coder_db" {
       name      = "coder-db"
       namespace = kubernetes_namespace.coder.metadata[0].name
 
+      labels = {
+        "velero.io/exclude-from-backup" = "true"
+      }
+
       annotations = {
         "cnpg.io/hibernation" = var.is_db_hibernate ? "on" : "off"
       }

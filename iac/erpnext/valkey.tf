@@ -34,6 +34,13 @@ resource "helm_release" "valkey" {
 
   timeout = 300
 
+  postrender = {
+    binary_path = "${path.module}/../modules/valkey/postrender.sh"
+    # Ignored by the script: without the hash an edit to it would never be
+    # rolled out.
+    args = [filesha256("${path.module}/../modules/valkey/postrender.sh")]
+  }
+
   set = [
     # Sized from usage: request ~ 7-day p95, limit ~ 1.5x the 30-day peak
     # (memory limit floored at 256Mi so the store has room to grow).
@@ -45,6 +52,12 @@ resource "helm_release" "valkey" {
     { name = "initResources.requests.memory", value = "32Mi" },
     { name = "initResources.limits.cpu", value = "500m" },
     { name = "initResources.limits.memory", value = "256Mi" },
+    { name = "metrics.exporter.resources.requests.cpu", value = "10m" },
+    { name = "metrics.exporter.resources.requests.memory", value = "16Mi" },
+    { name = "metrics.exporter.resources.limits.cpu", value = "1" },
+    { name = "metrics.exporter.resources.limits.memory", value = "128Mi" },
+    { name = "metrics.enabled", value = "true" },
+    { name = "metrics.serviceMonitor.enabled", value = "true" },
     # Recreate means every second before ready is downtime, so poll fast while
     # starting (the chart default is every 10s).
     { name = "startupProbe.periodSeconds", value = "1" },
