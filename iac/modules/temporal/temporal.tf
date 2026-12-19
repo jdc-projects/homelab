@@ -18,6 +18,8 @@ locals {
       ES_VERSION = var.es_version
       } : {
       ENABLE_ES = "false"
+      # Created in database.tf.
+      SKIP_DB_CREATE = "true"
     }
   )
 }
@@ -181,6 +183,43 @@ resource "kubernetes_deployment" "temporal" {
             container_port = 8001
           }
 
+          # First start creates the database schema, so allow 10 minutes.
+          startup_probe {
+            tcp_socket {
+              port = 7233
+            }
+            period_seconds    = 2
+            failure_threshold = 300
+          }
+
+          readiness_probe {
+            grpc {
+              port    = 7233
+              service = "temporal.api.workflowservice.v1.WorkflowService"
+            }
+            period_seconds  = 5
+            timeout_seconds = 3
+          }
+
+          # Only checks the process: a database outage must not restart it.
+          liveness_probe {
+            tcp_socket {
+              port = 7233
+            }
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 6
+          }
+
+          # Keep serving while the Service moves over to the new pod.
+          lifecycle {
+            pre_stop {
+              exec {
+                command = ["sleep", "5"]
+              }
+            }
+          }
+
           resources {
             requests = {
               cpu    = "250m"
@@ -210,6 +249,8 @@ resource "kubernetes_deployment" "temporal" {
       }
     }
   }
+
+  depends_on = [kubernetes_manifest.temporal_visibility_db]
 }
 
 resource "kubernetes_service" "temporal" {

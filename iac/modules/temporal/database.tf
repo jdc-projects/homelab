@@ -96,3 +96,35 @@ resource "kubernetes_manifest" "temporal_db" {
     prevent_destroy = true
   }
 }
+
+# Without OpenSearch, Temporal keeps its visibility data in a second database.
+# Its own user can't create databases, so do it here (and set SKIP_DB_CREATE in
+# temporal.tf).
+resource "kubernetes_manifest" "temporal_visibility_db" {
+  count = var.es_host == null ? 1 : 0
+
+  manifest = {
+    apiVersion = "postgresql.cnpg.io/v1"
+    kind       = "Database"
+
+    metadata = {
+      name      = "${var.name_prefix}-visibility"
+      namespace = var.namespace
+    }
+
+    spec = {
+      name  = "temporal_visibility"
+      owner = "temporal"
+
+      cluster = {
+        name = kubernetes_manifest.temporal_db.manifest.metadata.name
+      }
+    }
+  }
+
+  wait {
+    fields = {
+      "status.applied" = "true"
+    }
+  }
+}

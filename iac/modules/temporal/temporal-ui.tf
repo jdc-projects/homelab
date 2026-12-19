@@ -2,7 +2,7 @@ locals {
   temporal_ui_config = {
     TEMPORAL_ADDRESS              = "${var.name_prefix}:7233"
     TEMPORAL_UI_PORT              = "8080"
-    TEMPORAL_CORS_ORIGINS         = coalesce(var.cors_origins, "")
+    TEMPORAL_CORS_ORIGINS         = var.cors_origins != null ? var.cors_origins : ""
     TEMPORAL_CSRF_COOKIE_INSECURE = "true"
   }
 }
@@ -51,6 +51,43 @@ resource "kubernetes_deployment" "temporal_ui" {
 
           port {
             container_port = 8080
+          }
+
+          startup_probe {
+            http_get {
+              path = "/healthz"
+              port = 8080
+            }
+            period_seconds    = 2
+            failure_threshold = 60
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/healthz"
+              port = 8080
+            }
+            period_seconds  = 5
+            timeout_seconds = 3
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/healthz"
+              port = 8080
+            }
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 6
+          }
+
+          # Keep serving while Traefik drops this pod from its endpoints.
+          lifecycle {
+            pre_stop {
+              exec {
+                command = ["sleep", "5"]
+              }
+            }
           }
 
           resources {

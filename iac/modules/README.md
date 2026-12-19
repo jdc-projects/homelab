@@ -114,6 +114,8 @@ namespace. Optionally exposes the UI via the `ingress` module.
 - Uses CloudNativePG with hardcoded storage class `openebs-zfs-localpv-random` and snapshot
   class `openebs-zfs-localpv` — homelab-specific.
 - `enablePodMonitor = true` on the DB assumes the prometheus-operator CRD is installed.
+- Without `es_host`, visibility data goes in a second database, `temporal_visibility`, created
+  with a CloudNativePG `Database` resource.
 - The optional UI ingress is built by the `ingress` module (see its coupling notes). By
   default the temporal module sources `ingress` from this repo's `main` branch; in-repo
   callers override `ingress_module_source = "../ingress"` to use the local copy.
