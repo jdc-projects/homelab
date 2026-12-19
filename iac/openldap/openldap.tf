@@ -63,40 +63,11 @@ resource "kubernetes_deployment" "openldap" {
       }
 
       spec {
-        init_container {
-          image = "alpine:3.24.1"
-          name  = "openldap-init-dirs"
-
-          resources {
-            requests = {
-              cpu    = "10m"
-              memory = "32Mi"
-            }
-
-            limits = {
-              cpu    = "500m"
-              memory = "256Mi"
-            }
-          }
-
-          command = [
-            "sh",
-            "-c",
-            <<-EOF
-              set -eu
-              mkdir -p /mnt/openldap/osixia/slapd.d /mnt/openldap/osixia/openldap-data /mnt/openldap/osixia/openldap-backups
-              chown -R 911:911 /mnt/openldap/osixia
-            EOF
-          ]
-
-          security_context {
-            run_as_user = 0
-          }
-
-          volume_mount {
-            mount_path = "/mnt/openldap"
-            name       = "openldap-data"
-          }
+        # The image's user. Lets it write to a new volume, where Kubernetes
+        # creates the sub_path folders below.
+        security_context {
+          fs_group               = 911
+          fs_group_change_policy = "OnRootMismatch"
         }
 
         init_container {

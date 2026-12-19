@@ -122,7 +122,8 @@ Applying a module should not cause an outage. For anything that serves traffic:
   dependency: a database outage must not restart every app that uses it. Use a TCP check if
   the app's health endpoint looks at its dependencies.
 - **Startup probe** every 1-2s with a generous `failureThreshold`, rather than a long
-  `initialDelaySeconds`.
+  `initialDelaySeconds`. It stops once it has passed, so it costs nothing afterwards. Sidecars
+  count too: the pod isn't Ready until they all are.
 - **`preStop` sleep of 5s**, so the old pod keeps serving while Traefik and the Services
   move over. Without it nearly every app here dropped requests on each rollout. The kubernetes
   provider only supports `exec` (`["sleep", "5"]`, which needs a `sleep` binary in the
@@ -153,9 +154,9 @@ are tuned to keep it short; only replication would remove it.
 |---|---|---|
 | rustfs (Outline, Sentry, Loki, Tempo) | 5-8s | distributed rustfs (4+ volumes) |
 | CrowdSec LAPI | ~6s (the edge keeps its cached decisions) | Postgres instead of SQLite, then 2 replicas |
-| openldap | ~11s | multi-provider replication |
-| Valkey | 5-17s (data now survives) | a replica with Sentinel, and clients that support it |
-| oCIS nats, search | a few seconds | a 3-node NATS cluster; search can't be replicated |
+| openldap | ~9s | multi-provider replication |
+| Valkey | 4-8s (data survives) | a replica with Sentinel, and clients that support it |
+| oCIS nats, search | 7-8s | a 3-node NATS cluster; search can't be replicated |
 
 ### Workloads without probes, on purpose
 
