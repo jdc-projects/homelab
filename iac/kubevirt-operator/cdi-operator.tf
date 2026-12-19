@@ -8,7 +8,8 @@ data "kubectl_file_documents" "cdi_operator_yaml" {
 
 # The upstream manifest sets no resource limits on the cdi-operator Deployment (and
 # only a token request), so its containers get requests ~ 7-day p95 and limits
-# ~ 1.5x the 30-day peak here. Every other document is applied unchanged.
+# ~ 1.5x the 30-day peak here. The CRD loses its old version
+# (see below). Every other document is applied unchanged.
 locals {
   cdi_operator_resources = { requests = { cpu = "25m", memory = "256Mi" }, limits = { cpu = "1500m", memory = "384Mi" } }
 
@@ -24,6 +25,13 @@ locals {
               ]
             })
           })
+        })
+      })) :
+      # cdi-operator removes the old v1alpha1 version from its own CRD as soon as
+      # it's applied, so leave it out here or every plan shows a change.
+      yamldecode(v).kind == "CustomResourceDefinition" ? yamlencode(merge(yamldecode(v), {
+        spec = merge(yamldecode(v).spec, {
+          versions = [for ver in yamldecode(v).spec.versions : ver if ver.name != "v1alpha1"]
         })
       })) : v
     )

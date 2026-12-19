@@ -1,9 +1,10 @@
 # based on https://github.com/andre-richter/vfio-pci-bind/tree/master
 
+# private_key is trimmed because the local and GitHub copies differ by a trailing newline.
 resource "ssh_resource" "opnsense_nic_vfio_driver_binding" {
   host        = var.k3s_ip_address
   user        = var.k3s_username
-  private_key = var.k3s_ssh_private_key
+  private_key = trimspace(var.k3s_ssh_private_key)
 
   file {
     content     = <<-EOF
