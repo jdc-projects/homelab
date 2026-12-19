@@ -64,7 +64,7 @@ locals {
   ingress_class = "traefik.ingress.networking.knative.dev"
 }
 
-resource "kubernetes_namespace" "knative_serving" {
+resource "kubernetes_namespace_v1" "knative_serving" {
   metadata {
     name = "knative-serving"
   }
@@ -78,7 +78,7 @@ resource "kubernetes_namespace" "knative_serving" {
   }
 }
 
-resource "kubernetes_namespace" "knative_eventing" {
+resource "kubernetes_namespace_v1" "knative_eventing" {
   metadata {
     name = "knative-eventing"
   }

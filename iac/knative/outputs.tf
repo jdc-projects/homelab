@@ -1,9 +1,9 @@
 output "serving_namespace" {
-  value = kubernetes_namespace.knative_serving.metadata[0].name
+  value = kubernetes_namespace_v1.knative_serving.metadata[0].name
 }
 
 output "eventing_namespace" {
-  value = kubernetes_namespace.knative_eventing.metadata[0].name
+  value = kubernetes_namespace_v1.knative_eventing.metadata[0].name
 }
 
 # The ingress class app modules/functions must set on their KnativeService (or

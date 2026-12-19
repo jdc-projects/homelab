@@ -12,7 +12,7 @@ locals {
   clickhouse_log_tables_sql = join(", ", [for t in local.clickhouse_bounded_log_tables : "'${t}'"])
 }
 
-resource "kubernetes_job" "clickhouse_log_cleanup" {
+resource "kubernetes_job_v1" "clickhouse_log_cleanup" {
   metadata {
     # Hashed so that a config change always gets a new run.
     name      = "clickhouse-log-cleanup-${substr(sha256(local.sentry_system_logs_xml), 0, 8)}"
@@ -25,7 +25,7 @@ resource "kubernetes_job" "clickhouse_log_cleanup" {
 
       spec {
         restart_policy       = "OnFailure"
-        service_account_name = kubernetes_service_account.clickhouse_provision.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.clickhouse_provision.metadata[0].name
 
         container {
           image = local.kubectl_image
@@ -87,6 +87,6 @@ resource "kubernetes_job" "clickhouse_log_cleanup" {
 
   depends_on = [
     kubernetes_manifest.sentry_clickhouse,
-    kubernetes_role_binding.clickhouse_provision,
+    kubernetes_role_binding_v1.clickhouse_provision,
   ]
 }

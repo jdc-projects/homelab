@@ -18,7 +18,7 @@ resource "helm_release" "trivy_operator" {
   chart      = "trivy-operator"
   version    = "0.39.0"
 
-  namespace = kubernetes_namespace.trivy_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.trivy_operator.metadata[0].name
 
   # helm --wait also waits for trivy-server, and on first install its readiness
   # probe only passes once the vulnerability DB is downloaded.

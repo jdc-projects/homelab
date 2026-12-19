@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "cockpit" {
+resource "kubernetes_namespace_v1" "cockpit" {
   metadata {
     name = "cockpit"
   }
@@ -9,7 +9,7 @@ module "cockpit_ingress" {
   source = "../modules/ingress"
 
   name        = "cockpit"
-  namespace   = kubernetes_namespace.cockpit.metadata[0].name
+  namespace   = kubernetes_namespace_v1.cockpit.metadata[0].name
   domain      = "cockpit.${var.server_base_domain}"
   target_port = 9090
 

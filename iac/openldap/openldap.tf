@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "openldap_env" {
+resource "kubernetes_config_map_v1" "openldap_env" {
   metadata {
     name      = "openldap-env"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   data = {
@@ -15,10 +15,10 @@ resource "kubernetes_config_map" "openldap_env" {
   }
 }
 
-resource "kubernetes_secret" "openldap_env" {
+resource "kubernetes_secret_v1" "openldap_env" {
   metadata {
     name      = "openldap-env"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   data = {
@@ -31,10 +31,10 @@ resource "kubernetes_secret" "openldap_env" {
   }
 }
 
-resource "kubernetes_deployment" "openldap" {
+resource "kubernetes_deployment_v1" "openldap" {
   metadata {
     name      = "openldap"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   spec {
@@ -58,7 +58,7 @@ resource "kubernetes_deployment" "openldap" {
 
         # Restarts the pod when its config changes.
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.openldap_env.data, kubernetes_secret.openldap_env.data, kubernetes_config_map.openldap_custom_ldifs.data, kubernetes_config_map.openldap_custom_config.data])))
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.openldap_env.data, kubernetes_secret_v1.openldap_env.data, kubernetes_config_map_v1.openldap_custom_ldifs.data, kubernetes_config_map_v1.openldap_custom_config.data])))
         }
       }
 
@@ -116,13 +116,13 @@ resource "kubernetes_deployment" "openldap" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.openldap_env.metadata[0].name
+              name = kubernetes_config_map_v1.openldap_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.openldap_env.metadata[0].name
+              name = kubernetes_secret_v1.openldap_env.metadata[0].name
             }
           }
 
@@ -168,7 +168,7 @@ resource "kubernetes_deployment" "openldap" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.openldap_env.metadata[0].name
+              name = kubernetes_config_map_v1.openldap_env.metadata[0].name
             }
           }
 
@@ -234,7 +234,7 @@ resource "kubernetes_deployment" "openldap" {
           name = "custom-config"
 
           config_map {
-            name = kubernetes_config_map.openldap_custom_config.metadata[0].name
+            name = kubernetes_config_map_v1.openldap_custom_config.metadata[0].name
           }
         }
 
@@ -242,7 +242,7 @@ resource "kubernetes_deployment" "openldap" {
           name = "custom-ldifs"
 
           config_map {
-            name = kubernetes_config_map.openldap_custom_ldifs.metadata[0].name
+            name = kubernetes_config_map_v1.openldap_custom_ldifs.metadata[0].name
           }
         }
 
@@ -250,7 +250,7 @@ resource "kubernetes_deployment" "openldap" {
           name = "openldap-data"
 
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.openldap.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.openldap.metadata[0].name
           }
         }
       }

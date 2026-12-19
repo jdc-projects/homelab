@@ -39,7 +39,7 @@ provider "keycloak" {
   url       = data.terraform_remote_state.keycloak.outputs.keycloak_url
 }
 
-resource "kubernetes_namespace" "web_check" {
+resource "kubernetes_namespace_v1" "web_check" {
   metadata {
     name = "web-check"
   }

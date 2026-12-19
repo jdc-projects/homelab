@@ -16,7 +16,7 @@
 
 resource "helm_release" "elastic_operator" {
   name      = "elastic-operator"
-  namespace = kubernetes_namespace.elasticsearch_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.elasticsearch_operator.metadata[0].name
 
   repository = "https://helm.elastic.co"
   chart      = "eck-operator"

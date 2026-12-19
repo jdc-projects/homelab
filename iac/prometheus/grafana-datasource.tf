@@ -10,7 +10,7 @@ resource "kubernetes_manifest" "prometheus_grafana_datasource" {
 
     metadata = {
       name      = "prometheus"
-      namespace = kubernetes_namespace.prometheus.metadata[0].name
+      namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
     }
 
     spec = {
@@ -26,7 +26,7 @@ resource "kubernetes_manifest" "prometheus_grafana_datasource" {
 
         access = "proxy"
 
-        url = "http://${helm_release.kube_prometheus_stack.name}-prometheus.${kubernetes_namespace.prometheus.metadata[0].name}.svc.cluster.local:9090"
+        url = "http://${helm_release.kube_prometheus_stack.name}-prometheus.${kubernetes_namespace_v1.prometheus.metadata[0].name}.svc.cluster.local:9090"
 
         isDefault = "true"
       }
@@ -50,7 +50,7 @@ resource "kubernetes_manifest" "alertmanager_grafana_datasource" {
 
     metadata = {
       name      = "alertmanager"
-      namespace = kubernetes_namespace.prometheus.metadata[0].name
+      namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
     }
 
     spec = {
@@ -66,7 +66,7 @@ resource "kubernetes_manifest" "alertmanager_grafana_datasource" {
 
         access = "proxy"
 
-        url = "http://${helm_release.kube_prometheus_stack.name}-alertmanager.${kubernetes_namespace.prometheus.metadata[0].name}.svc.cluster.local:9093"
+        url = "http://${helm_release.kube_prometheus_stack.name}-alertmanager.${kubernetes_namespace_v1.prometheus.metadata[0].name}.svc.cluster.local:9093"
 
         jsonData = {
           implementation = "prometheus"

@@ -10,7 +10,7 @@ resource "helm_release" "runner_scale_set" {
   chart      = "gha-runner-scale-set"
   version    = local.arc_version
 
-  namespace = kubernetes_namespace.github_org_runners.metadata[0].name
+  namespace = kubernetes_namespace_v1.github_org_runners.metadata[0].name
 
   timeout = 300
 

@@ -48,7 +48,7 @@ resource "random_password" "password" {
   }
 }
 
-resource "kubernetes_secret" "credentials" {
+resource "kubernetes_secret_v1" "credentials" {
   count = var.do_generate_credentials ? 1 : 0
 
   metadata {
@@ -107,7 +107,7 @@ resource "kubernetes_manifest" "cluster" {
             owner    = local.owner
           },
           # Left out, CloudNativePG generates the credentials itself.
-          { for key, name in { secret = one(kubernetes_secret.credentials[*].metadata[0].name) } : key => { name = name } if var.do_generate_credentials },
+          { for key, name in { secret = one(kubernetes_secret_v1.credentials[*].metadata[0].name) } : key => { name = name } if var.do_generate_credentials },
         )
       }
 

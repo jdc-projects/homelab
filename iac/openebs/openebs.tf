@@ -5,7 +5,7 @@ resource "helm_release" "openebs" {
   chart      = "openebs"
   version    = "4.6.2"
 
-  namespace = kubernetes_namespace.openebs.metadata[0].name
+  namespace = kubernetes_namespace_v1.openebs.metadata[0].name
 
   timeout = 300
 

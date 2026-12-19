@@ -40,7 +40,7 @@ resource "helm_release" "actions_runner_controller" {
   chart      = "gha-runner-scale-set-controller"
   version    = local.arc_version
 
-  namespace = kubernetes_namespace.github_org_runners.metadata[0].name
+  namespace = kubernetes_namespace_v1.github_org_runners.metadata[0].name
 
   timeout = 300
 

@@ -8,7 +8,7 @@
 module "db" {
   source = "../modules/postgres"
 
-  namespace = kubernetes_namespace.openbao.metadata[0].name
+  namespace = kubernetes_namespace_v1.openbao.metadata[0].name
   name      = "openbao-db"
 
   # Read by the OpenBao server pod (BAO_PG_CONNECTION_URL, injected via the chart's

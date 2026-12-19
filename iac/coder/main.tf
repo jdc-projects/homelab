@@ -62,7 +62,7 @@ data "terraform_remote_state" "traefik" {
   }
 }
 
-resource "kubernetes_namespace" "coder" {
+resource "kubernetes_namespace_v1" "coder" {
   metadata {
     name = "coder"
   }
@@ -72,7 +72,7 @@ resource "kubernetes_namespace" "coder" {
 # plane and its database. coderd's service account is granted
 # pod/PVC/Deployment permissions in this namespace by the helm chart via the
 # coder.serviceAccount.workspaceNamespaces value (see coder.tf).
-resource "kubernetes_namespace" "coder_workspaces" {
+resource "kubernetes_namespace_v1" "coder_workspaces" {
   metadata {
     name = "coder-workspaces"
   }

@@ -35,7 +35,7 @@ locals {
 
       volume = {
         persistentVolumeClaim = {
-          claimName = kubernetes_persistent_volume_claim.backup.metadata[0].name
+          claimName = kubernetes_persistent_volume_claim_v1.backup.metadata[0].name
         }
       }
     }
@@ -60,7 +60,7 @@ resource "random_password" "root_password" {
   }
 }
 
-resource "kubernetes_secret" "root_password" {
+resource "kubernetes_secret_v1" "root_password" {
   metadata {
     name      = var.root_password_secret_name
     namespace = var.namespace
@@ -81,7 +81,7 @@ resource "random_password" "metrics_password" {
   }
 }
 
-resource "kubernetes_secret" "metrics_password" {
+resource "kubernetes_secret_v1" "metrics_password" {
   metadata {
     name      = var.metrics_password_secret_name
     namespace = var.namespace
@@ -147,7 +147,7 @@ resource "kubernetes_manifest" "mariadb" {
       replicas = var.replicas
 
       rootPasswordSecretKeyRef = {
-        name = kubernetes_secret.root_password.metadata[0].name
+        name = kubernetes_secret_v1.root_password.metadata[0].name
         key  = "password"
       }
 
@@ -236,7 +236,7 @@ resource "kubernetes_manifest" "mariadb" {
         username = "${var.name}-metrics"
 
         passwordSecretKeyRef = {
-          name     = kubernetes_secret.metrics_password.metadata[0].name
+          name     = kubernetes_secret_v1.metrics_password.metadata[0].name
           key      = "password"
           generate = false
         }

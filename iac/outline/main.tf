@@ -55,7 +55,7 @@ data "terraform_remote_state" "keycloak" {
   }
 }
 
-resource "kubernetes_namespace" "outline" {
+resource "kubernetes_namespace_v1" "outline" {
   metadata {
     name = "outline"
   }

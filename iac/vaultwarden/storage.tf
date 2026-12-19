@@ -1,7 +1,7 @@
-resource "kubernetes_persistent_volume_claim" "vaultwarden" {
+resource "kubernetes_persistent_volume_claim_v1" "vaultwarden" {
   metadata {
     name      = "vaultwarden"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   spec {

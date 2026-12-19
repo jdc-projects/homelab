@@ -25,7 +25,7 @@ resource "helm_release" "ocis" {
   name  = "ocis"
   chart = data.external.ocis_chart.result.path
 
-  namespace = kubernetes_namespace.ocis.metadata[0].name
+  namespace = kubernetes_namespace_v1.ocis.metadata[0].name
 
   timeout = 600
 
@@ -189,44 +189,44 @@ resource "helm_release" "ocis" {
 
     {
       name  = "configRefs.storageusersConfigRef"
-      value = kubernetes_config_map.storage_users.metadata[0].name
+      value = kubernetes_config_map_v1.storage_users.metadata[0].name
     },
     {
       name  = "configRefs.graphConfigRef"
-      value = kubernetes_config_map.graph.metadata[0].name
+      value = kubernetes_config_map_v1.graph.metadata[0].name
     },
 
     {
       name  = "secretRefs.jwtSecretRef"
-      value = kubernetes_secret.jwt_secret.metadata[0].name
+      value = kubernetes_secret_v1.jwt_secret.metadata[0].name
     },
     {
       name  = "secretRefs.ldapSecretRef"
-      value = kubernetes_secret.ldap_bind_secrets.metadata[0].name
+      value = kubernetes_secret_v1.ldap_bind_secrets.metadata[0].name
     },
     {
       name  = "secretRefs.machineAuthApiKeySecretRef"
-      value = kubernetes_secret.machine_auth_api_key.metadata[0].name
+      value = kubernetes_secret_v1.machine_auth_api_key.metadata[0].name
     },
     {
       name  = "secretRefs.notificationsSmtpSecretRef"
-      value = kubernetes_secret.notifications_smtp_secret.metadata[0].name
+      value = kubernetes_secret_v1.notifications_smtp_secret.metadata[0].name
     },
     {
       name  = "secretRefs.storagesystemJwtSecretRef"
-      value = kubernetes_secret.storage_system_jwt_secret.metadata[0].name
+      value = kubernetes_secret_v1.storage_system_jwt_secret.metadata[0].name
     },
     {
       name  = "secretRefs.storagesystemSecretRef"
-      value = kubernetes_secret.storage_system.metadata[0].name
+      value = kubernetes_secret_v1.storage_system.metadata[0].name
     },
     {
       name  = "secretRefs.thumbnailsSecretRef"
-      value = kubernetes_secret.thumbnails_transfer_secret.metadata[0].name
+      value = kubernetes_secret_v1.thumbnails_transfer_secret.metadata[0].name
     },
     {
       name  = "secretRefs.transferSecretSecretRef"
-      value = kubernetes_secret.transfer_secret.metadata[0].name
+      value = kubernetes_secret_v1.transfer_secret.metadata[0].name
     },
 
     {
@@ -235,7 +235,7 @@ resource "helm_release" "ocis" {
     },
     {
       name  = "services.nats.persistence.existingClaim"
-      value = kubernetes_persistent_volume_claim.ocis["nats"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.ocis["nats"].metadata[0].name
     },
 
     {
@@ -244,7 +244,7 @@ resource "helm_release" "ocis" {
     },
     {
       name  = "services.search.persistence.existingClaim"
-      value = kubernetes_persistent_volume_claim.ocis["search"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.ocis["search"].metadata[0].name
     },
 
     {
@@ -257,7 +257,7 @@ resource "helm_release" "ocis" {
     },
     {
       name  = "services.storagesystem.persistence.existingClaim"
-      value = kubernetes_persistent_volume_claim.ocis["storagesystem"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.ocis["storagesystem"].metadata[0].name
     },
 
     {
@@ -270,7 +270,7 @@ resource "helm_release" "ocis" {
     },
     {
       name  = "services.storageusers.persistence.existingClaim"
-      value = kubernetes_persistent_volume_claim.ocis["storageusers"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.ocis["storageusers"].metadata[0].name
     },
 
     {
@@ -283,7 +283,7 @@ resource "helm_release" "ocis" {
     },
     {
       name  = "services.thumbnails.persistence.existingClaim"
-      value = kubernetes_persistent_volume_claim.ocis["thumbnails"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.ocis["thumbnails"].metadata[0].name
     },
 
     {
@@ -300,7 +300,7 @@ resource "helm_release" "ocis" {
     },
     {
       name  = "services.web.persistence.existingClaim"
-      value = kubernetes_persistent_volume_claim.ocis["web"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.ocis["web"].metadata[0].name
     },
   ]
 
@@ -399,7 +399,7 @@ module "ocis_ingress" {
   source = "../modules/ingress"
 
   name      = "ocis"
-  namespace = kubernetes_namespace.ocis.metadata[0].name
+  namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   domain    = local.ocis_domain
 
   target_port = 9200

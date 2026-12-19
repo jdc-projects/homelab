@@ -20,7 +20,7 @@ resource "helm_release" "kube_prometheus_stack_operator" {
   chart      = "kube-prometheus-stack"
   version    = local.kube_prometheus_stack_version
 
-  namespace = kubernetes_namespace.prometheus_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.prometheus_operator.metadata[0].name
 
   timeout = 600
 

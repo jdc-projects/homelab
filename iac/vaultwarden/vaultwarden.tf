@@ -2,10 +2,10 @@ locals {
   vaultwarden_domain = "vault.${var.server_base_domain}"
 }
 
-resource "kubernetes_config_map" "vaultwarden_env" {
+resource "kubernetes_config_map_v1" "vaultwarden_env" {
   metadata {
     name      = "vaultwarden"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   data = {
@@ -28,10 +28,10 @@ resource "kubernetes_config_map" "vaultwarden_env" {
   }
 }
 
-resource "kubernetes_secret" "vaultwarden_env" {
+resource "kubernetes_secret_v1" "vaultwarden_env" {
   metadata {
     name      = "vaultwarden"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   data = {
@@ -43,10 +43,10 @@ resource "kubernetes_secret" "vaultwarden_env" {
   }
 }
 
-resource "kubernetes_deployment" "vaultwarden_deployment" {
+resource "kubernetes_deployment_v1" "vaultwarden_deployment" {
   metadata {
     name      = "vaultwarden"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   spec {
@@ -67,7 +67,7 @@ resource "kubernetes_deployment" "vaultwarden_deployment" {
         # Rolls the pod when its config changes: the new pod has to be ready
         # before the old one goes (replace_triggered_by deleted it first).
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.vaultwarden_env.data, kubernetes_secret.vaultwarden_env.data])))
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.vaultwarden_env.data, kubernetes_secret_v1.vaultwarden_env.data])))
         }
       }
 
@@ -78,13 +78,13 @@ resource "kubernetes_deployment" "vaultwarden_deployment" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.vaultwarden_env.metadata[0].name
+              name = kubernetes_config_map_v1.vaultwarden_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.vaultwarden_env.metadata[0].name
+              name = kubernetes_secret_v1.vaultwarden_env.metadata[0].name
             }
           }
 
@@ -153,7 +153,7 @@ resource "kubernetes_deployment" "vaultwarden_deployment" {
           name = "vaultwarden-data"
 
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.vaultwarden.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.vaultwarden.metadata[0].name
           }
         }
       }
@@ -165,10 +165,10 @@ module "vaultwarden_ingress" {
   source = "../modules/ingress"
 
   name      = "vaultwarden"
-  namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+  namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   domain    = local.vaultwarden_domain
 
-  target_port = kubernetes_config_map.vaultwarden_env.data.ROCKET_PORT
+  target_port = kubernetes_config_map_v1.vaultwarden_env.data.ROCKET_PORT
 
   selector = {
     app = "vaultwarden"
@@ -188,12 +188,12 @@ module "vaultwarden_admin_ingress" {
   source = "../modules/ingress"
 
   name      = "vaultwarden-admin"
-  namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+  namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   domain    = local.vaultwarden_domain
 
   # Reuse the service created by vaultwarden_ingress (named <name>-internal).
   existing_service_name      = "vaultwarden-internal"
-  existing_service_namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+  existing_service_namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   target_port                = 80
 
   auth_mode           = "oidc-interactive"

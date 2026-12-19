@@ -2,10 +2,10 @@ locals {
   web_check_domain = "web-check.${var.server_base_domain}"
 }
 
-resource "kubernetes_config_map" "web_check_env" {
+resource "kubernetes_config_map_v1" "web_check_env" {
   metadata {
     name      = "web-check-env"
-    namespace = kubernetes_namespace.web_check.metadata[0].name
+    namespace = kubernetes_namespace_v1.web_check.metadata[0].name
   }
 
   data = {
@@ -18,10 +18,10 @@ resource "kubernetes_config_map" "web_check_env" {
   }
 }
 
-resource "kubernetes_deployment" "web_check" {
+resource "kubernetes_deployment_v1" "web_check" {
   metadata {
     name      = "web-check"
-    namespace = kubernetes_namespace.web_check.metadata[0].name
+    namespace = kubernetes_namespace_v1.web_check.metadata[0].name
   }
 
   # The pod template annotation asks the opentelemetry-operator webhook to
@@ -55,7 +55,7 @@ resource "kubernetes_deployment" "web_check" {
         annotations = {
           # Rolls the pod when its config changes: the new pod has to be ready
           # before the old one goes (replace_triggered_by deleted it first).
-          "checksum/config"                                = nonsensitive(sha256(jsonencode(kubernetes_config_map.web_check_env.data)))
+          "checksum/config"                                = nonsensitive(sha256(jsonencode(kubernetes_config_map_v1.web_check_env.data)))
           "instrumentation.opentelemetry.io/inject-nodejs" = "true"
         }
       }
@@ -67,7 +67,7 @@ resource "kubernetes_deployment" "web_check" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.web_check_env.metadata[0].name
+              name = kubernetes_config_map_v1.web_check_env.metadata[0].name
             }
           }
 
@@ -144,7 +144,7 @@ module "web_check_ingress" {
   source = "../modules/ingress"
 
   name      = "web-check"
-  namespace = kubernetes_namespace.web_check.metadata[0].name
+  namespace = kubernetes_namespace_v1.web_check.metadata[0].name
   domain    = local.web_check_domain
 
   target_port = 3000

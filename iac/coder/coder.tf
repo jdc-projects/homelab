@@ -9,10 +9,10 @@ locals {
 }
 
 # Connection URL consumed by the helm chart via CODER_PG_CONNECTION_URL.
-resource "kubernetes_secret" "coder_db_url" {
+resource "kubernetes_secret_v1" "coder_db_url" {
   metadata {
     name      = "coder-db-url"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 
   data = {
@@ -20,10 +20,10 @@ resource "kubernetes_secret" "coder_db_url" {
   }
 }
 
-resource "kubernetes_secret" "coder_oidc" {
+resource "kubernetes_secret_v1" "coder_oidc" {
   metadata {
     name      = "coder-oidc"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 
   data = {
@@ -33,7 +33,7 @@ resource "kubernetes_secret" "coder_oidc" {
 
 resource "helm_release" "coder" {
   name       = "coder"
-  namespace  = kubernetes_namespace.coder.metadata[0].name
+  namespace  = kubernetes_namespace_v1.coder.metadata[0].name
   repository = "oci://ghcr.io/coder/chart"
   chart      = "coder"
   version    = "2.40.0"
@@ -88,7 +88,7 @@ resource "helm_release" "coder" {
         serviceAccount = {
           workspaceNamespaces = [
             {
-              name = kubernetes_namespace.coder_workspaces.metadata[0].name
+              name = kubernetes_namespace_v1.coder_workspaces.metadata[0].name
 
               extraRules = [
                 {
@@ -119,7 +119,7 @@ resource "helm_release" "coder" {
             name = "CODER_PG_CONNECTION_URL"
             valueFrom = {
               secretKeyRef = {
-                name = kubernetes_secret.coder_db_url.metadata[0].name
+                name = kubernetes_secret_v1.coder_db_url.metadata[0].name
                 key  = "url"
               }
             }
@@ -173,7 +173,7 @@ resource "helm_release" "coder" {
             name = "CODER_OIDC_CLIENT_SECRET"
             valueFrom = {
               secretKeyRef = {
-                name = kubernetes_secret.coder_oidc.metadata[0].name
+                name = kubernetes_secret_v1.coder_oidc.metadata[0].name
                 key  = "client-secret"
               }
             }
@@ -242,8 +242,8 @@ resource "helm_release" "coder" {
 
   depends_on = [
     module.db,
-    kubernetes_secret.coder_db_url,
-    kubernetes_secret.coder_oidc,
+    kubernetes_secret_v1.coder_db_url,
+    kubernetes_secret_v1.coder_oidc,
     keycloak_openid_client.coder,
   ]
 }

@@ -27,5 +27,5 @@ output "password" {
 
 output "credentials_secret_name" {
   description = "Secret with the credentials (keys username and password)."
-  value       = var.do_generate_credentials ? kubernetes_secret.credentials[0].metadata[0].name : "${var.name}-app"
+  value       = var.do_generate_credentials ? kubernetes_secret_v1.credentials[0].metadata[0].name : "${var.name}-app"
 }

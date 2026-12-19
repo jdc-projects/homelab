@@ -22,7 +22,7 @@ resource "kubernetes_manifest" "tempo_grafana_datasource" {
 
     metadata = {
       name      = "tempo"
-      namespace = kubernetes_namespace.tempo.metadata[0].name
+      namespace = kubernetes_namespace_v1.tempo.metadata[0].name
     }
 
     spec = {
@@ -38,7 +38,7 @@ resource "kubernetes_manifest" "tempo_grafana_datasource" {
 
         access = "proxy"
 
-        url = "http://tempo-query-frontend.${kubernetes_namespace.tempo.metadata[0].name}.svc.cluster.local:3200"
+        url = "http://tempo-query-frontend.${kubernetes_namespace_v1.tempo.metadata[0].name}.svc.cluster.local:3200"
 
         jsonData = {
           tracesToLogs = {

@@ -15,7 +15,7 @@ resource "kubernetes_manifest" "web_check_instrumentation" {
 
     metadata = {
       name      = "nodejs"
-      namespace = kubernetes_namespace.web_check.metadata[0].name
+      namespace = kubernetes_namespace_v1.web_check.metadata[0].name
     }
 
     spec = {

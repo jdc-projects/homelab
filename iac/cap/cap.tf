@@ -13,10 +13,10 @@ resource "random_password" "cap_admin_key" {
   upper   = true
 }
 
-resource "kubernetes_secret" "cap_env" {
+resource "kubernetes_secret_v1" "cap_env" {
   metadata {
     name      = "cap-env"
-    namespace = kubernetes_namespace.cap.metadata[0].name
+    namespace = kubernetes_namespace_v1.cap.metadata[0].name
   }
 
   data = {
@@ -35,10 +35,10 @@ resource "kubernetes_secret" "cap_env" {
 # Persistent storage for the optional IP-to-country/ASN GeoIP mmdb files that
 # Cap downloads into /usr/src/app/data (UID 1000). The pod runs as UID/GID 1000
 # with fsGroup 1000 (see the deployment) so the mount is writable by bun.
-resource "kubernetes_persistent_volume_claim" "cap_data" {
+resource "kubernetes_persistent_volume_claim_v1" "cap_data" {
   metadata {
     name      = "cap-data"
-    namespace = kubernetes_namespace.cap.metadata[0].name
+    namespace = kubernetes_namespace_v1.cap.metadata[0].name
   }
 
   spec {
@@ -54,10 +54,10 @@ resource "kubernetes_persistent_volume_claim" "cap_data" {
   }
 }
 
-resource "kubernetes_deployment" "cap" {
+resource "kubernetes_deployment_v1" "cap" {
   metadata {
     name      = "cap"
-    namespace = kubernetes_namespace.cap.metadata[0].name
+    namespace = kubernetes_namespace_v1.cap.metadata[0].name
   }
 
   spec {
@@ -78,7 +78,7 @@ resource "kubernetes_deployment" "cap" {
         # Rolls the pod when its config changes: the new pod has to be ready
         # before the old one goes (replace_triggered_by deleted it first).
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode(kubernetes_secret.cap_env.data)))
+          "checksum/config" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.cap_env.data)))
         }
       }
 
@@ -96,7 +96,7 @@ resource "kubernetes_deployment" "cap" {
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.cap_env.metadata[0].name
+              name = kubernetes_secret_v1.cap_env.metadata[0].name
             }
           }
 
@@ -170,7 +170,7 @@ resource "kubernetes_deployment" "cap" {
           name = "cap-data"
 
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.cap_data.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.cap_data.metadata[0].name
           }
         }
       }

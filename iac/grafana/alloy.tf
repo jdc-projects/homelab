@@ -11,15 +11,15 @@
 # `alloy convert --source-format=promtail` (v1.21.2, matching the chart's
 # appVersion) and reviewed; provenance notes are in its header comment.
 #
-# The config lives in a hand-managed kubernetes_config_map (not
+# The config lives in a hand-managed kubernetes_config_map_v1 (not
 # alloy.configMap.content) because the chart renders `content` through helm
 # `tpl`, and the traceId stage.template contains Go-template syntax
 # ({{ if .trace_id }}) that tpl would silently rewrite.
 
-resource "kubernetes_config_map" "alloy_config" {
+resource "kubernetes_config_map_v1" "alloy_config" {
   metadata {
     name      = "alloy"
-    namespace = kubernetes_namespace.loki.metadata[0].name
+    namespace = kubernetes_namespace_v1.loki.metadata[0].name
   }
 
   data = {
@@ -207,10 +207,10 @@ loki.write "loki" {
 # environment variables (chart extraEnv -> secretKeyRef) and read in the config
 # via sys.env(), keeping secrets out of the ConfigMap.  Same random_password
 # resources the promtail release used.
-resource "kubernetes_secret" "loki_gateway_alloy_creds" {
+resource "kubernetes_secret_v1" "loki_gateway_alloy_creds" {
   metadata {
     name      = "loki-gateway-alloy-creds"
-    namespace = kubernetes_namespace.loki.metadata[0].name
+    namespace = kubernetes_namespace_v1.loki.metadata[0].name
   }
 
   data = {
@@ -226,7 +226,7 @@ resource "helm_release" "alloy" {
   chart      = "alloy"
   version    = "1.14.3"
 
-  namespace = kubernetes_namespace.loki.metadata[0].name
+  namespace = kubernetes_namespace_v1.loki.metadata[0].name
 
   timeout = 300
 
@@ -271,7 +271,7 @@ resource "helm_release" "alloy" {
 
         configMap:
           create: false
-          name: ${kubernetes_config_map.alloy_config.metadata[0].name}
+          name: ${kubernetes_config_map_v1.alloy_config.metadata[0].name}
           key: config.alloy
 
         mounts:
@@ -285,12 +285,12 @@ resource "helm_release" "alloy" {
           - name: LOKI_GATEWAY_USERNAME
             valueFrom:
               secretKeyRef:
-                name: ${kubernetes_secret.loki_gateway_alloy_creds.metadata[0].name}
+                name: ${kubernetes_secret_v1.loki_gateway_alloy_creds.metadata[0].name}
                 key: username
           - name: LOKI_GATEWAY_PASSWORD
             valueFrom:
               secretKeyRef:
-                name: ${kubernetes_secret.loki_gateway_alloy_creds.metadata[0].name}
+                name: ${kubernetes_secret_v1.loki_gateway_alloy_creds.metadata[0].name}
                 key: password
 
       serviceMonitor:
@@ -299,7 +299,7 @@ resource "helm_release" "alloy" {
   ]
 
   depends_on = [
-    kubernetes_config_map.alloy_config,
-    kubernetes_secret.loki_gateway_alloy_creds,
+    kubernetes_config_map_v1.alloy_config,
+    kubernetes_secret_v1.loki_gateway_alloy_creds,
   ]
 }

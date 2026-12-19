@@ -60,13 +60,13 @@ data "terraform_remote_state" "keycloak" {
   }
 }
 
-resource "kubernetes_namespace" "sentry" {
+resource "kubernetes_namespace_v1" "sentry" {
   metadata {
     name = "sentry"
   }
 }
 
 locals {
-  ns            = kubernetes_namespace.sentry.metadata[0].name
+  ns            = kubernetes_namespace_v1.sentry.metadata[0].name
   sentry_domain = "sentry.${var.server_base_domain}"
 }

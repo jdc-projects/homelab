@@ -1,6 +1,6 @@
 module "kafka_dashboards" {
   source    = "../modules/grafana-dashboard"
-  namespace = kubernetes_namespace.kafka_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.kafka_operator.metadata[0].name
 
   dashboards = {
     for f in fileset("${path.module}/dashboards", "*.json") :

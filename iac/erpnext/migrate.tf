@@ -8,15 +8,15 @@
 # So it is wired to the image pin in erpnext.tf. Changing erpnext_image_tag
 # makes Tofu run this, in order:
 #
-#   1. kubernetes_job.erpnext_migrate   maintenance mode on, then bench migrate
+#   1. kubernetes_job_v1.erpnext_migrate   maintenance mode on, then bench migrate
 #   2. helm_release.erpnext             the rollout, onto a migrated schema
-#   3. kubernetes_job.erpnext_reopen    caches cleared, maintenance mode off
+#   3. kubernetes_job_v1.erpnext_reopen    caches cleared, maintenance mode off
 #
 # The site shows its maintenance page from 1 until 3. Migrating before the
 # rollout means the old code meets the new schema, briefly, which is the way
 # round Frappe migrations are written for (they add far more than they change);
 # the other order would have the new code meeting the old schema, which it is
-# not. kubernetes_job.configure_erpnext (post-install.tf) is replaced by the
+# not. kubernetes_job_v1.configure_erpnext (post-install.tf) is replaced by the
 # same change and re-applies this module's settings afterwards.
 #
 # If a step fails, the site stays in maintenance mode until it is re-run, so
@@ -40,10 +40,10 @@ resource "terraform_data" "erpnext_upgrade_trigger" {
   }
 }
 
-resource "kubernetes_job" "erpnext_migrate" {
+resource "kubernetes_job_v1" "erpnext_migrate" {
   metadata {
     name      = "erpnext-migrate"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   spec {
@@ -113,7 +113,7 @@ resource "kubernetes_job" "erpnext_migrate" {
         volume {
           name = "sites"
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.erpnext_sites.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.erpnext_sites.metadata[0].name
           }
         }
 
@@ -138,16 +138,16 @@ resource "kubernetes_job" "erpnext_migrate" {
   # It reads the site's common_site_config.json for the database and Redis
   # hosts, so those have to exist; the site itself may not yet.
   depends_on = [
-    kubernetes_persistent_volume_claim.erpnext_sites,
+    kubernetes_persistent_volume_claim_v1.erpnext_sites,
     module.valkey,
     module.db,
   ]
 }
 
-resource "kubernetes_job" "erpnext_reopen" {
+resource "kubernetes_job_v1" "erpnext_reopen" {
   metadata {
     name      = "erpnext-reopen"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   spec {
@@ -214,7 +214,7 @@ resource "kubernetes_job" "erpnext_reopen" {
         volume {
           name = "sites"
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.erpnext_sites.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.erpnext_sites.metadata[0].name
           }
         }
 

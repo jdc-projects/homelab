@@ -152,7 +152,7 @@ locals {
   YAML
 }
 
-resource "kubernetes_config_map" "kafka_jmx_metrics" {
+resource "kubernetes_config_map_v1" "kafka_jmx_metrics" {
   metadata {
     name      = "sentry-kafka-jmx-metrics"
     namespace = local.ns
@@ -199,7 +199,7 @@ resource "kubernetes_manifest" "kafka" {
 
           valueFrom = {
             configMapKeyRef = {
-              name = kubernetes_config_map.kafka_jmx_metrics.metadata[0].name
+              name = kubernetes_config_map_v1.kafka_jmx_metrics.metadata[0].name
               key  = "kafka-metrics.yml"
             }
           }
@@ -291,7 +291,7 @@ resource "kubernetes_manifest" "kafka_node_pool" {
 # and hooks.snubaInit.kafka.enabled is turned off in the release values to avoid
 # duplicate creation.
 
-resource "kubernetes_service" "kafka" {
+resource "kubernetes_service_v1" "kafka" {
   metadata {
     name      = "kafka"
     namespace = local.ns

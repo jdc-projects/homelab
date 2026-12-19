@@ -1,6 +1,6 @@
 module "clickhouse_dashboards" {
   source    = "../modules/grafana-dashboard"
-  namespace = kubernetes_namespace.clickhouse_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.clickhouse_operator.metadata[0].name
 
   dashboards = {
     for f in fileset("${path.module}/dashboards", "*.json") :

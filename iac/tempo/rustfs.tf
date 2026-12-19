@@ -2,7 +2,7 @@
 module "rustfs" {
   source = "../modules/rustfs"
 
-  namespace = kubernetes_namespace.tempo.metadata[0].name
+  namespace = kubernetes_namespace_v1.tempo.metadata[0].name
   buckets   = ["tempo-traces"]
 
   # Traces are disposable.

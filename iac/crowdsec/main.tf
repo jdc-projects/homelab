@@ -38,7 +38,7 @@ data "terraform_remote_state" "traefik" {
   }
 }
 
-resource "kubernetes_namespace" "crowdsec" {
+resource "kubernetes_namespace_v1" "crowdsec" {
   metadata {
     name = "crowdsec"
   }

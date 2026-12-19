@@ -12,7 +12,7 @@
 
 module "loki_dashboards" {
   source    = "../modules/grafana-dashboard"
-  namespace = kubernetes_namespace.loki.metadata[0].name
+  namespace = kubernetes_namespace_v1.loki.metadata[0].name
 
   dashboards = {
     for f in fileset("${path.module}/dashboards-loki", "*.json") :

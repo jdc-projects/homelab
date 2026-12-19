@@ -36,13 +36,13 @@ provider "keycloak" {
   initial_login = false
 }
 
-data "kubernetes_namespace" "kubevirt" {
+data "kubernetes_namespace_v1" "kubevirt" {
   metadata {
     name = "kubevirt"
   }
 }
 
-data "kubernetes_namespace" "cdi" {
+data "kubernetes_namespace_v1" "cdi" {
   metadata {
     name = "cdi"
   }

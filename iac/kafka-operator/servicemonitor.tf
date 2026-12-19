@@ -1,7 +1,7 @@
-resource "kubernetes_service" "strimzi_operator_metrics" {
+resource "kubernetes_service_v1" "strimzi_operator_metrics" {
   metadata {
     name      = "strimzi-operator-metrics"
-    namespace = kubernetes_namespace.kafka_operator.metadata[0].name
+    namespace = kubernetes_namespace_v1.kafka_operator.metadata[0].name
 
     labels = {
       "app.kubernetes.io/name" = "strimzi-operator"
@@ -29,7 +29,7 @@ resource "kubernetes_manifest" "strimzi_operator_servicemonitor" {
 
     metadata = {
       name      = "strimzi-operator"
-      namespace = kubernetes_namespace.kafka_operator.metadata[0].name
+      namespace = kubernetes_namespace_v1.kafka_operator.metadata[0].name
     }
 
     spec = {

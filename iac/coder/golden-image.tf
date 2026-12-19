@@ -17,7 +17,7 @@ resource "kubernetes_manifest" "coder_workspace_golden_image" {
 
     metadata = {
       name      = "coder-workspace-ubuntu-resolute"
-      namespace = kubernetes_namespace.coder_workspaces.metadata[0].name
+      namespace = kubernetes_namespace_v1.coder_workspaces.metadata[0].name
     }
 
     spec = {

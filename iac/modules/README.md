@@ -215,7 +215,7 @@ volumes are in the nightly velero backup; the `Cluster` resource itself isn't, a
 module "db" {
   source = "../modules/postgres"
 
-  namespace = kubernetes_namespace.example.metadata[0].name
+  namespace = kubernetes_namespace_v1.example.metadata[0].name
   name      = "example-db"
 
   is_hibernate = var.is_db_hibernate
@@ -242,7 +242,7 @@ A replicated mariadb-operator `MariaDB` with its root password, metrics and onli
 module "db" {
   source = "../modules/mariadb"
 
-  namespace = kubernetes_namespace.example.metadata[0].name
+  namespace = kubernetes_namespace_v1.example.metadata[0].name
   name      = "example-db"
 
   size = "10Gi"
@@ -293,7 +293,7 @@ A single Valkey with a data volume and metrics, and no password. A restart takes
 module "valkey" {
   source = "../modules/valkey"
 
-  namespace = kubernetes_namespace.example.metadata[0].name
+  namespace = kubernetes_namespace_v1.example.metadata[0].name
 }
 
 # module.valkey.url = redis://valkey:6379
@@ -319,7 +319,7 @@ A single RustFS server with generated credentials, and a job that creates the bu
 module "rustfs" {
   source = "../modules/rustfs"
 
-  namespace = kubernetes_namespace.example.metadata[0].name
+  namespace = kubernetes_namespace_v1.example.metadata[0].name
   buckets   = ["uploads"]
   size      = "10Gi"
 }

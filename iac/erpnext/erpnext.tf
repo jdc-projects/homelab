@@ -32,7 +32,7 @@ locals {
 
 resource "helm_release" "erpnext" {
   name      = "erpnext"
-  namespace = kubernetes_namespace.erpnext.metadata[0].name
+  namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
 
   repository = "https://helm.erpnext.com"
   chart      = "erpnext"
@@ -53,7 +53,7 @@ resource "helm_release" "erpnext" {
   # it has already migrated to (migrate.tf).
   depends_on = [
     kubernetes_manifest.erpnext_instrumentation,
-    kubernetes_job.erpnext_migrate,
+    kubernetes_job_v1.erpnext_migrate,
   ]
 
   postrender = {
@@ -106,7 +106,7 @@ resource "helm_release" "erpnext" {
         createSite:
           enabled: true
           siteName: "${local.erpnext_domain}"
-          adminExistingSecret: "${kubernetes_secret.erpnext_admin_password.metadata[0].name}"
+          adminExistingSecret: "${kubernetes_secret_v1.erpnext_admin_password.metadata[0].name}"
           adminExistingSecretKey: "password"
           installApps:
             - "erpnext"
@@ -114,7 +114,7 @@ resource "helm_release" "erpnext" {
 
       persistence:
         worker:
-          existingClaim: "${kubernetes_persistent_volume_claim.erpnext_sites.metadata[0].name}"
+          existingClaim: "${kubernetes_persistent_volume_claim_v1.erpnext_sites.metadata[0].name}"
 
       worker:
         gunicorn:
@@ -259,11 +259,11 @@ module "erpnext_ingress" {
   source = "../modules/ingress"
 
   name      = "erpnext"
-  namespace = kubernetes_namespace.erpnext.metadata[0].name
+  namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   domain    = local.erpnext_domain
 
   target_port = 8080
 
   existing_service_name      = helm_release.erpnext.name
-  existing_service_namespace = kubernetes_namespace.erpnext.metadata[0].name
+  existing_service_namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
 }

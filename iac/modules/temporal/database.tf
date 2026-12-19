@@ -25,8 +25,8 @@ moved {
 }
 
 moved {
-  from = kubernetes_secret.temporal_db_credentials
-  to   = module.db.kubernetes_secret.credentials[0]
+  from = kubernetes_secret_v1.temporal_db_credentials
+  to   = module.db.kubernetes_secret_v1.credentials[0]
 }
 
 # Without OpenSearch, Temporal keeps its visibility data in a second database.

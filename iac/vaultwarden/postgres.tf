@@ -1,7 +1,7 @@
 module "db" {
   source = "../modules/postgres"
 
-  namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+  namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   name      = "vaultwarden-db"
 
   # Sized from 7-day usage (2026-12-18): request ~ p95, limit leaves room for

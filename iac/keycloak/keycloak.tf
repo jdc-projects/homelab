@@ -9,7 +9,7 @@ locals {
 
 resource "helm_release" "keycloak" {
   name      = "keycloak"
-  namespace = kubernetes_namespace.keycloak.metadata[0].name
+  namespace = kubernetes_namespace_v1.keycloak.metadata[0].name
 
   repository = "https://codecentric.github.io/helm-charts"
   chart      = "keycloakx"
@@ -139,7 +139,7 @@ module "keycloak_ingress" {
   source = "../modules/ingress"
 
   name      = "keycloak"
-  namespace = kubernetes_namespace.keycloak.metadata[0].name
+  namespace = kubernetes_namespace_v1.keycloak.metadata[0].name
   domain    = local.keycloak_hostname
 
   target_port = 80

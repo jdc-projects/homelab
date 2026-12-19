@@ -39,7 +39,7 @@ resource "terraform_data" "strimzi_v1_api_conversion" {
     command = <<-EOT
       set -eu
       export KUBECONFIG=../cluster.yml
-      ns=${kubernetes_namespace.kafka_operator.metadata[0].name}
+      ns=${kubernetes_namespace_v1.kafka_operator.metadata[0].name}
       job=job/strimzi-v1-api-conversion
 
       # Judged by the kafkas CRD; the tool upgrades them all together. Done
@@ -66,7 +66,7 @@ resource "terraform_data" "strimzi_v1_api_conversion" {
       trap 'rc=$?; if [ $rc -ne 0 ]; then kubectl -n "$ns" logs "$job" --tail=60 2>/dev/null || true; fi; cleanup; rm -f "$manifest"; exit $rc' EXIT
 
       cat > "$manifest" <<'YAML'
-${templatefile("${path.module}/v1-api-conversion-job.yaml.tftpl", { namespace = kubernetes_namespace.kafka_operator.metadata[0].name, image = local.conversion_tool_image })}
+${templatefile("${path.module}/v1-api-conversion-job.yaml.tftpl", { namespace = kubernetes_namespace_v1.kafka_operator.metadata[0].name, image = local.conversion_tool_image })}
 YAML
       kubectl apply -f "$manifest"
       rm -f "$manifest"
@@ -137,7 +137,7 @@ resource "terraform_data" "strimzi_managed_fields" {
 
 resource "helm_release" "kafka_operator" {
   name      = "strimzi-kafka-operator"
-  namespace = kubernetes_namespace.kafka_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.kafka_operator.metadata[0].name
 
   repository = "https://strimzi.io/charts/"
   chart      = "strimzi-kafka-operator"

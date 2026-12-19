@@ -25,7 +25,7 @@ locals {
 }
 
 # Separate from the chart, so removing the release can't delete it.
-resource "kubernetes_persistent_volume_claim" "valkey_data" {
+resource "kubernetes_persistent_volume_claim_v1" "valkey_data" {
   metadata {
     name      = "${var.name}-data"
     namespace = var.namespace
@@ -96,7 +96,7 @@ resource "helm_release" "valkey" {
 
       persistence = {
         enabled       = true
-        existingClaim = kubernetes_persistent_volume_claim.valkey_data.metadata[0].name
+        existingClaim = kubernetes_persistent_volume_claim_v1.valkey_data.metadata[0].name
       }
 
       extraConfig = "${join("\n", local.config)}\n"

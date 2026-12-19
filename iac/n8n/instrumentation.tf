@@ -4,7 +4,7 @@ resource "kubernetes_manifest" "n8n_instrumentation" {
     kind       = "Instrumentation"
     metadata = {
       name      = "nodejs"
-      namespace = kubernetes_namespace.n8n.metadata[0].name
+      namespace = kubernetes_namespace_v1.n8n.metadata[0].name
     }
     spec = {
       exporter = {

@@ -50,7 +50,7 @@ module "fn_public_ingress" {
   domain    = "fn-public.${var.server_base_domain}"
 
   # Point the IngressRoute at the direct Service that selects the ksvc's
-  # revision pods (see kubernetes_service.fn_public_direct below).
+  # revision pods (see kubernetes_service_v1.fn_public_direct below).
   existing_service_name      = "fn-public-direct"
   existing_service_namespace = local.test_ns
   target_port                = 80
@@ -77,7 +77,7 @@ module "fn_public_ingress" {
 # while scaled down gets 503 (no endpoints). For production functions that need
 # scale-to-zero + external TLS/auth, either pin minReplicas=1 or wait for the
 # Traefik provider to support rewriteHost + ExternalName.
-resource "kubernetes_service" "fn_public_direct" {
+resource "kubernetes_service_v1" "fn_public_direct" {
   count = var.enable_tests.public ? 1 : 0
 
   metadata {

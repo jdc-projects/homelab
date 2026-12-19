@@ -1,7 +1,7 @@
 module "db" {
   source = "../modules/postgres"
 
-  namespace = kubernetes_namespace.coder.metadata[0].name
+  namespace = kubernetes_namespace_v1.coder.metadata[0].name
   name      = "coder-db"
 
   size = "10Gi"

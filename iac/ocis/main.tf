@@ -65,7 +65,7 @@ data "terraform_remote_state" "openldap" {
   }
 }
 
-resource "kubernetes_namespace" "ocis" {
+resource "kubernetes_namespace_v1" "ocis" {
   metadata {
     name = "ocis"
   }

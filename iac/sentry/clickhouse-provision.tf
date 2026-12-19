@@ -1,11 +1,11 @@
-resource "kubernetes_service_account" "clickhouse_provision" {
+resource "kubernetes_service_account_v1" "clickhouse_provision" {
   metadata {
     name      = "clickhouse-provision"
     namespace = local.ns
   }
 }
 
-resource "kubernetes_role" "clickhouse_provision" {
+resource "kubernetes_role_v1" "clickhouse_provision" {
   metadata {
     name      = "clickhouse-provision"
     namespace = local.ns
@@ -24,7 +24,7 @@ resource "kubernetes_role" "clickhouse_provision" {
   }
 }
 
-resource "kubernetes_role_binding" "clickhouse_provision" {
+resource "kubernetes_role_binding_v1" "clickhouse_provision" {
   metadata {
     name      = "clickhouse-provision"
     namespace = local.ns
@@ -33,12 +33,12 @@ resource "kubernetes_role_binding" "clickhouse_provision" {
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "Role"
-    name      = kubernetes_role.clickhouse_provision.metadata[0].name
+    name      = kubernetes_role_v1.clickhouse_provision.metadata[0].name
   }
 
   subject {
     kind      = "ServiceAccount"
-    name      = kubernetes_service_account.clickhouse_provision.metadata[0].name
+    name      = kubernetes_service_account_v1.clickhouse_provision.metadata[0].name
     namespace = local.ns
   }
 }
@@ -48,7 +48,7 @@ resource "kubernetes_role_binding" "clickhouse_provision" {
 # users from the CHI users map, so this runs via SQL access management. Snuba's
 # init/migrate hooks (run by the chart) then create their datasets in the
 # "sentry" database.
-resource "kubernetes_job" "clickhouse_provision" {
+resource "kubernetes_job_v1" "clickhouse_provision" {
   metadata {
     name      = "clickhouse-provision"
     namespace = local.ns
@@ -60,7 +60,7 @@ resource "kubernetes_job" "clickhouse_provision" {
 
       spec {
         restart_policy       = "OnFailure"
-        service_account_name = kubernetes_service_account.clickhouse_provision.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.clickhouse_provision.metadata[0].name
 
         container {
           image = local.kubectl_image

@@ -1,13 +1,13 @@
-resource "kubernetes_namespace" "cloudflare_ddns" {
+resource "kubernetes_namespace_v1" "cloudflare_ddns" {
   metadata {
     name = "cloudflare-ddns"
   }
 }
 
-resource "kubernetes_secret" "cloudflare_ddns_env" {
+resource "kubernetes_secret_v1" "cloudflare_ddns_env" {
   metadata {
     name      = "cloudflare-ddns-env"
-    namespace = kubernetes_namespace.cloudflare_ddns.metadata[0].name
+    namespace = kubernetes_namespace_v1.cloudflare_ddns.metadata[0].name
   }
 
   data = {
@@ -15,10 +15,10 @@ resource "kubernetes_secret" "cloudflare_ddns_env" {
   }
 }
 
-resource "kubernetes_config_map" "cloudflare_ddns_env" {
+resource "kubernetes_config_map_v1" "cloudflare_ddns_env" {
   metadata {
     name      = "cloudflare-ddns-env"
-    namespace = kubernetes_namespace.cloudflare_ddns.metadata[0].name
+    namespace = kubernetes_namespace_v1.cloudflare_ddns.metadata[0].name
   }
 
   data = {
@@ -28,10 +28,10 @@ resource "kubernetes_config_map" "cloudflare_ddns_env" {
   }
 }
 
-resource "kubernetes_deployment" "cloudflare_ddns_deployment" {
+resource "kubernetes_deployment_v1" "cloudflare_ddns_deployment" {
   metadata {
     name      = "cloudflare-ddns"
-    namespace = kubernetes_namespace.cloudflare_ddns.metadata[0].name
+    namespace = kubernetes_namespace_v1.cloudflare_ddns.metadata[0].name
   }
 
   spec {
@@ -52,7 +52,7 @@ resource "kubernetes_deployment" "cloudflare_ddns_deployment" {
         # Rolls the pod when its config changes: the new pod has to be ready
         # before the old one goes (replace_triggered_by deleted it first).
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_secret.cloudflare_ddns_env.data, kubernetes_config_map.cloudflare_ddns_env.data])))
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_secret_v1.cloudflare_ddns_env.data, kubernetes_config_map_v1.cloudflare_ddns_env.data])))
         }
       }
 
@@ -64,13 +64,13 @@ resource "kubernetes_deployment" "cloudflare_ddns_deployment" {
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.cloudflare_ddns_env.metadata[0].name
+              name = kubernetes_secret_v1.cloudflare_ddns_env.metadata[0].name
             }
           }
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.cloudflare_ddns_env.metadata[0].name
+              name = kubernetes_config_map_v1.cloudflare_ddns_env.metadata[0].name
             }
           }
 

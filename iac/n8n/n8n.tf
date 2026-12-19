@@ -2,10 +2,10 @@ locals {
   n8n_domain = "n8n.${var.server_base_domain}"
 }
 
-resource "kubernetes_config_map" "n8n_env" {
+resource "kubernetes_config_map_v1" "n8n_env" {
   metadata {
     name      = "n8n-env"
-    namespace = kubernetes_namespace.n8n.metadata[0].name
+    namespace = kubernetes_namespace_v1.n8n.metadata[0].name
   }
 
   data = {
@@ -43,10 +43,10 @@ resource "kubernetes_config_map" "n8n_env" {
   }
 }
 
-resource "kubernetes_secret" "n8n_env" {
+resource "kubernetes_secret_v1" "n8n_env" {
   metadata {
     name      = "n8n-env"
-    namespace = kubernetes_namespace.n8n.metadata[0].name
+    namespace = kubernetes_namespace_v1.n8n.metadata[0].name
   }
 
   data = {
@@ -61,10 +61,10 @@ resource "kubernetes_secret" "n8n_env" {
   }
 }
 
-resource "kubernetes_config_map" "n8n_hooks" {
+resource "kubernetes_config_map_v1" "n8n_hooks" {
   metadata {
     name      = "n8n-hooks"
-    namespace = kubernetes_namespace.n8n.metadata[0].name
+    namespace = kubernetes_namespace_v1.n8n.metadata[0].name
   }
 
   data = {
@@ -72,10 +72,10 @@ resource "kubernetes_config_map" "n8n_hooks" {
   }
 }
 
-resource "kubernetes_deployment" "n8n" {
+resource "kubernetes_deployment_v1" "n8n" {
   metadata {
     name      = "n8n"
-    namespace = kubernetes_namespace.n8n.metadata[0].name
+    namespace = kubernetes_namespace_v1.n8n.metadata[0].name
   }
 
   # Instrumentation CR must exist before a pod is admitted, else the operator's
@@ -100,7 +100,7 @@ resource "kubernetes_deployment" "n8n" {
         annotations = {
           # Rolls the pod when its config changes: the new pod has to be ready
           # before the old one goes (replace_triggered_by deleted it first).
-          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map.n8n_env.data, kubernetes_config_map.n8n_hooks.data, kubernetes_secret.n8n_env.data])))
+          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.n8n_env.data, kubernetes_config_map_v1.n8n_hooks.data, kubernetes_secret_v1.n8n_env.data])))
           "instrumentation.opentelemetry.io/inject-nodejs" = "true"
         }
       }
@@ -144,13 +144,13 @@ resource "kubernetes_deployment" "n8n" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.n8n_env.metadata[0].name
+              name = kubernetes_config_map_v1.n8n_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.n8n_env.metadata[0].name
+              name = kubernetes_secret_v1.n8n_env.metadata[0].name
             }
           }
 
@@ -234,14 +234,14 @@ resource "kubernetes_deployment" "n8n" {
         volume {
           name = "n8n-data"
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.n8n_data.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.n8n_data.metadata[0].name
           }
         }
 
         volume {
           name = "n8n-hooks"
           config_map {
-            name = kubernetes_config_map.n8n_hooks.metadata[0].name
+            name = kubernetes_config_map_v1.n8n_hooks.metadata[0].name
           }
         }
       }
@@ -253,7 +253,7 @@ module "n8n_ingress" {
   source = "../modules/ingress"
 
   name      = "n8n"
-  namespace = kubernetes_namespace.n8n.metadata[0].name
+  namespace = kubernetes_namespace_v1.n8n.metadata[0].name
   domain    = local.n8n_domain
 
   target_port = 5678

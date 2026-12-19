@@ -1,4 +1,4 @@
-resource "kubernetes_persistent_volume_claim" "crowdsec" {
+resource "kubernetes_persistent_volume_claim_v1" "crowdsec" {
   for_each = tomap({
     lapi-data = tomap({
       storage            = "1Gi"
@@ -12,7 +12,7 @@ resource "kubernetes_persistent_volume_claim" "crowdsec" {
 
   metadata {
     name      = each.key
-    namespace = kubernetes_namespace.crowdsec.metadata[0].name
+    namespace = kubernetes_namespace_v1.crowdsec.metadata[0].name
   }
 
   spec {

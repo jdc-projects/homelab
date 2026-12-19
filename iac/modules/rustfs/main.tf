@@ -43,7 +43,7 @@ resource "random_password" "password" {
 }
 
 # Separate from the chart, so removing the release can't delete it.
-resource "kubernetes_persistent_volume_claim" "rustfs" {
+resource "kubernetes_persistent_volume_claim_v1" "rustfs" {
   metadata {
     name      = var.pvc_name
     namespace = var.namespace
@@ -88,7 +88,7 @@ resource "helm_release" "rustfs" {
           enabled = true
 
           existingClaim = {
-            dataClaim = kubernetes_persistent_volume_claim.rustfs.metadata[0].name
+            dataClaim = kubernetes_persistent_volume_claim_v1.rustfs.metadata[0].name
           }
 
           # One writer on one volume, so stop-then-start either way. Unlike the
@@ -147,7 +147,7 @@ resource "helm_release" "rustfs" {
 
 # Creates the buckets. Uses mc (RustFS's documented S3 client), as the rustfs
 # binary has no bucket subcommands. Safe to re-run.
-resource "kubernetes_job" "provision" {
+resource "kubernetes_job_v1" "provision" {
   metadata {
     name      = "rustfs-provision"
     namespace = var.namespace
@@ -209,6 +209,6 @@ resource "kubernetes_job" "provision" {
 
   # A new volume starts with no buckets.
   lifecycle {
-    replace_triggered_by = [kubernetes_persistent_volume_claim.rustfs]
+    replace_triggered_by = [kubernetes_persistent_volume_claim_v1.rustfs]
   }
 }

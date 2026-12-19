@@ -36,7 +36,7 @@ The chart provides **infrastructure only** — no rules or dashboards:
   values into computed attributes regardless), and the config holds the SMTP
   password. The chart is told to use an existing Secret and the Alertmanager
   CR points at it, so the release carries only the name, and
-  `kubernetes_secret.data` is sensitive. The same goes for anything else
+  `kubernetes_secret_v1.data` is sensitive. The same goes for anything else
   secret: keep it out of `values` and `set`.
 
 ## K3s cluster monitoring

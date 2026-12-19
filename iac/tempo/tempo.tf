@@ -36,7 +36,7 @@ resource "helm_release" "tempo" {
   chart      = "tempo-distributed"
   version    = "2.26.1"
 
-  namespace = kubernetes_namespace.tempo.metadata[0].name
+  namespace = kubernetes_namespace_v1.tempo.metadata[0].name
 
   # Safe because the tempo-traces bucket is guaranteed to exist before this
   # release installs (module.rustfs in depends_on). Helm

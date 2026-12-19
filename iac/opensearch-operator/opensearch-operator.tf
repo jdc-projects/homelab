@@ -2,7 +2,7 @@
 
 resource "helm_release" "opensearch_operator" {
   name      = "opensearch-operator"
-  namespace = kubernetes_namespace.opensearch_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.opensearch_operator.metadata[0].name
 
   repository = "https://opensearch-project.github.io/opensearch-k8s-operator/"
   chart      = "opensearch-operator"

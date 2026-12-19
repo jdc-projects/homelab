@@ -19,14 +19,14 @@
 # overwriting this declaration (RWO only, clone strategy "copy"); that patch
 # was removed.
 resource "kubernetes_manifest" "cdi_storage_profile" {
-  for_each = kubernetes_storage_class.openebs_zfs_localpv
+  for_each = kubernetes_storage_class_v1.openebs_zfs_localpv
 
   manifest = {
     apiVersion = "cdi.kubevirt.io/v1beta1"
     kind       = "StorageProfile"
 
     metadata = {
-      name = kubernetes_storage_class.openebs_zfs_localpv[each.key].metadata[0].name
+      name = kubernetes_storage_class_v1.openebs_zfs_localpv[each.key].metadata[0].name
     }
 
     spec = {

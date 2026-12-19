@@ -18,7 +18,7 @@ resource "kubernetes_manifest" "traefik_tls_cert_expiry_rule" {
 
     metadata = {
       name      = "traefik-tls-cert-expiry"
-      namespace = kubernetes_namespace.traefik.metadata[0].name
+      namespace = kubernetes_namespace_v1.traefik.metadata[0].name
     }
 
     spec = {
@@ -72,7 +72,7 @@ resource "kubernetes_manifest" "traefik_bouncer_fail_closed_rule" {
 
     metadata = {
       name      = "traefik-bouncer-fail-closed"
-      namespace = kubernetes_namespace.traefik.metadata[0].name
+      namespace = kubernetes_namespace_v1.traefik.metadata[0].name
     }
 
     spec = {

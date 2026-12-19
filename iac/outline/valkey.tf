@@ -1,7 +1,7 @@
 module "valkey" {
   source = "../modules/valkey"
 
-  namespace = kubernetes_namespace.outline.metadata[0].name
+  namespace = kubernetes_namespace_v1.outline.metadata[0].name
 
   # Sized from 7-day usage: request ~ p95, limit ~ 1.5x peak.
   resources = {

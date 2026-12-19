@@ -5,7 +5,7 @@ resource "kubernetes_manifest" "cert_manager_certificate_wilcard" {
 
     metadata = {
       name      = "wildcard"
-      namespace = kubernetes_namespace.traefik.metadata[0].name
+      namespace = kubernetes_namespace_v1.traefik.metadata[0].name
     }
 
     spec = {

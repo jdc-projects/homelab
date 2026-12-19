@@ -32,10 +32,10 @@ locals {
 # The ScrapeConfig CRD requires Secret-based auth (no bearerTokenFile field),
 # so we create this to provide the bearer token for kubelet scraping.
 # Kubernetes auto-populates the token data field asynchronously after creation.
-resource "kubernetes_secret" "prometheus_scrape_token" {
+resource "kubernetes_secret_v1" "prometheus_scrape_token" {
   metadata {
     name      = "prometheus-scrape-token"
-    namespace = kubernetes_namespace.prometheus.metadata[0].name
+    namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
 
     annotations = {
       "kubernetes.io/service-account.name" = "${helm_release.kube_prometheus_stack.name}-prometheus"
@@ -59,7 +59,7 @@ resource "kubernetes_manifest" "kubelet_scrape" {
 
     metadata = {
       name      = "kubelet-${each.key}"
-      namespace = kubernetes_namespace.prometheus.metadata[0].name
+      namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
     }
 
     # The spec is merged so metricRelabelings exists only on the cadvisor
@@ -80,7 +80,7 @@ resource "kubernetes_manifest" "kubelet_scrape" {
         authorization = {
           type = "Bearer"
           credentials = {
-            name = kubernetes_secret.prometheus_scrape_token.metadata[0].name
+            name = kubernetes_secret_v1.prometheus_scrape_token.metadata[0].name
             key  = "token"
           }
         }
@@ -130,7 +130,7 @@ resource "kubernetes_manifest" "kubelet_scrape" {
     )
   }
 
-  depends_on = [kubernetes_secret.prometheus_scrape_token, helm_release.kube_prometheus_stack]
+  depends_on = [kubernetes_secret_v1.prometheus_scrape_token, helm_release.kube_prometheus_stack]
 }
 
 # etcd - the only control plane component NOT bundled into the kubelet
@@ -143,7 +143,7 @@ resource "kubernetes_manifest" "etcd_scrape" {
 
     metadata = {
       name      = "k3s-etcd"
-      namespace = kubernetes_namespace.prometheus.metadata[0].name
+      namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
     }
 
     spec = {
@@ -186,7 +186,7 @@ resource "kubernetes_manifest" "coredns_scrape" {
 
     metadata = {
       name      = "coredns"
-      namespace = kubernetes_namespace.prometheus.metadata[0].name
+      namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
     }
 
     spec = {

@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "openldap_custom_config" {
+resource "kubernetes_config_map_v1" "openldap_custom_config" {
   metadata {
     name      = "openldap-custom-config"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   data = {

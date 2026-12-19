@@ -15,7 +15,7 @@ resource "kubernetes_manifest" "erpnext_instrumentation" {
 
     metadata = {
       name      = "python"
-      namespace = kubernetes_namespace.erpnext.metadata[0].name
+      namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
     }
 
     spec = {

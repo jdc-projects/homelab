@@ -5,7 +5,7 @@ resource "kubernetes_manifest" "clickhouse_operator_servicemonitor" {
 
     metadata = {
       name      = "clickhouse-operator"
-      namespace = kubernetes_namespace.clickhouse_operator.metadata[0].name
+      namespace = kubernetes_namespace_v1.clickhouse_operator.metadata[0].name
     }
 
     spec = {

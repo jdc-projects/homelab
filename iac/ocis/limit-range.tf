@@ -4,7 +4,7 @@
 resource "kubernetes_limit_range_v1" "container_defaults" {
   metadata {
     name      = "container-defaults"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   spec {

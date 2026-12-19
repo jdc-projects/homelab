@@ -5,7 +5,7 @@ locals {
   velero_exclude = { "velero.io/exclude-from-backup" = "true" }
 }
 
-resource "kubernetes_persistent_volume_claim" "backup" {
+resource "kubernetes_persistent_volume_claim_v1" "backup" {
   metadata {
     name      = "${var.name}-nightly-backup"
     namespace = var.namespace
@@ -70,7 +70,7 @@ resource "kubernetes_manifest" "backup" {
       storage = {
         volume = {
           persistentVolumeClaim = {
-            claimName = kubernetes_persistent_volume_claim.backup.metadata[0].name
+            claimName = kubernetes_persistent_volume_claim_v1.backup.metadata[0].name
           }
         }
       }

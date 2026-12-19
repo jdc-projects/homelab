@@ -43,7 +43,7 @@ resource "helm_release" "traefik" {
   chart      = "traefik"
   version    = null_resource.traefik_version.triggers.traefik_version
 
-  namespace = kubernetes_namespace.traefik.metadata[0].name
+  namespace = kubernetes_namespace_v1.traefik.metadata[0].name
 
   # The CRDs for this chart version are applied before the release is.
   depends_on = [terraform_data.traefik_crds]
@@ -193,11 +193,11 @@ resource "helm_release" "traefik" {
     },
     {
       name  = "additionalArguments[2]"
-      value = "--providers.knative.privateService.name=${kubernetes_service.traefik_internal.metadata[0].name}"
+      value = "--providers.knative.privateService.name=${kubernetes_service_v1.traefik_internal.metadata[0].name}"
     },
     {
       name  = "additionalArguments[3]"
-      value = "--providers.knative.privateService.namespace=${kubernetes_service.traefik_internal.metadata[0].namespace}"
+      value = "--providers.knative.privateService.namespace=${kubernetes_service_v1.traefik_internal.metadata[0].namespace}"
     },
     {
       name  = "ports.traefik.port"
@@ -324,10 +324,10 @@ resource "helm_release" "traefik" {
 # ClusterIP Service that selects the Traefik pods on the "knative" container
 # port (8080). This is the gateway that Knative Serving's
 # ExternalName Services resolve to for cluster-local ksvcs.
-resource "kubernetes_service" "traefik_internal" {
+resource "kubernetes_service_v1" "traefik_internal" {
   metadata {
     name      = "traefik-internal"
-    namespace = kubernetes_namespace.traefik.metadata[0].name
+    namespace = kubernetes_namespace_v1.traefik.metadata[0].name
   }
 
   spec {
@@ -346,10 +346,10 @@ resource "kubernetes_service" "traefik_internal" {
 
 # The dashboard, API and ping, for the authenticated ingress in
 # iac/services/traefik-dashboard-ingress.tf. Cluster-internal only.
-resource "kubernetes_service" "traefik_dashboard" {
+resource "kubernetes_service_v1" "traefik_dashboard" {
   metadata {
     name      = "traefik-dashboard"
-    namespace = kubernetes_namespace.traefik.metadata[0].name
+    namespace = kubernetes_namespace_v1.traefik.metadata[0].name
   }
 
   spec {

@@ -7,7 +7,7 @@
 # upstream bug; removal check and procedure in README.md): a patched copy of
 # the redis-source extension manifest is mounted over the one baked into the
 # operator image. Everything involved is in this module: kodata/, postrender.sh,
-# and the kodata_* locals + kubernetes_config_map.kodata_redis_source + the
+# and the kodata_* locals + kubernetes_config_map_v1.kodata_redis_source + the
 # postrender/checksum on helm_release.knative_operator below.
 
 locals {
@@ -24,10 +24,10 @@ locals {
   kodata_postrender_script = "${path.module}/postrender.sh"
 }
 
-resource "kubernetes_config_map" "kodata_redis_source" {
+resource "kubernetes_config_map_v1" "kodata_redis_source" {
   metadata {
     name      = local.kodata_configmap_name
-    namespace = kubernetes_namespace.knative_operator.metadata[0].name
+    namespace = kubernetes_namespace_v1.knative_operator.metadata[0].name
     labels = {
       "app.kubernetes.io/name"    = "knative-operator"
       "app.kubernetes.io/version" = local.knative_operator_chart_version
@@ -46,7 +46,7 @@ resource "helm_release" "knative_operator" {
   chart      = "knative-operator"
   version    = local.knative_operator_chart_version
 
-  namespace = kubernetes_namespace.knative_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.knative_operator.metadata[0].name
 
   timeout = 300
 
@@ -84,7 +84,7 @@ resource "helm_release" "knative_operator" {
     }
   }
 
-  depends_on = [kubernetes_config_map.kodata_redis_source]
+  depends_on = [kubernetes_config_map_v1.kodata_redis_source]
 
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [

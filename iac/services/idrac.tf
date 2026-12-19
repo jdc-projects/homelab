@@ -1,13 +1,13 @@
-resource "kubernetes_namespace" "idrac" {
+resource "kubernetes_namespace_v1" "idrac" {
   metadata {
     name = "idrac"
   }
 }
 
-resource "kubernetes_secret" "idrac_fan_controller_env" {
+resource "kubernetes_secret_v1" "idrac_fan_controller_env" {
   metadata {
     name      = "idrac-fan-controller-access"
-    namespace = kubernetes_namespace.idrac.metadata[0].name
+    namespace = kubernetes_namespace_v1.idrac.metadata[0].name
   }
 
   data = {
@@ -16,10 +16,10 @@ resource "kubernetes_secret" "idrac_fan_controller_env" {
   }
 }
 
-resource "kubernetes_config_map" "idrac_fan_controller_env" {
+resource "kubernetes_config_map_v1" "idrac_fan_controller_env" {
   metadata {
     name      = "idrac-fan-controller-access"
-    namespace = kubernetes_namespace.idrac.metadata[0].name
+    namespace = kubernetes_namespace_v1.idrac.metadata[0].name
   }
 
   data = {
@@ -31,10 +31,10 @@ resource "kubernetes_config_map" "idrac_fan_controller_env" {
   }
 }
 
-resource "kubernetes_deployment" "idrac_fan_controller_deployment" {
+resource "kubernetes_deployment_v1" "idrac_fan_controller_deployment" {
   metadata {
     name      = "idrac-fan-controller"
-    namespace = kubernetes_namespace.idrac.metadata[0].name
+    namespace = kubernetes_namespace_v1.idrac.metadata[0].name
   }
 
   spec {
@@ -60,7 +60,7 @@ resource "kubernetes_deployment" "idrac_fan_controller_deployment" {
 
         # Restarts the pod when its config changes.
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_secret.idrac_fan_controller_env.data, kubernetes_config_map.idrac_fan_controller_env.data])))
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_secret_v1.idrac_fan_controller_env.data, kubernetes_config_map_v1.idrac_fan_controller_env.data])))
         }
       }
 
@@ -74,13 +74,13 @@ resource "kubernetes_deployment" "idrac_fan_controller_deployment" {
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.idrac_fan_controller_env.metadata[0].name
+              name = kubernetes_secret_v1.idrac_fan_controller_env.metadata[0].name
             }
           }
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.idrac_fan_controller_env.metadata[0].name
+              name = kubernetes_config_map_v1.idrac_fan_controller_env.metadata[0].name
             }
           }
 
@@ -105,7 +105,7 @@ module "idrac_ingress" {
   source = "../modules/ingress"
 
   name        = "idrac"
-  namespace   = kubernetes_namespace.idrac.metadata[0].name
+  namespace   = kubernetes_namespace_v1.idrac.metadata[0].name
   domain      = "idrac.${var.server_base_domain}"
   target_port = 443
 

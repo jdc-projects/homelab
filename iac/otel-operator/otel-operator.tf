@@ -8,7 +8,7 @@ resource "helm_release" "otel_operator" {
   # version (versions.txt), and 0.165.0 targets collector 0.165.0.
   version = "0.131.0"
 
-  namespace = kubernetes_namespace.otel.metadata[0].name
+  namespace = kubernetes_namespace_v1.otel.metadata[0].name
 
   timeout = 300
 

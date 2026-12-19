@@ -10,5 +10,5 @@ output "host" {
 
 output "root_password_secret_name" {
   description = "Secret with the root password (key password)."
-  value       = kubernetes_secret.root_password.metadata[0].name
+  value       = kubernetes_secret_v1.root_password.metadata[0].name
 }

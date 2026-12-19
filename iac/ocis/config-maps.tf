@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "storage_users" {
+resource "kubernetes_config_map_v1" "storage_users" {
   metadata {
     name      = "storage-users"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -9,10 +9,10 @@ resource "kubernetes_config_map" "storage_users" {
   }
 }
 
-resource "kubernetes_config_map" "graph" {
+resource "kubernetes_config_map_v1" "graph" {
   metadata {
     name      = "graph"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {

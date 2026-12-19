@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "configure_erpnext_script" {
+resource "kubernetes_config_map_v1" "configure_erpnext_script" {
   metadata {
     name      = "configure-erpnext-script"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   data = {
@@ -318,14 +318,14 @@ resource "kubernetes_config_map" "configure_erpnext_script" {
 
 resource "null_resource" "configure_erpnext_trigger" {
   triggers = {
-    script_hash = sha256(jsonencode(kubernetes_config_map.configure_erpnext_script.data))
+    script_hash = sha256(jsonencode(kubernetes_config_map_v1.configure_erpnext_script.data))
   }
 }
 
-resource "kubernetes_job" "configure_erpnext" {
+resource "kubernetes_job_v1" "configure_erpnext" {
   metadata {
     name      = "configure-erpnext"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   spec {
@@ -354,7 +354,7 @@ resource "kubernetes_job" "configure_erpnext" {
             name = "KEYCLOAK_CLIENT_SECRET"
             value_from {
               secret_key_ref {
-                name = kubernetes_secret.keycloak_client_secret.metadata[0].name
+                name = kubernetes_secret_v1.keycloak_client_secret.metadata[0].name
                 key  = "client-secret"
               }
             }
@@ -379,14 +379,14 @@ resource "kubernetes_job" "configure_erpnext" {
         volume {
           name = "sites"
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.erpnext_sites.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.erpnext_sites.metadata[0].name
           }
         }
 
         volume {
           name = "scripts"
           config_map {
-            name = kubernetes_config_map.configure_erpnext_script.metadata[0].name
+            name = kubernetes_config_map_v1.configure_erpnext_script.metadata[0].name
           }
         }
       }
@@ -396,7 +396,7 @@ resource "kubernetes_job" "configure_erpnext" {
   lifecycle {
     replace_triggered_by = [
       null_resource.configure_erpnext_trigger,
-      kubernetes_secret.keycloak_client_secret,
+      kubernetes_secret_v1.keycloak_client_secret,
     ]
   }
 

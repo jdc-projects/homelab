@@ -4,10 +4,10 @@
 # resources. Observed: tiny median, peaks ~7 cores / ~690Mi. The CPU limit is
 # held at 4 to keep node headroom; it only makes a large backup slower.
 # https://velero.io/docs/main/data-movement-pod-resource-configuration/
-resource "kubernetes_config_map" "node_agent_config" {
+resource "kubernetes_config_map_v1" "node_agent_config" {
   metadata {
     name      = "node-agent-config"
-    namespace = kubernetes_namespace.velero.metadata[0].name
+    namespace = kubernetes_namespace_v1.velero.metadata[0].name
   }
 
   data = {

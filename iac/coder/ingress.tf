@@ -9,11 +9,11 @@ module "coder_ingress" {
   source = "../modules/ingress"
 
   name      = "coder"
-  namespace = kubernetes_namespace.coder.metadata[0].name
+  namespace = kubernetes_namespace_v1.coder.metadata[0].name
   domain    = local.coder_domain
 
   existing_service_name      = helm_release.coder.name
-  existing_service_namespace = kubernetes_namespace.coder.metadata[0].name
+  existing_service_namespace = kubernetes_namespace_v1.coder.metadata[0].name
   target_port                = 80
 }
 
@@ -39,7 +39,7 @@ resource "kubernetes_manifest" "coder_apps_ingress" {
 
     metadata = {
       name      = "coder-apps-wildcard"
-      namespace = kubernetes_namespace.coder.metadata[0].name
+      namespace = kubernetes_namespace_v1.coder.metadata[0].name
     }
 
     spec = {
@@ -52,7 +52,7 @@ resource "kubernetes_manifest" "coder_apps_ingress" {
 
         services = [{
           name      = helm_release.coder.name
-          namespace = kubernetes_namespace.coder.metadata[0].name
+          namespace = kubernetes_namespace_v1.coder.metadata[0].name
           port      = 80
           scheme    = "http"
         }]

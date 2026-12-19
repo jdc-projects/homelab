@@ -186,13 +186,13 @@ resource "helm_release" "sentry" {
     module.valkey,
     kubernetes_manifest.kafka,
     kubernetes_manifest.kafka_node_pool,
-    kubernetes_service.kafka,
+    kubernetes_service_v1.kafka,
     kubernetes_manifest.sentry_clickhouse,
-    kubernetes_service.clickhouse,
-    kubernetes_job.clickhouse_provision,
+    kubernetes_service_v1.clickhouse,
+    kubernetes_job_v1.clickhouse_provision,
     module.rustfs,
     keycloak_openid_client.sentry,
-    kubernetes_secret.sentry_secrets,
-    kubernetes_secret.sentry_rustfs,
+    kubernetes_secret_v1.sentry_secrets,
+    kubernetes_secret_v1.sentry_rustfs,
   ]
 }

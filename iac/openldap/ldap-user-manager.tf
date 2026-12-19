@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "ldap_user_manager_env" {
+resource "kubernetes_config_map_v1" "ldap_user_manager_env" {
   metadata {
     name      = "ldap-user-manager-env"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   data = {
@@ -29,10 +29,10 @@ resource "kubernetes_config_map" "ldap_user_manager_env" {
   }
 }
 
-resource "kubernetes_secret" "ldap_user_manager_env" {
+resource "kubernetes_secret_v1" "ldap_user_manager_env" {
   metadata {
     name      = "ldap-user-manager-env"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   data = {
@@ -41,10 +41,10 @@ resource "kubernetes_secret" "ldap_user_manager_env" {
   }
 }
 
-resource "kubernetes_deployment" "ldap_user_manager" {
+resource "kubernetes_deployment_v1" "ldap_user_manager" {
   metadata {
     name      = "ldap-user-manager"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   spec {
@@ -65,7 +65,7 @@ resource "kubernetes_deployment" "ldap_user_manager" {
         # Rolls the pod when its config changes: the new pod has to be ready
         # before the old one goes (replace_triggered_by deleted it first).
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.ldap_user_manager_env.data, kubernetes_secret.ldap_user_manager_env.data])))
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.ldap_user_manager_env.data, kubernetes_secret_v1.ldap_user_manager_env.data])))
         }
       }
 
@@ -76,13 +76,13 @@ resource "kubernetes_deployment" "ldap_user_manager" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.ldap_user_manager_env.metadata[0].name
+              name = kubernetes_config_map_v1.ldap_user_manager_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.ldap_user_manager_env.metadata[0].name
+              name = kubernetes_secret_v1.ldap_user_manager_env.metadata[0].name
             }
           }
 
@@ -150,10 +150,10 @@ module "ldap_user_manager_ingress" {
   source = "../modules/ingress"
 
   name      = "ldap-user-manager"
-  namespace = kubernetes_namespace.openldap.metadata[0].name
+  namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   domain    = "idm.${var.server_base_domain}"
 
-  target_port = kubernetes_config_map.ldap_user_manager_env.data.SERVER_PORT
+  target_port = kubernetes_config_map_v1.ldap_user_manager_env.data.SERVER_PORT
 
   selector = {
     app = "ldap-user-manager"

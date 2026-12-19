@@ -11,10 +11,10 @@
 # nonResourceURL (ClusterRole kube-prometheus-stack-prometheus), so its token is
 # authorized — the ServiceMonitor forwards it via bearerTokenFile. The metrics
 # server uses an internal/self-signed cert, so TLS verification is skipped.
-resource "kubernetes_service" "opensearch_operator_metrics" {
+resource "kubernetes_service_v1" "opensearch_operator_metrics" {
   metadata {
     name      = "opensearch-operator-metrics"
-    namespace = kubernetes_namespace.opensearch_operator.metadata[0].name
+    namespace = kubernetes_namespace_v1.opensearch_operator.metadata[0].name
 
     labels = {
       "app.kubernetes.io/name"      = "opensearch-operator"
@@ -43,7 +43,7 @@ resource "kubernetes_manifest" "opensearch_operator_servicemonitor" {
 
     metadata = {
       name      = "opensearch-operator"
-      namespace = kubernetes_namespace.opensearch_operator.metadata[0].name
+      namespace = kubernetes_namespace_v1.opensearch_operator.metadata[0].name
     }
 
     spec = {

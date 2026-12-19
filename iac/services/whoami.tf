@@ -1,13 +1,13 @@
-resource "kubernetes_namespace" "whoami" {
+resource "kubernetes_namespace_v1" "whoami" {
   metadata {
     name = "whoami"
   }
 }
 
-resource "kubernetes_deployment" "whoami" {
+resource "kubernetes_deployment_v1" "whoami" {
   metadata {
     name      = "whoami"
-    namespace = kubernetes_namespace.whoami.metadata[0].name
+    namespace = kubernetes_namespace_v1.whoami.metadata[0].name
   }
 
   spec {
@@ -86,7 +86,7 @@ module "whoami_ingress" {
   source = "../modules/ingress"
 
   name        = "whoami"
-  namespace   = kubernetes_namespace.whoami.metadata[0].name
+  namespace   = kubernetes_namespace_v1.whoami.metadata[0].name
   domain      = "whoami.${var.server_base_domain}"
   target_port = 80
   selector = {

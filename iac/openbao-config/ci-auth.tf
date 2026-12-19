@@ -10,7 +10,7 @@
 # role (root-equivalent policy) or `bao operator generate-root` with the
 # unseal key (OPENBAO_UNSEAL_KEY GitHub secret / in-cluster openbao-seal).
 
-resource "kubernetes_service_account" "openbao_config" {
+resource "kubernetes_service_account_v1" "openbao_config" {
   metadata {
     name      = "openbao-config"
     namespace = "openbao"
@@ -97,8 +97,8 @@ resource "vault_policy" "terraform" {
 resource "vault_kubernetes_auth_backend_role" "openbao_config" {
   backend                          = vault_auth_backend.kubernetes.path
   role_name                        = "openbao-config"
-  bound_service_account_names      = [kubernetes_service_account.openbao_config.metadata[0].name]
-  bound_service_account_namespaces = [kubernetes_service_account.openbao_config.metadata[0].namespace]
+  bound_service_account_names      = [kubernetes_service_account_v1.openbao_config.metadata[0].name]
+  bound_service_account_namespaces = [kubernetes_service_account_v1.openbao_config.metadata[0].namespace]
 
   audience       = "openbao"
   token_policies = [vault_policy.terraform.name]

@@ -1,4 +1,4 @@
-resource "kubernetes_persistent_volume_claim" "ocis" {
+resource "kubernetes_persistent_volume_claim_v1" "ocis" {
   for_each = tomap({
     nats = tomap({
       storage            = "10Gi"
@@ -28,7 +28,7 @@ resource "kubernetes_persistent_volume_claim" "ocis" {
 
   metadata {
     name      = each.key
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   spec {

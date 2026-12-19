@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "homepage_env" {
+resource "kubernetes_config_map_v1" "homepage_env" {
   metadata {
     name      = "homepage"
-    namespace = kubernetes_namespace.homepage.metadata[0].name
+    namespace = kubernetes_namespace_v1.homepage.metadata[0].name
   }
 
   data = {
@@ -11,20 +11,20 @@ resource "kubernetes_config_map" "homepage_env" {
   }
 }
 
-resource "kubernetes_secret" "homepage_env" {
+resource "kubernetes_secret_v1" "homepage_env" {
   metadata {
     name      = "homepage"
-    namespace = kubernetes_namespace.homepage.metadata[0].name
+    namespace = kubernetes_namespace_v1.homepage.metadata[0].name
   }
 
   data = {
   }
 }
 
-resource "kubernetes_deployment" "homepage" {
+resource "kubernetes_deployment_v1" "homepage" {
   metadata {
     name      = "homepage"
-    namespace = kubernetes_namespace.homepage.metadata[0].name
+    namespace = kubernetes_namespace_v1.homepage.metadata[0].name
   }
 
   # Instrumentation CR must exist before a pod is admitted, else the operator's
@@ -49,7 +49,7 @@ resource "kubernetes_deployment" "homepage" {
         annotations = {
           # Rolls the pod when its config changes: the new pod has to be ready
           # before the old one goes (replace_triggered_by deleted it first).
-          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map.homepage_config_yamls.data, kubernetes_config_map.homepage_env.data, kubernetes_secret.homepage_env.data])))
+          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.homepage_config_yamls.data, kubernetes_config_map_v1.homepage_env.data, kubernetes_secret_v1.homepage_env.data])))
           "instrumentation.opentelemetry.io/inject-nodejs" = "true"
         }
       }
@@ -61,13 +61,13 @@ resource "kubernetes_deployment" "homepage" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.homepage_env.metadata[0].name
+              name = kubernetes_config_map_v1.homepage_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.homepage_env.metadata[0].name
+              name = kubernetes_secret_v1.homepage_env.metadata[0].name
             }
           }
 
@@ -84,7 +84,7 @@ resource "kubernetes_deployment" "homepage" {
 
               http_header {
                 name  = "Host"
-                value = kubernetes_config_map.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
+                value = kubernetes_config_map_v1.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
               }
             }
 
@@ -100,7 +100,7 @@ resource "kubernetes_deployment" "homepage" {
 
               http_header {
                 name  = "Host"
-                value = kubernetes_config_map.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
+                value = kubernetes_config_map_v1.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
               }
             }
 
@@ -116,7 +116,7 @@ resource "kubernetes_deployment" "homepage" {
 
               http_header {
                 name  = "Host"
-                value = kubernetes_config_map.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
+                value = kubernetes_config_map_v1.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
               }
             }
 
@@ -151,7 +151,7 @@ resource "kubernetes_deployment" "homepage" {
           name = "config-yamls"
 
           config_map {
-            name = kubernetes_config_map.homepage_config_yamls.metadata[0].name
+            name = kubernetes_config_map_v1.homepage_config_yamls.metadata[0].name
           }
         }
       }
@@ -163,8 +163,8 @@ module "homepage_ingress" {
   source = "../modules/ingress"
 
   name        = "homepage"
-  namespace   = kubernetes_namespace.homepage.metadata[0].name
-  domain      = kubernetes_config_map.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
+  namespace   = kubernetes_namespace_v1.homepage.metadata[0].name
+  domain      = kubernetes_config_map_v1.homepage_env.data.HOMEPAGE_ALLOWED_HOSTS
   target_port = 3000
   selector = {
     app = "homepage"

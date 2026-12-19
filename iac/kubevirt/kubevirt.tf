@@ -5,7 +5,7 @@ resource "kubernetes_manifest" "kubevirt_instance" {
 
     metadata = {
       name      = "kubevirt"
-      namespace = data.kubernetes_namespace.kubevirt.metadata[0].name
+      namespace = data.kubernetes_namespace_v1.kubevirt.metadata[0].name
     }
 
     spec = {

@@ -28,7 +28,7 @@ provider "kubernetes" {
   config_path = "../cluster.yml"
 }
 
-resource "kubernetes_namespace" "otel" {
+resource "kubernetes_namespace_v1" "otel" {
   metadata {
     name = "otel"
   }

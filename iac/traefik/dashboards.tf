@@ -1,6 +1,6 @@
 module "traefik_dashboards" {
   source    = "../modules/grafana-dashboard"
-  namespace = kubernetes_namespace.traefik.metadata[0].name
+  namespace = kubernetes_namespace_v1.traefik.metadata[0].name
 
   dashboards = {
     for f in fileset("${path.module}/dashboards", "*.json") :

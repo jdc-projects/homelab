@@ -97,7 +97,7 @@ resource "kubernetes_manifest" "my_fn" {
     kind       = "Service"
     metadata = {
       name      = "my-fn"
-      namespace = kubernetes_namespace.app.metadata[0].name
+      namespace = kubernetes_namespace_v1.app.metadata[0].name
       labels    = { "networking.knative.dev/visibility" = "cluster-local" } # internal
     }
     spec = {
@@ -113,7 +113,7 @@ resource "kubernetes_manifest" "my_fn_ping" {
   manifest = {
     apiVersion = "sources.knative.dev/v1"
     kind       = "PingSource"
-    metadata = { name = "my-fn-ping", namespace = kubernetes_namespace.app.metadata[0].name }
+    metadata = { name = "my-fn-ping", namespace = kubernetes_namespace_v1.app.metadata[0].name }
     spec = {
       schedule    = "*/5 * * * *"
       contentType = "application/json"
@@ -142,7 +142,7 @@ resource "kubernetes_manifest" "my_public_fn" {
     kind       = "Service"
     metadata = {
       name      = "my-public-fn"
-      namespace = kubernetes_namespace.app.metadata[0].name
+      namespace = kubernetes_namespace_v1.app.metadata[0].name
       labels    = { "networking.knative.dev/visibility" = "cluster-local" } # Tier-2 owns exposure
     }
     spec = {
@@ -161,10 +161,10 @@ resource "kubernetes_manifest" "my_public_fn" {
 
 # Direct ClusterIP Service selecting revision pods (port 80 -> queue-proxy 8012).
 # The ingress module points here, NOT at the ksvc's ExternalName Service.
-resource "kubernetes_service" "my_public_fn_direct" {
+resource "kubernetes_service_v1" "my_public_fn_direct" {
   metadata {
     name      = "my-public-fn-direct"
-    namespace = kubernetes_namespace.app.metadata[0].name
+    namespace = kubernetes_namespace_v1.app.metadata[0].name
   }
   spec {
     selector = { "serving.knative.dev/service" = "my-public-fn" }
@@ -181,10 +181,10 @@ module "my_public_fn_ingress" {
   source  = "../modules/ingress"
   name    = "my-public-fn"
   domain  = "my-fn.${var.server_base_domain}"
-  namespace = kubernetes_namespace.app.metadata[0].name
+  namespace = kubernetes_namespace_v1.app.metadata[0].name
 
-  existing_service_name      = kubernetes_service.my_public_fn_direct.metadata[0].name
-  existing_service_namespace = kubernetes_namespace.app.metadata[0].name
+  existing_service_name      = kubernetes_service_v1.my_public_fn_direct.metadata[0].name
+  existing_service_namespace = kubernetes_namespace_v1.app.metadata[0].name
   target_port                = 80
 
   auth_mode           = "oidc-interactive"              # or oidc-api / api-key / none
@@ -199,7 +199,7 @@ resource "kubernetes_manifest" "my_kafka_source" {
   manifest = {
     apiVersion = "sources.knative.dev/v1beta1"
     kind       = "KafkaSource"
-    metadata = { name = "my-kafka-source", namespace = kubernetes_namespace.app.metadata[0].name }
+    metadata = { name = "my-kafka-source", namespace = kubernetes_namespace_v1.app.metadata[0].name }
     spec = {
       bootstrapServers = ["kafka.<ns>.svc:9092"]   # your Strimzi Kafka
       topics           = ["my-app-events"]
@@ -229,7 +229,7 @@ resource "kubernetes_manifest" "my_redis_source" {
   manifest = {
     apiVersion = "sources.knative.dev/v1alpha1"
     kind       = "RedisStreamSource"
-    metadata = { name = "my-redis-source", namespace = kubernetes_namespace.app.metadata[0].name }
+    metadata = { name = "my-redis-source", namespace = kubernetes_namespace_v1.app.metadata[0].name }
     spec = {
       address = "redis://valkey.<ns>.svc:6379"   # MUST include redis:// scheme
       stream  = "mystream"
@@ -253,7 +253,7 @@ resource "kubernetes_manifest" "broker" {
     kind       = "Broker"
     metadata = {
       name      = "my-broker"
-      namespace = kubernetes_namespace.app.metadata[0].name
+      namespace = kubernetes_namespace_v1.app.metadata[0].name
       # No broker.class annotation -> default channel-based Broker (IMC).
       # The broker's address will be:
       #   http://broker-ingress.knative-eventing.svc.cluster.local/<ns>/my-broker
@@ -265,7 +265,7 @@ resource "kubernetes_manifest" "trigger" {
   manifest = {
     apiVersion = "eventing.knative.dev/v1"
     kind       = "Trigger"
-    metadata = { name = "my-fn-trigger", namespace = kubernetes_namespace.app.metadata[0].name }
+    metadata = { name = "my-fn-trigger", namespace = kubernetes_namespace_v1.app.metadata[0].name }
     spec = {
       broker = "my-broker"
       filter = { attributes = { type = "my-app.event.thing-happened" } }
@@ -320,7 +320,7 @@ time to clean up:
 resource "time_sleep" "knative_cleanup" {
   create_duration  = "0s"
   destroy_duration = "120s"
-  depends_on       = [kubernetes_namespace.app]
+  depends_on       = [kubernetes_namespace_v1.app]
 }
 
 resource "kubernetes_manifest" "my_fn" {

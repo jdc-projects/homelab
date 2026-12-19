@@ -28,7 +28,7 @@ provider "kubernetes" {
   config_path = "../cluster.yml"
 }
 
-resource "kubernetes_namespace" "knative_operator" {
+resource "kubernetes_namespace_v1" "knative_operator" {
   metadata {
     name = "knative-operator"
   }

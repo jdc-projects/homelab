@@ -4,5 +4,5 @@ output "kube_prometheus_stack_version" {
 }
 
 output "namespace" {
-  value = kubernetes_namespace.prometheus_operator.metadata[0].name
+  value = kubernetes_namespace_v1.prometheus_operator.metadata[0].name
 }

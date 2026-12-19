@@ -22,7 +22,7 @@ resource "helm_release" "loki" {
   chart      = "loki"
   version    = "21.6.6"
 
-  namespace = kubernetes_namespace.loki.metadata[0].name
+  namespace = kubernetes_namespace_v1.loki.metadata[0].name
 
   timeout = 600
 

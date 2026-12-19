@@ -1,7 +1,7 @@
-resource "kubernetes_secret" "notifications_smtp_secret" {
+resource "kubernetes_secret_v1" "notifications_smtp_secret" {
   metadata {
     name      = "notifications-smtp-secret"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -10,10 +10,10 @@ resource "kubernetes_secret" "notifications_smtp_secret" {
   }
 }
 
-resource "kubernetes_secret" "ldap_bind_secrets" {
+resource "kubernetes_secret_v1" "ldap_bind_secrets" {
   metadata {
     name      = "ldap-bind-secrets"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -21,10 +21,10 @@ resource "kubernetes_secret" "ldap_bind_secrets" {
   }
 }
 
-resource "kubernetes_secret" "jwt_secret" {
+resource "kubernetes_secret_v1" "jwt_secret" {
   metadata {
     name      = "jwt-secret"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -32,10 +32,10 @@ resource "kubernetes_secret" "jwt_secret" {
   }
 }
 
-resource "kubernetes_secret" "machine_auth_api_key" {
+resource "kubernetes_secret_v1" "machine_auth_api_key" {
   metadata {
     name      = "machine-auth-api-key"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -43,10 +43,10 @@ resource "kubernetes_secret" "machine_auth_api_key" {
   }
 }
 
-resource "kubernetes_secret" "storage_system" {
+resource "kubernetes_secret_v1" "storage_system" {
   metadata {
     name      = "storage-system"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -55,10 +55,10 @@ resource "kubernetes_secret" "storage_system" {
   }
 }
 
-resource "kubernetes_secret" "storage_system_jwt_secret" {
+resource "kubernetes_secret_v1" "storage_system_jwt_secret" {
   metadata {
     name      = "storage-system-jwt-secret"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -66,10 +66,10 @@ resource "kubernetes_secret" "storage_system_jwt_secret" {
   }
 }
 
-resource "kubernetes_secret" "transfer_secret" {
+resource "kubernetes_secret_v1" "transfer_secret" {
   metadata {
     name      = "transfer-secret"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {
@@ -77,10 +77,10 @@ resource "kubernetes_secret" "transfer_secret" {
   }
 }
 
-resource "kubernetes_secret" "thumbnails_transfer_secret" {
+resource "kubernetes_secret_v1" "thumbnails_transfer_secret" {
   metadata {
     name      = "thumbnails-transfer-secret"
-    namespace = kubernetes_namespace.ocis.metadata[0].name
+    namespace = kubernetes_namespace_v1.ocis.metadata[0].name
   }
 
   data = {

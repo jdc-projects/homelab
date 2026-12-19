@@ -24,7 +24,7 @@ locals {
   )
 }
 
-resource "kubernetes_config_map" "temporal_dynamic_config" {
+resource "kubernetes_config_map_v1" "temporal_dynamic_config" {
   metadata {
     name      = "${var.name_prefix}-dynamic-config"
     namespace = var.namespace
@@ -45,7 +45,7 @@ resource "kubernetes_config_map" "temporal_dynamic_config" {
   }
 }
 
-resource "kubernetes_config_map" "temporal_config" {
+resource "kubernetes_config_map_v1" "temporal_config" {
   metadata {
     name      = "${var.name_prefix}-config"
     namespace = var.namespace
@@ -63,7 +63,7 @@ resource "kubernetes_config_map" "temporal_config" {
 # connections/exporters schema) to the rendered config immediately before
 # temporal-server starts, exporting traces over OTLP gRPC to the cluster's
 # otel-collector. See common/telemetry/config.go + env.go upstream.
-resource "kubernetes_config_map" "temporal_otel" {
+resource "kubernetes_config_map_v1" "temporal_otel" {
   metadata {
     name      = "${var.name_prefix}-otel"
     namespace = var.namespace
@@ -104,7 +104,7 @@ resource "kubernetes_config_map" "temporal_otel" {
   }
 }
 
-resource "kubernetes_deployment" "temporal" {
+resource "kubernetes_deployment_v1" "temporal" {
   metadata {
     name      = var.name_prefix
     namespace = var.namespace
@@ -133,13 +133,13 @@ resource "kubernetes_deployment" "temporal" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.temporal_config.metadata[0].name
+              name = kubernetes_config_map_v1.temporal_config.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.temporal_secrets.metadata[0].name
+              name = kubernetes_secret_v1.temporal_secrets.metadata[0].name
             }
           }
 
@@ -235,14 +235,14 @@ resource "kubernetes_deployment" "temporal" {
         volume {
           name = "dynamic-config"
           config_map {
-            name = kubernetes_config_map.temporal_dynamic_config.metadata[0].name
+            name = kubernetes_config_map_v1.temporal_dynamic_config.metadata[0].name
           }
         }
 
         volume {
           name = "otel-start-script"
           config_map {
-            name         = kubernetes_config_map.temporal_otel.metadata[0].name
+            name         = kubernetes_config_map_v1.temporal_otel.metadata[0].name
             default_mode = "0755"
           }
         }
@@ -253,7 +253,7 @@ resource "kubernetes_deployment" "temporal" {
   depends_on = [kubernetes_manifest.temporal_visibility_db]
 }
 
-resource "kubernetes_service" "temporal" {
+resource "kubernetes_service_v1" "temporal" {
   metadata {
     name      = var.name_prefix
     namespace = var.namespace

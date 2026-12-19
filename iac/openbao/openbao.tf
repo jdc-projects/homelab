@@ -3,7 +3,7 @@
 # postgresql storage backend) with an auto-unseal sidecar.
 #
 # Sealing design (see README.md for the full rationale):
-#   - init happens once, in-cluster, via kubernetes_job.openbao_bootstrap
+#   - init happens once, in-cluster, via kubernetes_job_v1.openbao_bootstrap
 #     (1 key-share), which writes:
 #       openbao-seal      (unseal key)  -> consumed by the sidecar below
 #       openbao-bootstrap (root token)  -> consumed by iac/openbao-config
@@ -121,7 +121,7 @@ locals {
 
 resource "helm_release" "openbao" {
   name      = "openbao"
-  namespace = kubernetes_namespace.openbao.metadata[0].name
+  namespace = kubernetes_namespace_v1.openbao.metadata[0].name
 
   repository = "https://openbao.github.io/openbao-helm"
   chart      = "openbao"

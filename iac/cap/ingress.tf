@@ -23,7 +23,7 @@ module "cap_ingress" {
   source = "../modules/ingress"
 
   name      = "cap"
-  namespace = kubernetes_namespace.cap.metadata[0].name
+  namespace = kubernetes_namespace_v1.cap.metadata[0].name
   domain    = local.cap_domain
 
   selector    = { app = "cap" }
@@ -48,11 +48,11 @@ module "cap_public" {
   source = "../modules/ingress"
 
   name      = "cap-public"
-  namespace = kubernetes_namespace.cap.metadata[0].name
+  namespace = kubernetes_namespace_v1.cap.metadata[0].name
   domain    = local.cap_domain
 
   existing_service_name      = "cap-internal"
-  existing_service_namespace = kubernetes_namespace.cap.metadata[0].name
+  existing_service_namespace = kubernetes_namespace_v1.cap.metadata[0].name
   target_port                = 80
 
   auth_mode = "none"

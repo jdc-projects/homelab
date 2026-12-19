@@ -12,7 +12,7 @@ locals {
 module "rustfs" {
   source = "../modules/rustfs"
 
-  namespace = kubernetes_namespace.outline.metadata[0].name
+  namespace = kubernetes_namespace_v1.outline.metadata[0].name
   buckets   = [local.rustfs_bucket_name]
 
   # Anonymous download on public/*, so browsers read Outline attachments without
@@ -40,11 +40,11 @@ module "rustfs_ingress" {
   source = "../modules/ingress"
 
   name      = "rustfs"
-  namespace = kubernetes_namespace.outline.metadata[0].name
+  namespace = kubernetes_namespace_v1.outline.metadata[0].name
   domain    = local.rustfs_domain
 
   target_port = 9000
 
   existing_service_name      = module.rustfs.service_name
-  existing_service_namespace = kubernetes_namespace.outline.metadata[0].name
+  existing_service_namespace = kubernetes_namespace_v1.outline.metadata[0].name
 }

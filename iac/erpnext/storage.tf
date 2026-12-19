@@ -1,7 +1,7 @@
-resource "kubernetes_persistent_volume_claim" "erpnext_sites" {
+resource "kubernetes_persistent_volume_claim_v1" "erpnext_sites" {
   metadata {
     name      = "erpnext-sites"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   spec {

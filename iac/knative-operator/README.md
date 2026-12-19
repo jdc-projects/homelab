@@ -63,7 +63,7 @@ redis copies are `_example`-only). Nothing else about the redis source changes.
 
 **How it's wired.**
 
-- `kubernetes_config_map.kodata_redis_source` holds the file.
+- `kubernetes_config_map_v1.kodata_redis_source` holds the file.
 - `postrender.sh` adds the volume + mount to the `knative-operator`
   Deployment, since the chart has no `extraVolumes` values. It edits only that
   document and passes everything else through (`(select(...) | ...) // .`).

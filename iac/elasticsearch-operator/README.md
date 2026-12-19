@@ -22,7 +22,7 @@ resource "kubernetes_manifest" "elasticsearch" {
 
     metadata = {
       name      = "elasticsearch"
-      namespace = kubernetes_namespace.app.metadata[0].name
+      namespace = kubernetes_namespace_v1.app.metadata[0].name
     }
 
     spec = {
@@ -94,8 +94,8 @@ basic auth works:
 
 ```hcl
 locals {
-  es_password = data.kubernetes_secret.es_elastic_user.data["elastic"]
-  es_url      = "https://elastic:${es_password}@elasticsearch-es-http.${kubernetes_namespace.app.metadata[0].name}.svc:9200"
+  es_password = data.kubernetes_secret_v1.es_elastic_user.data["elastic"]
+  es_url      = "https://elastic:${es_password}@elasticsearch-es-http.${kubernetes_namespace_v1.app.metadata[0].name}.svc:9200"
 }
 ```
 

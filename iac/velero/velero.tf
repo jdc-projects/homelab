@@ -2,10 +2,10 @@ locals {
   nightly_backup_name = "nightly"
 }
 
-resource "kubernetes_secret" "velero_s3_secret" {
+resource "kubernetes_secret_v1" "velero_s3_secret" {
   metadata {
     name      = "velero-s3-secret"
-    namespace = kubernetes_namespace.velero.metadata[0].name
+    namespace = kubernetes_namespace_v1.velero.metadata[0].name
   }
 
   data = {
@@ -24,7 +24,7 @@ resource "helm_release" "velero" {
   chart      = "velero"
   version    = "12.2.5"
 
-  namespace = kubernetes_namespace.velero.metadata[0].name
+  namespace = kubernetes_namespace_v1.velero.metadata[0].name
 
   timeout = 300
 
@@ -160,7 +160,7 @@ resource "helm_release" "velero" {
     },
     {
       name  = "configuration.backupStorageLocation[0].credential.name"
-      value = kubernetes_secret.velero_s3_secret.metadata[0].name
+      value = kubernetes_secret_v1.velero_s3_secret.metadata[0].name
     },
     {
       name  = "configuration.backupStorageLocation[0].credential.key"
@@ -220,7 +220,7 @@ resource "helm_release" "velero" {
     },
     {
       name  = "configuration.namespace"
-      value = kubernetes_namespace.velero.metadata[0].name
+      value = kubernetes_namespace_v1.velero.metadata[0].name
     },
     {
       name  = "configuration.defaultVolumesToFsBackup"
@@ -232,7 +232,7 @@ resource "helm_release" "velero" {
     },
     {
       name  = "credentials.existingSecret"
-      value = kubernetes_secret.velero_s3_secret.metadata[0].name
+      value = kubernetes_secret_v1.velero_s3_secret.metadata[0].name
     },
     {
       name  = "snapshotsEnabled"
@@ -271,7 +271,7 @@ resource "helm_release" "velero" {
     },
     {
       name  = "nodeAgent.extraArgs[0]"
-      value = "--node-agent-configmap=${kubernetes_config_map.node_agent_config.metadata[0].name}"
+      value = "--node-agent-configmap=${kubernetes_config_map_v1.node_agent_config.metadata[0].name}"
     },
     # Repository maintenance jobs (one per repository, every 8h, so several
     # can overlap): median ~190m / ~140Mi, peaks 4.6 cores / 1.46Gi. The CPU

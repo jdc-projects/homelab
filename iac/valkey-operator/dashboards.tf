@@ -1,6 +1,6 @@
 module "valkey_dashboards" {
   source    = "../modules/grafana-dashboard"
-  namespace = kubernetes_namespace.valkey_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.valkey_operator.metadata[0].name
 
   dashboards = {
     for f in fileset("${path.module}/dashboards", "*.json") :

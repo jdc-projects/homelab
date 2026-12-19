@@ -5,7 +5,7 @@
 # this, template imports fail with "failed to look up GVK ...
 # customresourcedefinitions is forbidden". CRDs contain API schemas, not
 # instance data.
-resource "kubernetes_cluster_role" "coder_crd_reader" {
+resource "kubernetes_cluster_role_v1" "coder_crd_reader" {
   metadata {
     name = "coder-crd-reader"
   }
@@ -17,7 +17,7 @@ resource "kubernetes_cluster_role" "coder_crd_reader" {
   }
 }
 
-resource "kubernetes_cluster_role_binding" "coder_crd_reader" {
+resource "kubernetes_cluster_role_binding_v1" "coder_crd_reader" {
   metadata {
     name = "coder-crd-reader"
   }
@@ -25,12 +25,12 @@ resource "kubernetes_cluster_role_binding" "coder_crd_reader" {
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "ClusterRole"
-    name      = kubernetes_cluster_role.coder_crd_reader.metadata[0].name
+    name      = kubernetes_cluster_role_v1.coder_crd_reader.metadata[0].name
   }
 
   subject {
     kind      = "ServiceAccount"
     name      = "coder"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 }

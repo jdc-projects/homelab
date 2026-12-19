@@ -31,7 +31,7 @@ resource "null_resource" "clickhouse_operator_crds" {
 
 resource "helm_release" "clickhouse_operator" {
   name      = "clickhouse-operator"
-  namespace = kubernetes_namespace.clickhouse_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.clickhouse_operator.metadata[0].name
 
   repository = "https://docs.altinity.com/clickhouse-operator"
   chart      = "altinity-clickhouse-operator"

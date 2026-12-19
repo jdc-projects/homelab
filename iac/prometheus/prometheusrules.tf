@@ -31,7 +31,7 @@ resource "kubernetes_manifest" "prometheus_rule" {
     {
       metadata = merge(
         yamldecode(file("${path.module}/rules/${each.value}")).metadata,
-        { namespace = kubernetes_namespace.prometheus.metadata[0].name }
+        { namespace = kubernetes_namespace_v1.prometheus.metadata[0].name }
       )
     }
   )

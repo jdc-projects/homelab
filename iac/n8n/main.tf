@@ -50,7 +50,7 @@ data "terraform_remote_state" "keycloak" {
   }
 }
 
-resource "kubernetes_namespace" "n8n" {
+resource "kubernetes_namespace_v1" "n8n" {
   metadata {
     name = "n8n"
   }

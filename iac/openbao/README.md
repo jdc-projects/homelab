@@ -20,7 +20,7 @@ applications, fronted by Keycloak OIDC for human logins.
 There is no cloud KMS/HSM here, so Shamir is the only seal — but every step is
 automated in-cluster (nothing passes through tofu state or the runner):
 
-1. `kubernetes_job.openbao_bootstrap` (this module) waits for the API, runs
+1. `kubernetes_job_v1.openbao_bootstrap` (this module) waits for the API, runs
    `bao operator init -key-shares=1 -key-threshold=1` exactly once, and stores
    the unseal key as the `openbao-seal` Secret in this namespace — consumed
    by the **unseal sidecar** (`server.extraContainers`), which re-unseals on

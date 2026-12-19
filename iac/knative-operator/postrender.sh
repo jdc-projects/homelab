@@ -8,7 +8,7 @@
 #
 # The chart has no extraVolumes/extraVolumeMounts values, so this adds the one
 # mount we need: the patched redis-source extension manifest
-# (kodata/redis-source-<minor>.yaml, via kubernetes_config_map.kodata_redis_source)
+# (kodata/redis-source-<minor>.yaml, via kubernetes_config_map_v1.kodata_redis_source)
 # mounted over the copy baked into the operator image. The operator reads
 # extension manifests from /var/run/ko on every reconcile, and its
 # InjectNamespace transform makes three of the upstream docs collide with core

@@ -1,7 +1,7 @@
-resource "kubernetes_service" "openldap" {
+resource "kubernetes_service_v1" "openldap" {
   metadata {
     name      = "openldap"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   spec {
@@ -23,7 +23,7 @@ resource "kubernetes_manifest" "openldap_ingress" {
 
     metadata = {
       name      = "openldap"
-      namespace = kubernetes_namespace.openldap.metadata[0].name
+      namespace = kubernetes_namespace_v1.openldap.metadata[0].name
     }
 
     spec = {
@@ -33,9 +33,9 @@ resource "kubernetes_manifest" "openldap_ingress" {
         match = "HostSNI(`*`)"
 
         services = [{
-          name      = kubernetes_service.openldap.metadata[0].name
-          namespace = kubernetes_namespace.openldap.metadata[0].name
-          port      = kubernetes_service.openldap.spec[0].port[0].port
+          name      = kubernetes_service_v1.openldap.metadata[0].name
+          namespace = kubernetes_namespace_v1.openldap.metadata[0].name
+          port      = kubernetes_service_v1.openldap.spec[0].port[0].port
         }]
 
         middleware = [

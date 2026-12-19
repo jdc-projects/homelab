@@ -126,7 +126,7 @@ resource "kubernetes_manifest" "test_kafka_topic" {
 # Stable in-cluster bootstrap address for the KafkaSource (fn-kafka) to consume.
 # (Strimzi creates kafka-bootstrap, but this mirrors the posthog/sentry pattern
 # for a clean kafka.<ns>.svc:9092 reference.)
-resource "kubernetes_service" "test_kafka" {
+resource "kubernetes_service_v1" "test_kafka" {
   count = anytrue([var.enable_tests.kafka, var.enable_tests.broker]) ? 1 : 0
 
   metadata {

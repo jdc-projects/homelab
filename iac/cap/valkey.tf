@@ -1,7 +1,7 @@
 module "valkey" {
   source = "../modules/valkey"
 
-  namespace = kubernetes_namespace.cap.metadata[0].name
+  namespace = kubernetes_namespace_v1.cap.metadata[0].name
 
   # Cap's main data store (site keys, config, challenges, sessions, metrics, the
   # RSW modulus), not a cache: back it up and never evict.

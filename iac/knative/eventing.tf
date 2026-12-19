@@ -17,7 +17,7 @@ resource "kubernetes_manifest" "knative_eventing" {
 
     metadata = {
       name      = "knative-eventing"
-      namespace = kubernetes_namespace.knative_eventing.metadata[0].name
+      namespace = kubernetes_namespace_v1.knative_eventing.metadata[0].name
     }
 
     spec = {

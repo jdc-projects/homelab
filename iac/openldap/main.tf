@@ -31,7 +31,7 @@ provider "keycloak" {
   initial_login = false
 }
 
-resource "kubernetes_namespace" "openldap" {
+resource "kubernetes_namespace_v1" "openldap" {
   metadata {
     name = "openldap"
   }

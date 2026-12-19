@@ -3,7 +3,7 @@ locals {
   traefik_dashboard_port   = 9000
 }
 
-resource "kubernetes_namespace" "traefik_dashboard" {
+resource "kubernetes_namespace_v1" "traefik_dashboard" {
   metadata {
     name = "traefik-dashboard"
   }
@@ -13,7 +13,7 @@ module "traefik_dashboard_ingress" {
   source = "../modules/ingress"
 
   name        = "traefik-dashboard"
-  namespace   = kubernetes_namespace.traefik_dashboard.metadata[0].name
+  namespace   = kubernetes_namespace_v1.traefik_dashboard.metadata[0].name
   domain      = local.traefik_dashboard_domain
   target_port = local.traefik_dashboard_port
 
@@ -39,7 +39,7 @@ module "traefik_dashboard_api_ingress" {
   source = "../modules/ingress"
 
   name        = "traefik-dashboard-api"
-  namespace   = kubernetes_namespace.traefik_dashboard.metadata[0].name
+  namespace   = kubernetes_namespace_v1.traefik_dashboard.metadata[0].name
   domain      = local.traefik_dashboard_domain
   path        = "api"
   target_port = local.traefik_dashboard_port
@@ -59,7 +59,7 @@ module "traefik_dashboard_ping_ingress" {
   source = "../modules/ingress"
 
   name        = "traefik-dashboard-ping"
-  namespace   = kubernetes_namespace.traefik_dashboard.metadata[0].name
+  namespace   = kubernetes_namespace_v1.traefik_dashboard.metadata[0].name
   domain      = local.traefik_dashboard_domain
   path        = "ping"
   target_port = local.traefik_dashboard_port
@@ -82,7 +82,7 @@ resource "kubernetes_manifest" "traefik_dashboard_add_prefix_middleware" {
 
     metadata = {
       name      = "traefik-dashboard-add-prefix"
-      namespace = kubernetes_namespace.traefik_dashboard.metadata[0].name
+      namespace = kubernetes_namespace_v1.traefik_dashboard.metadata[0].name
     }
 
     spec = {

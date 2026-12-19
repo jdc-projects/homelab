@@ -5,10 +5,10 @@ resource "random_password" "erpnext_admin_password" {
   upper   = true
 }
 
-resource "kubernetes_secret" "erpnext_admin_password" {
+resource "kubernetes_secret_v1" "erpnext_admin_password" {
   metadata {
     name      = "erpnext-admin-password"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   data = {
@@ -23,10 +23,10 @@ resource "random_password" "keycloak_client_secret" {
   upper   = true
 }
 
-resource "kubernetes_secret" "keycloak_client_secret" {
+resource "kubernetes_secret_v1" "keycloak_client_secret" {
   metadata {
     name      = "keycloak-client-secret"
-    namespace = kubernetes_namespace.erpnext.metadata[0].name
+    namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   }
 
   data = {

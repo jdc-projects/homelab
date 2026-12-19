@@ -15,7 +15,7 @@ resource "kubernetes_manifest" "knative_serving" {
 
     metadata = {
       name      = "knative-serving"
-      namespace = kubernetes_namespace.knative_serving.metadata[0].name
+      namespace = kubernetes_namespace_v1.knative_serving.metadata[0].name
     }
 
     spec = {

@@ -1,4 +1,4 @@
-resource "kubernetes_storage_class" "openebs_zfs_localpv" {
+resource "kubernetes_storage_class_v1" "openebs_zfs_localpv" {
   for_each = tomap({
     random = tomap({
       name_suffix = "random"

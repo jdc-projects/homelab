@@ -1,4 +1,4 @@
-resource "kubernetes_service" "internal" {
+resource "kubernetes_service_v1" "internal" {
   count = local.is_endpoint_internal && !local.is_existing_service ? 1 : 0
 
   metadata {
@@ -20,7 +20,7 @@ resource "kubernetes_service" "internal" {
   }
 }
 
-resource "kubernetes_service" "external" {
+resource "kubernetes_service_v1" "external" {
   count = local.is_endpoint_internal || local.is_existing_service ? 0 : 1
 
   metadata {

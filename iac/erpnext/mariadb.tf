@@ -3,7 +3,7 @@
 module "db" {
   source = "../modules/mariadb"
 
-  namespace = kubernetes_namespace.erpnext.metadata[0].name
+  namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
   name      = "erpnext-db"
 
   size = "10Gi"

@@ -1,7 +1,7 @@
-resource "kubernetes_service" "n8n_metrics" {
+resource "kubernetes_service_v1" "n8n_metrics" {
   metadata {
     name      = "n8n-metrics"
-    namespace = kubernetes_namespace.n8n.metadata[0].name
+    namespace = kubernetes_namespace_v1.n8n.metadata[0].name
 
     labels = {
       app = "n8n"
@@ -28,7 +28,7 @@ resource "kubernetes_manifest" "n8n_servicemonitor" {
 
     metadata = {
       name      = "n8n"
-      namespace = kubernetes_namespace.n8n.metadata[0].name
+      namespace = kubernetes_namespace_v1.n8n.metadata[0].name
     }
 
     spec = {

@@ -1,7 +1,7 @@
-resource "kubernetes_persistent_volume_claim" "n8n_data" {
+resource "kubernetes_persistent_volume_claim_v1" "n8n_data" {
   metadata {
     name      = "n8n-data"
-    namespace = kubernetes_namespace.n8n.metadata[0].name
+    namespace = kubernetes_namespace_v1.n8n.metadata[0].name
   }
 
   spec {

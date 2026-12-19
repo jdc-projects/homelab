@@ -78,7 +78,7 @@ resource "kubernetes_manifest" "cdi_instance" {
   }
 }
 
-resource "kubernetes_service" "cdi_uploadproxy_nodeport" {
+resource "kubernetes_service_v1" "cdi_uploadproxy_nodeport" {
   metadata {
     name      = "cdi-uploadproxy-nodeport"
     namespace = "cdi"

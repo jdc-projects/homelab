@@ -1,10 +1,10 @@
-resource "kubernetes_namespace" "kubevirt_images" {
+resource "kubernetes_namespace_v1" "kubevirt_images" {
   metadata {
     name = "kubevirt-images"
   }
 }
 
-resource "kubernetes_persistent_volume_claim" "opnsense" {
+resource "kubernetes_persistent_volume_claim_v1" "opnsense" {
   for_each = tomap({
     ubuntu-noble-server-cloudimg-amd64 = tomap({
       storage            = "4Gi"
@@ -15,7 +15,7 @@ resource "kubernetes_persistent_volume_claim" "opnsense" {
 
   metadata {
     name      = each.key
-    namespace = kubernetes_namespace.kubevirt_images.metadata[0].name
+    namespace = kubernetes_namespace_v1.kubevirt_images.metadata[0].name
 
     labels = {
       app = "containerized-data-importer"

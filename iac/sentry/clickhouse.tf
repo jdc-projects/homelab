@@ -170,7 +170,7 @@ resource "kubernetes_manifest" "sentry_clickhouse" {
   }
 }
 
-resource "kubernetes_service" "clickhouse" {
+resource "kubernetes_service_v1" "clickhouse" {
   metadata {
     name      = "clickhouse"
     namespace = local.ns

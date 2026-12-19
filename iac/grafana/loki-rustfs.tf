@@ -9,7 +9,7 @@ locals {
 module "loki_rustfs" {
   source = "../modules/rustfs"
 
-  namespace = kubernetes_namespace.loki.metadata[0].name
+  namespace = kubernetes_namespace_v1.loki.metadata[0].name
   buckets   = [local.loki_rustfs_bucket_chunks, local.loki_rustfs_bucket_ruler]
 
   size               = "50Gi"

@@ -46,7 +46,7 @@ locals {
   keycloak_domain = "idp.${var.server_base_domain}"
 }
 
-resource "kubernetes_namespace" "keycloak" {
+resource "kubernetes_namespace_v1" "keycloak" {
   metadata {
     name = "keycloak"
   }

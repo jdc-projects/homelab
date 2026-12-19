@@ -5,7 +5,7 @@ resource "random_password" "sentry_admin_password" {
 
 # RustFS credentials for the Sentry chart's filestore.s3.existingSecret (these
 # keys are the chart's defaults).
-resource "kubernetes_secret" "sentry_rustfs" {
+resource "kubernetes_secret_v1" "sentry_rustfs" {
   metadata {
     name      = "sentry-rustfs"
     namespace = local.ns
@@ -21,7 +21,7 @@ resource "kubernetes_secret" "sentry_rustfs" {
 #  - user.existingSecret           (admin-password)  -> db-init createuser
 #  - mail.existingSecret           (mail-password)
 #  - sentry.web.existingSecretEnv  (OIDC_CLIENT_SECRET) -> sentry.conf.py OIDC plugin
-resource "kubernetes_secret" "sentry_secrets" {
+resource "kubernetes_secret_v1" "sentry_secrets" {
   metadata {
     name      = "sentry-secrets"
     namespace = local.ns

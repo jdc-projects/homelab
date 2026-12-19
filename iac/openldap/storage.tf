@@ -1,7 +1,7 @@
-resource "kubernetes_persistent_volume_claim" "openldap" {
+resource "kubernetes_persistent_volume_claim_v1" "openldap" {
   metadata {
     name      = "openldap"
-    namespace = kubernetes_namespace.openldap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openldap.metadata[0].name
   }
 
   spec {

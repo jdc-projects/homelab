@@ -1,4 +1,4 @@
-resource "kubernetes_cluster_role" "cdi_cloner" {
+resource "kubernetes_cluster_role_v1" "cdi_cloner" {
   metadata {
     name = "cdi-cloner"
   }

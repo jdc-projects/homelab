@@ -10,7 +10,7 @@ resource "kubernetes_manifest" "grafana_deployment" {
 
     metadata = {
       name      = "grafana"
-      namespace = kubernetes_namespace.grafana.metadata[0].name
+      namespace = kubernetes_namespace_v1.grafana.metadata[0].name
 
       labels = {
         dashboards = "grafana"
@@ -143,7 +143,7 @@ module "grafana_ingress" {
   source = "../modules/ingress"
 
   name      = "grafana"
-  namespace = kubernetes_namespace.grafana.metadata[0].name
+  namespace = kubernetes_namespace_v1.grafana.metadata[0].name
   domain    = local.grafana_domain
 
   target_port = 3000

@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "ups" {
+resource "kubernetes_namespace_v1" "ups" {
   metadata {
     name = "ups"
   }
@@ -8,7 +8,7 @@ module "ups_ingress" {
   source = "../modules/ingress"
 
   name        = "ups"
-  namespace   = kubernetes_namespace.ups.metadata[0].name
+  namespace   = kubernetes_namespace_v1.ups.metadata[0].name
   domain      = "ups.${var.server_base_domain}"
   target_port = 443
 

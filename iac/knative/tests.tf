@@ -8,10 +8,10 @@ locals {
   test_image_http   = "gcr.io/knative-releases/knative.dev/eventing/cmd/event_display"
 
   # The knative-test namespace exists iff any test is enabled.
-  test_ns = one(kubernetes_namespace.knative_test[*].metadata[0].name)
+  test_ns = one(kubernetes_namespace_v1.knative_test[*].metadata[0].name)
 }
 
-resource "kubernetes_namespace" "knative_test" {
+resource "kubernetes_namespace_v1" "knative_test" {
   count = anytrue([for v in var.enable_tests : v]) ? 1 : 0
 
   metadata {

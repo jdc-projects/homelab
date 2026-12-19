@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "homepage_config_yamls" {
+resource "kubernetes_config_map_v1" "homepage_config_yamls" {
   metadata {
     name      = "homepage-config-yamls"
-    namespace = kubernetes_namespace.homepage.metadata[0].name
+    namespace = kubernetes_namespace_v1.homepage.metadata[0].name
   }
 
   data = {

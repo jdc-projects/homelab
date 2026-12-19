@@ -4,7 +4,7 @@ resource "kubernetes_manifest" "outline_instrumentation" {
     kind       = "Instrumentation"
     metadata = {
       name      = "nodejs"
-      namespace = kubernetes_namespace.outline.metadata[0].name
+      namespace = kubernetes_namespace_v1.outline.metadata[0].name
     }
     spec = {
       exporter = {

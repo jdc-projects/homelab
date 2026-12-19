@@ -2,10 +2,10 @@ locals {
   outline_domain = "notes.${var.server_base_domain}"
 }
 
-resource "kubernetes_config_map" "outline_env" {
+resource "kubernetes_config_map_v1" "outline_env" {
   metadata {
     name      = "outline-env"
-    namespace = kubernetes_namespace.outline.metadata[0].name
+    namespace = kubernetes_namespace_v1.outline.metadata[0].name
   }
 
   data = {
@@ -54,10 +54,10 @@ resource "kubernetes_config_map" "outline_env" {
   }
 }
 
-resource "kubernetes_secret" "outline_env" {
+resource "kubernetes_secret_v1" "outline_env" {
   metadata {
     name      = "outline-env"
-    namespace = kubernetes_namespace.outline.metadata[0].name
+    namespace = kubernetes_namespace_v1.outline.metadata[0].name
   }
 
   data = {
@@ -70,10 +70,10 @@ resource "kubernetes_secret" "outline_env" {
   }
 }
 
-resource "kubernetes_deployment" "outline" {
+resource "kubernetes_deployment_v1" "outline" {
   metadata {
     name      = "outline"
-    namespace = kubernetes_namespace.outline.metadata[0].name
+    namespace = kubernetes_namespace_v1.outline.metadata[0].name
   }
 
   # Instrumentation CR must exist before a pod is admitted, else the
@@ -103,7 +103,7 @@ resource "kubernetes_deployment" "outline" {
         annotations = {
           # Rolls the pod when its config changes: the new pod has to be ready
           # before the old one goes (replace_triggered_by deleted it first).
-          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map.outline_env.data, kubernetes_secret.outline_env.data])))
+          "checksum/config"                                = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.outline_env.data, kubernetes_secret_v1.outline_env.data])))
           "instrumentation.opentelemetry.io/inject-nodejs" = "true"
         }
       }
@@ -116,13 +116,13 @@ resource "kubernetes_deployment" "outline" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.outline_env.metadata[0].name
+              name = kubernetes_config_map_v1.outline_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.outline_env.metadata[0].name
+              name = kubernetes_secret_v1.outline_env.metadata[0].name
             }
           }
 
@@ -190,10 +190,10 @@ module "outline_ingress" {
   source = "../modules/ingress"
 
   name      = "outline"
-  namespace = kubernetes_namespace.outline.metadata[0].name
+  namespace = kubernetes_namespace_v1.outline.metadata[0].name
   domain    = local.outline_domain
 
-  target_port = kubernetes_config_map.outline_env.data.PORT
+  target_port = kubernetes_config_map_v1.outline_env.data.PORT
 
   selector = {
     app = "outline"

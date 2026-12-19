@@ -40,17 +40,17 @@ resource "random_password" "coder_bootstrap_password" {
   special = false
 }
 
-resource "kubernetes_service_account" "coder_bootstrap" {
+resource "kubernetes_service_account_v1" "coder_bootstrap" {
   metadata {
     name      = "coder-bootstrap"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 }
 
-resource "kubernetes_role" "coder_bootstrap" {
+resource "kubernetes_role_v1" "coder_bootstrap" {
   metadata {
     name      = "coder-bootstrap"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 
   rule {
@@ -80,29 +80,29 @@ resource "kubernetes_role" "coder_bootstrap" {
   }
 }
 
-resource "kubernetes_role_binding" "coder_bootstrap" {
+resource "kubernetes_role_binding_v1" "coder_bootstrap" {
   metadata {
     name      = "coder-bootstrap"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "Role"
-    name      = kubernetes_role.coder_bootstrap.metadata[0].name
+    name      = kubernetes_role_v1.coder_bootstrap.metadata[0].name
   }
 
   subject {
     kind      = "ServiceAccount"
-    name      = kubernetes_service_account.coder_bootstrap.metadata[0].name
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    name      = kubernetes_service_account_v1.coder_bootstrap.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 }
 
-resource "kubernetes_job" "coder_bootstrap" {
+resource "kubernetes_job_v1" "coder_bootstrap" {
   metadata {
     name      = "coder-bootstrap"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 
   spec {
@@ -111,7 +111,7 @@ resource "kubernetes_job" "coder_bootstrap" {
 
       spec {
         restart_policy       = "Never"
-        service_account_name = kubernetes_service_account.coder_bootstrap.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.coder_bootstrap.metadata[0].name
 
         container {
           image = local.kubectl_image
@@ -124,7 +124,7 @@ resource "kubernetes_job" "coder_bootstrap" {
               set -eu
 
               # Gate: never touch an existing token.
-              if kubectl -n ${kubernetes_namespace.coder.metadata[0].name} get secret coder-api-token -o jsonpath='{.data.token}' 2>/dev/null | base64 -d 2>/dev/null | grep -q .; then
+              if kubectl -n ${kubernetes_namespace_v1.coder.metadata[0].name} get secret coder-api-token -o jsonpath='{.data.token}' 2>/dev/null | base64 -d 2>/dev/null | grep -q .; then
                 echo "coder-api-token Secret already present"
                 exit 0
               fi
@@ -133,7 +133,7 @@ resource "kubernetes_job" "coder_bootstrap" {
 
               # 1. Ensure the automation owner exists (plain DB INSERT via the
               #    coderd container; tolerates already-exists on reruns).
-              kubectl -n ${kubernetes_namespace.coder.metadata[0].name} exec deploy/${helm_release.coder.name} -- \
+              kubectl -n ${kubernetes_namespace_v1.coder.metadata[0].name} exec deploy/${helm_release.coder.name} -- \
                 /opt/coder server create-admin-user \
                 --username tofu-deploy --email tofu-deploy@jd-chapman.dev \
                 --password '${random_password.coder_bootstrap_password.result}' || true
@@ -144,15 +144,15 @@ resource "kubernetes_job" "coder_bootstrap" {
               HASH="$$(printf %s "$$SECRET" | sha256sum | awk '{print $$1}')"
               NAME="tofu-deploy-$$(date +%s)"    # unique, survives partial-failure reruns
 
-              DB_POD="$$(kubectl -n ${kubernetes_namespace.coder.metadata[0].name} get pods \
+              DB_POD="$$(kubectl -n ${kubernetes_namespace_v1.coder.metadata[0].name} get pods \
                 -l cnpg.io/instanceRole=primary -o jsonpath='{.items[0].metadata.name}')"
               [ -n "$$DB_POD" ] || { echo "ERROR: CNPG primary pod not found" >&2; exit 1; }
 
-              USER_ID="$$(kubectl -n ${kubernetes_namespace.coder.metadata[0].name} exec "$$DB_POD" -- \
+              USER_ID="$$(kubectl -n ${kubernetes_namespace_v1.coder.metadata[0].name} exec "$$DB_POD" -- \
                 psql -d coder -tAc "SELECT id FROM users WHERE username = 'tofu-deploy'" | tr -d '[:space:]')"
               [ -n "$$USER_ID" ] || { echo "ERROR: tofu-deploy user not found" >&2; exit 1; }
 
-              kubectl -n ${kubernetes_namespace.coder.metadata[0].name} exec "$$DB_POD" -- \
+              kubectl -n ${kubernetes_namespace_v1.coder.metadata[0].name} exec "$$DB_POD" -- \
                 psql -d coder -v ON_ERROR_STOP=1 -c "
               INSERT INTO api_keys (
                 id, hashed_secret, user_id, last_used, expires_at,
@@ -174,7 +174,7 @@ resource "kubernetes_job" "coder_bootstrap" {
               )"
 
               # 3. Publish. Token plaintext = <id>-<secret>; never logged.
-              kubectl -n ${kubernetes_namespace.coder.metadata[0].name} create secret generic coder-api-token \
+              kubectl -n ${kubernetes_namespace_v1.coder.metadata[0].name} create secret generic coder-api-token \
                 --from-literal=token="$$ID-$$SECRET"
               echo "minted coderd API token -> coder-api-token Secret"
             EOT
@@ -206,11 +206,11 @@ resource "kubernetes_job" "coder_bootstrap" {
 # can be exported for iac/coder-template's coderd provider — the
 # sentry_auth_token pattern. depends_on defers the read until the bootstrap
 # job has run on first apply (when the Secret is created).
-data "kubernetes_secret" "coder_api_token" {
+data "kubernetes_secret_v1" "coder_api_token" {
   metadata {
     name      = "coder-api-token"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
   }
 
-  depends_on = [kubernetes_job.coder_bootstrap]
+  depends_on = [kubernetes_job_v1.coder_bootstrap]
 }

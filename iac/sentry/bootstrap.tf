@@ -24,14 +24,14 @@
 #      own projects. Idempotent: if the Secret already exists, it is left alone
 #      (the token plaintext is one-time-read, so it is captured on first mint).
 
-resource "kubernetes_service_account" "sentry_bootstrap" {
+resource "kubernetes_service_account_v1" "sentry_bootstrap" {
   metadata {
     name      = "sentry-bootstrap"
     namespace = local.ns
   }
 }
 
-resource "kubernetes_role" "sentry_bootstrap" {
+resource "kubernetes_role_v1" "sentry_bootstrap" {
   metadata {
     name      = "sentry-bootstrap"
     namespace = local.ns
@@ -64,7 +64,7 @@ resource "kubernetes_role" "sentry_bootstrap" {
   }
 }
 
-resource "kubernetes_role_binding" "sentry_bootstrap" {
+resource "kubernetes_role_binding_v1" "sentry_bootstrap" {
   metadata {
     name      = "sentry-bootstrap"
     namespace = local.ns
@@ -73,17 +73,17 @@ resource "kubernetes_role_binding" "sentry_bootstrap" {
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "Role"
-    name      = kubernetes_role.sentry_bootstrap.metadata[0].name
+    name      = kubernetes_role_v1.sentry_bootstrap.metadata[0].name
   }
 
   subject {
     kind      = "ServiceAccount"
-    name      = kubernetes_service_account.sentry_bootstrap.metadata[0].name
+    name      = kubernetes_service_account_v1.sentry_bootstrap.metadata[0].name
     namespace = local.ns
   }
 }
 
-resource "kubernetes_job" "sentry_bootstrap" {
+resource "kubernetes_job_v1" "sentry_bootstrap" {
   metadata {
     name      = "sentry-bootstrap"
     namespace = local.ns
@@ -95,7 +95,7 @@ resource "kubernetes_job" "sentry_bootstrap" {
 
       spec {
         restart_policy       = "Never"
-        service_account_name = kubernetes_service_account.sentry_bootstrap.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.sentry_bootstrap.metadata[0].name
 
         container {
           image = local.kubectl_image
@@ -194,11 +194,11 @@ resource "kubernetes_job" "sentry_bootstrap" {
 # Read the minted provider token back (the Secret is written by the job above)
 # so it can be exported for app modules. depends_on defers the read until the
 # bootstrap job has run on first apply (when the Secret is created).
-data "kubernetes_secret" "sentry_auth_token" {
+data "kubernetes_secret_v1" "sentry_auth_token" {
   metadata {
     name      = "sentry-auth-token"
     namespace = local.ns
   }
 
-  depends_on = [kubernetes_job.sentry_bootstrap]
+  depends_on = [kubernetes_job_v1.sentry_bootstrap]
 }

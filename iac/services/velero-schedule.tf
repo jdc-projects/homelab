@@ -8,7 +8,7 @@ data "terraform_remote_state" "velero" {
   }
 }
 
-resource "kubernetes_config_map" "velero_resource_policy" {
+resource "kubernetes_config_map_v1" "velero_resource_policy" {
   metadata {
     name      = "resource-policy"
     namespace = data.terraform_remote_state.velero.outputs.velero_namespace_name
@@ -58,7 +58,7 @@ resource "kubernetes_manifest" "velero_nightly_schedule" {
 
         resourcePolicy = {
           kind = "configmap"
-          name = kubernetes_config_map.velero_resource_policy.metadata[0].name
+          name = kubernetes_config_map_v1.velero_resource_policy.metadata[0].name
         }
 
         excludedNamespaces = [

@@ -10,7 +10,7 @@ resource "kubernetes_manifest" "homepage_instrumentation" {
     kind       = "Instrumentation"
     metadata = {
       name      = "nodejs"
-      namespace = kubernetes_namespace.homepage.metadata[0].name
+      namespace = kubernetes_namespace_v1.homepage.metadata[0].name
     }
     spec = {
       exporter = {

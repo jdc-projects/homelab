@@ -5,7 +5,7 @@ resource "kubernetes_manifest" "loki_grafana_datasource" {
 
     metadata = {
       name      = "loki"
-      namespace = kubernetes_namespace.loki.metadata[0].name
+      namespace = kubernetes_namespace_v1.loki.metadata[0].name
     }
 
     spec = {
@@ -21,7 +21,7 @@ resource "kubernetes_manifest" "loki_grafana_datasource" {
 
         access = "proxy"
 
-        url = "http://${helm_release.loki.name}-gateway.${kubernetes_namespace.loki.metadata[0].name}"
+        url = "http://${helm_release.loki.name}-gateway.${kubernetes_namespace_v1.loki.metadata[0].name}"
 
         basicAuth     = "true"
         basicAuthUser = random_password.loki_gateway_username.result

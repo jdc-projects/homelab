@@ -28,7 +28,7 @@ resource "helm_release" "kube_prometheus_stack" {
   chart      = "kube-prometheus-stack"
   version    = data.terraform_remote_state.prometheus_operator.outputs.kube_prometheus_stack_version
 
-  namespace = kubernetes_namespace.prometheus.metadata[0].name
+  namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
 
   timeout = 600
 
@@ -205,7 +205,7 @@ resource "helm_release" "kube_prometheus_stack" {
     },
     {
       name  = "alertmanager.alertmanagerSpec.configSecret"
-      value = kubernetes_secret.alertmanager_config.metadata[0].name
+      value = kubernetes_secret_v1.alertmanager_config.metadata[0].name
     },
   ]
 
@@ -214,7 +214,7 @@ resource "helm_release" "kube_prometheus_stack" {
   # alertmanager-config.tf.
 
   # The Secret has to exist before the chart stops rendering its own.
-  depends_on = [kubernetes_secret.alertmanager_config]
+  depends_on = [kubernetes_secret_v1.alertmanager_config]
 
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [

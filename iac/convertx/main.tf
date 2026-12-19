@@ -53,7 +53,7 @@ provider "keycloak" {
   url       = data.terraform_remote_state.keycloak.outputs.keycloak_url
 }
 
-resource "kubernetes_namespace" "convertx" {
+resource "kubernetes_namespace_v1" "convertx" {
   metadata {
     name = "convertx"
   }

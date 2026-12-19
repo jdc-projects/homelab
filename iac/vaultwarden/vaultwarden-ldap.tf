@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "vaultwarden_ldap_env" {
+resource "kubernetes_config_map_v1" "vaultwarden_ldap_env" {
   metadata {
     name      = "vaultwarden-ldap"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   data = {
@@ -10,7 +10,7 @@ resource "kubernetes_config_map" "vaultwarden_ldap_env" {
     # auth only) can never complete — through the ingress it 401s forever.
     # The internal service bypasses Traefik entirely; ADMIN_TOKEN still
     # authenticates to vaultwarden itself.
-    APP_VAULTWARDEN_URL            = "http://vaultwarden-internal.${kubernetes_namespace.vaultwarden.metadata[0].name}.svc.cluster.local"
+    APP_VAULTWARDEN_URL            = "http://vaultwarden-internal.${kubernetes_namespace_v1.vaultwarden.metadata[0].name}.svc.cluster.local"
     APP_LDAP_HOST                  = "idm.${var.server_base_domain}"
     APP_LDAP_SSL                   = "true"
     APP_LDAP_BIND_DN               = "uid=${data.terraform_remote_state.openldap.outputs.admin_username},ou=people,dc=idm,dc=homelab"
@@ -20,10 +20,10 @@ resource "kubernetes_config_map" "vaultwarden_ldap_env" {
   }
 }
 
-resource "kubernetes_secret" "vaultwarden_ldap_env" {
+resource "kubernetes_secret_v1" "vaultwarden_ldap_env" {
   metadata {
     name      = "vaultwarden-ldap"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   data = {
@@ -32,10 +32,10 @@ resource "kubernetes_secret" "vaultwarden_ldap_env" {
   }
 }
 
-resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
+resource "kubernetes_deployment_v1" "vaultwarden_ldap_deployment" {
   metadata {
     name      = "vaultwarden-ldap"
-    namespace = kubernetes_namespace.vaultwarden.metadata[0].name
+    namespace = kubernetes_namespace_v1.vaultwarden.metadata[0].name
   }
 
   spec {
@@ -56,7 +56,7 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
         # Rolls the pod when its config changes: the new pod has to be ready
         # before the old one goes (replace_triggered_by deleted it first).
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map.vaultwarden_ldap_env.data, kubernetes_secret.vaultwarden_ldap_env.data])))
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_config_map_v1.vaultwarden_ldap_env.data, kubernetes_secret_v1.vaultwarden_ldap_env.data])))
         }
       }
 
@@ -68,13 +68,13 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.vaultwarden_ldap_env.metadata[0].name
+              name = kubernetes_config_map_v1.vaultwarden_ldap_env.metadata[0].name
             }
           }
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.vaultwarden_ldap_env.metadata[0].name
+              name = kubernetes_secret_v1.vaultwarden_ldap_env.metadata[0].name
             }
           }
 
@@ -95,5 +95,5 @@ resource "kubernetes_deployment" "vaultwarden_ldap_deployment" {
   }
 
 
-  depends_on = [kubernetes_deployment.vaultwarden_deployment]
+  depends_on = [kubernetes_deployment_v1.vaultwarden_deployment]
 }

@@ -2,10 +2,10 @@ locals {
   convertx_domain = "convertx.${var.server_base_domain}"
 }
 
-resource "kubernetes_config_map" "convertx_env" {
+resource "kubernetes_config_map_v1" "convertx_env" {
   metadata {
     name      = "convertx-env"
-    namespace = kubernetes_namespace.convertx.metadata[0].name
+    namespace = kubernetes_namespace_v1.convertx.metadata[0].name
   }
 
   data = {
@@ -16,10 +16,10 @@ resource "kubernetes_config_map" "convertx_env" {
   }
 }
 
-resource "kubernetes_deployment" "convertx" {
+resource "kubernetes_deployment_v1" "convertx" {
   metadata {
     name      = "convertx"
-    namespace = kubernetes_namespace.convertx.metadata[0].name
+    namespace = kubernetes_namespace_v1.convertx.metadata[0].name
   }
 
   spec {
@@ -40,7 +40,7 @@ resource "kubernetes_deployment" "convertx" {
         # Rolls the pod when its config changes: the new pod has to be ready
         # before the old one goes (replace_triggered_by deleted it first).
         annotations = {
-          "checksum/config" = nonsensitive(sha256(jsonencode(kubernetes_config_map.convertx_env.data)))
+          "checksum/config" = nonsensitive(sha256(jsonencode(kubernetes_config_map_v1.convertx_env.data)))
         }
       }
 
@@ -51,7 +51,7 @@ resource "kubernetes_deployment" "convertx" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.convertx_env.metadata[0].name
+              name = kubernetes_config_map_v1.convertx_env.metadata[0].name
             }
           }
 
@@ -140,7 +140,7 @@ module "convertx_ingress" {
   source = "../modules/ingress"
 
   name      = "convertx"
-  namespace = kubernetes_namespace.convertx.metadata[0].name
+  namespace = kubernetes_namespace_v1.convertx.metadata[0].name
   domain    = local.convertx_domain
 
   target_port = 3000

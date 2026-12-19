@@ -30,7 +30,7 @@ resource "terraform_data" "auth_basic_users" {
   }
 }
 
-resource "kubernetes_secret" "auth_basic" {
+resource "kubernetes_secret_v1" "auth_basic" {
   count = var.auth_mode == "basic-auth" ? 1 : 0
 
   metadata {
@@ -60,7 +60,7 @@ resource "kubernetes_manifest" "basic_auth_middleware" {
       # headerField is omitted (not sent empty) when unset, mirroring the OIDC middlewares.
       basicAuth = merge(
         {
-          secret       = kubernetes_secret.auth_basic[0].metadata[0].name
+          secret       = kubernetes_secret_v1.auth_basic[0].metadata[0].name
           realm        = var.auth_basic_realm
           removeHeader = var.auth_basic_remove_header
         },

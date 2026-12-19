@@ -10,7 +10,7 @@
 # Now the release carries nothing but this Secret's name: the chart is told to
 # use an existing Secret (alertmanagerSpec.useExistingSecret) and the
 # Alertmanager CR points at it (alertmanagerSpec.configSecret).
-# `kubernetes_secret.data` is sensitive in the provider, so the config,
+# `kubernetes_secret_v1.data` is sensitive in the provider, so the config,
 # password included, shows as (sensitive value).
 #
 # Content: SMTP email receiver for warning+ alerts. InfoInhibitor
@@ -26,10 +26,10 @@ locals {
   alertmanager_config_name = "alertmanager-config"
 }
 
-resource "kubernetes_secret" "alertmanager_config" {
+resource "kubernetes_secret_v1" "alertmanager_config" {
   metadata {
     name      = local.alertmanager_config_name
-    namespace = kubernetes_namespace.prometheus.metadata[0].name
+    namespace = kubernetes_namespace_v1.prometheus.metadata[0].name
   }
 
   data = {

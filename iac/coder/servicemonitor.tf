@@ -1,10 +1,10 @@
 # Coderd exposes Prometheus metrics on :2112 (CODER_PROMETHEUS_ENABLE), which
 # the chart's Service does not expose - hence a dedicated metrics Service.
 
-resource "kubernetes_service" "coder_metrics" {
+resource "kubernetes_service_v1" "coder_metrics" {
   metadata {
     name      = "coder-metrics"
-    namespace = kubernetes_namespace.coder.metadata[0].name
+    namespace = kubernetes_namespace_v1.coder.metadata[0].name
 
     labels = {
       app = "coder-metrics"
@@ -32,7 +32,7 @@ resource "kubernetes_manifest" "coder_servicemonitor" {
 
     metadata = {
       name      = "coder"
-      namespace = kubernetes_namespace.coder.metadata[0].name
+      namespace = kubernetes_namespace_v1.coder.metadata[0].name
     }
 
     spec = {

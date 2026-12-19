@@ -7,7 +7,7 @@ locals {
   }
 }
 
-resource "kubernetes_config_map" "temporal_ui_config" {
+resource "kubernetes_config_map_v1" "temporal_ui_config" {
   metadata {
     name      = "${var.name_prefix}-ui-config"
     namespace = var.namespace
@@ -16,7 +16,7 @@ resource "kubernetes_config_map" "temporal_ui_config" {
   data = local.temporal_ui_config
 }
 
-resource "kubernetes_deployment" "temporal_ui" {
+resource "kubernetes_deployment_v1" "temporal_ui" {
   metadata {
     name      = "${var.name_prefix}-ui"
     namespace = var.namespace
@@ -45,7 +45,7 @@ resource "kubernetes_deployment" "temporal_ui" {
 
           env_from {
             config_map_ref {
-              name = kubernetes_config_map.temporal_ui_config.metadata[0].name
+              name = kubernetes_config_map_v1.temporal_ui_config.metadata[0].name
             }
           }
 
@@ -106,7 +106,7 @@ resource "kubernetes_deployment" "temporal_ui" {
   }
 }
 
-resource "kubernetes_service" "temporal_ui" {
+resource "kubernetes_service_v1" "temporal_ui" {
   metadata {
     name      = "${var.name_prefix}-ui"
     namespace = var.namespace
@@ -131,7 +131,7 @@ module "temporal_ui_ingress" {
   name                       = "${var.name_prefix}-ui"
   namespace                  = var.namespace
   domain                     = var.ui_domain
-  existing_service_name      = kubernetes_service.temporal_ui.metadata[0].name
+  existing_service_name      = kubernetes_service_v1.temporal_ui.metadata[0].name
   existing_service_namespace = var.namespace
   target_port                = 8080
 

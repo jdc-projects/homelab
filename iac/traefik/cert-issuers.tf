@@ -1,7 +1,7 @@
-resource "kubernetes_secret" "cloudflare_creds" {
+resource "kubernetes_secret_v1" "cloudflare_creds" {
   metadata {
     name      = "cloudflare-creds"
-    namespace = kubernetes_namespace.traefik.metadata[0].name
+    namespace = kubernetes_namespace_v1.traefik.metadata[0].name
   }
 
   data = {
@@ -16,7 +16,7 @@ resource "kubernetes_manifest" "cert_manager_issuer_le_staging" {
 
     metadata = {
       name      = "le-staging"
-      namespace = kubernetes_namespace.traefik.metadata[0].name
+      namespace = kubernetes_namespace_v1.traefik.metadata[0].name
     }
 
     spec = {
@@ -32,7 +32,7 @@ resource "kubernetes_manifest" "cert_manager_issuer_le_staging" {
           dns01 = {
             cloudflare = {
               apiTokenSecretRef = {
-                name = kubernetes_secret.cloudflare_creds.metadata[0].name
+                name = kubernetes_secret_v1.cloudflare_creds.metadata[0].name
                 key  = "api-token"
               }
             }
@@ -57,7 +57,7 @@ resource "kubernetes_manifest" "cert_manager_issuer_le_prod" {
 
     metadata = {
       name      = "le-prod"
-      namespace = kubernetes_namespace.traefik.metadata[0].name
+      namespace = kubernetes_namespace_v1.traefik.metadata[0].name
     }
 
     spec = {
@@ -73,7 +73,7 @@ resource "kubernetes_manifest" "cert_manager_issuer_le_prod" {
           dns01 = {
             cloudflare = {
               apiTokenSecretRef = {
-                name = kubernetes_secret.cloudflare_creds.metadata[0].name
+                name = kubernetes_secret_v1.cloudflare_creds.metadata[0].name
                 key  = "api-token"
               }
             }

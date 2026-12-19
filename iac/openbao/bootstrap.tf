@@ -1,5 +1,5 @@
 # One-time OpenBao initialization, fully in-cluster (mirrors the sentry
-# bootstrap pattern: kubernetes_job + dedicated SA, idempotent, re-created on
+# bootstrap pattern: kubernetes_job_v1 + dedicated SA, idempotent, re-created on
 # chart changes where it just no-ops).
 #
 #   1. Waits for the OpenBao API (the chart service publishes not-ready
@@ -12,17 +12,17 @@
 #
 # The unseal key / root token never pass through tofu state or the runner.
 
-resource "kubernetes_service_account" "openbao_bootstrap" {
+resource "kubernetes_service_account_v1" "openbao_bootstrap" {
   metadata {
     name      = "openbao-bootstrap"
-    namespace = kubernetes_namespace.openbao.metadata[0].name
+    namespace = kubernetes_namespace_v1.openbao.metadata[0].name
   }
 }
 
-resource "kubernetes_role" "openbao_bootstrap" {
+resource "kubernetes_role_v1" "openbao_bootstrap" {
   metadata {
     name      = "openbao-bootstrap"
-    namespace = kubernetes_namespace.openbao.metadata[0].name
+    namespace = kubernetes_namespace_v1.openbao.metadata[0].name
   }
 
   rule {
@@ -44,29 +44,29 @@ resource "kubernetes_role" "openbao_bootstrap" {
   }
 }
 
-resource "kubernetes_role_binding" "openbao_bootstrap" {
+resource "kubernetes_role_binding_v1" "openbao_bootstrap" {
   metadata {
     name      = "openbao-bootstrap"
-    namespace = kubernetes_namespace.openbao.metadata[0].name
+    namespace = kubernetes_namespace_v1.openbao.metadata[0].name
   }
 
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "Role"
-    name      = kubernetes_role.openbao_bootstrap.metadata[0].name
+    name      = kubernetes_role_v1.openbao_bootstrap.metadata[0].name
   }
 
   subject {
     kind      = "ServiceAccount"
-    name      = kubernetes_service_account.openbao_bootstrap.metadata[0].name
-    namespace = kubernetes_namespace.openbao.metadata[0].name
+    name      = kubernetes_service_account_v1.openbao_bootstrap.metadata[0].name
+    namespace = kubernetes_namespace_v1.openbao.metadata[0].name
   }
 }
 
-resource "kubernetes_job" "openbao_bootstrap" {
+resource "kubernetes_job_v1" "openbao_bootstrap" {
   metadata {
     name      = "openbao-bootstrap"
-    namespace = kubernetes_namespace.openbao.metadata[0].name
+    namespace = kubernetes_namespace_v1.openbao.metadata[0].name
   }
 
   spec {
@@ -75,7 +75,7 @@ resource "kubernetes_job" "openbao_bootstrap" {
 
       spec {
         restart_policy       = "Never"
-        service_account_name = kubernetes_service_account.openbao_bootstrap.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.openbao_bootstrap.metadata[0].name
 
         container {
           image = local.kubectl_image
@@ -85,7 +85,7 @@ resource "kubernetes_job" "openbao_bootstrap" {
             "/bin/sh",
             "-ec",
             <<-EOT
-              NS=${kubernetes_namespace.openbao.metadata[0].name}
+              NS=${kubernetes_namespace_v1.openbao.metadata[0].name}
               POD=openbao-0
 
               # 1. Wait for the OpenBao API to answer (sealed is fine — note

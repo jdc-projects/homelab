@@ -41,7 +41,7 @@ data "terraform_remote_state" "grafana" {
   }
 }
 
-resource "kubernetes_namespace" "tempo" {
+resource "kubernetes_namespace_v1" "tempo" {
   metadata {
     name = "tempo"
   }

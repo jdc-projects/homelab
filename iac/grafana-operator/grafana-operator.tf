@@ -1,6 +1,6 @@
 resource "helm_release" "grafana_operator" {
   name      = "grafana-operator"
-  namespace = kubernetes_namespace.grafana_operator.metadata[0].name
+  namespace = kubernetes_namespace_v1.grafana_operator.metadata[0].name
 
   repository = "oci://ghcr.io/grafana/helm-charts"
   chart      = "grafana-operator"

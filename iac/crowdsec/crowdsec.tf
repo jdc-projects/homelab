@@ -18,10 +18,10 @@ locals {
 # to the release. Keeping the values out of the release entirely is the only
 # fix: the chart exposes lapi.envFrom, so the pod reads them from this Secret
 # and the release only ever contains the Secret's name.
-resource "kubernetes_secret" "crowdsec_lapi_env" {
+resource "kubernetes_secret_v1" "crowdsec_lapi_env" {
   metadata {
     name      = "crowdsec-lapi-env"
-    namespace = kubernetes_namespace.crowdsec.metadata[0].name
+    namespace = kubernetes_namespace_v1.crowdsec.metadata[0].name
   }
 
   data = {
@@ -37,7 +37,7 @@ resource "helm_release" "crowdsec" {
   chart      = "crowdsec"
   version    = "0.24.3"
 
-  namespace = kubernetes_namespace.crowdsec.metadata[0].name
+  namespace = kubernetes_namespace_v1.crowdsec.metadata[0].name
 
   timeout = 300
 
@@ -84,11 +84,11 @@ resource "helm_release" "crowdsec" {
     },
     # ENROLL_KEY and BOUNCER_KEY_traefik used to be lapi.env[0] and
     # lapi.env[3] entries with their values in this list. They now come from
-    # kubernetes_secret.crowdsec_lapi_env below - see the comment on that
+    # kubernetes_secret_v1.crowdsec_lapi_env below - see the comment on that
     # resource for why they must not be release values.
     {
       name  = "lapi.envFrom[0].secretRef.name"
-      value = kubernetes_secret.crowdsec_lapi_env.metadata[0].name
+      value = kubernetes_secret_v1.crowdsec_lapi_env.metadata[0].name
     },
     {
       name  = "lapi.env[0].name"
@@ -234,11 +234,11 @@ resource "helm_release" "crowdsec" {
     { name = "agent.resources.limits.memory", value = "192Mi" },
     {
       name  = "lapi.persistentVolume.data.existingClaim"
-      value = kubernetes_persistent_volume_claim.crowdsec["lapi-data"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.crowdsec["lapi-data"].metadata[0].name
     },
     {
       name  = "lapi.persistentVolume.config.existingClaim"
-      value = kubernetes_persistent_volume_claim.crowdsec["lapi-config"].metadata[0].name
+      value = kubernetes_persistent_volume_claim_v1.crowdsec["lapi-config"].metadata[0].name
     },
   ]
 
