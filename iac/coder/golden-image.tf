@@ -38,7 +38,7 @@ resource "kubernetes_manifest" "coder_workspace_golden_image" {
     }
   }
 
-  wait_for = {
+  wait {
     fields = {
       "status.phase" = "Succeeded"
     }
