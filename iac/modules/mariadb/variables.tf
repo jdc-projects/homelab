@@ -50,7 +50,8 @@ variable "storage_class_name" {
 
 variable "backup_size" {
   type        = string
-  description = "Size of the nightly backup volume. It holds backup_max_retention's worth of full backups."
+  default     = null
+  description = "Size of the nightly backup volume, which holds backup_max_retention's worth of full backups. Null = the same as size."
 }
 
 variable "backup_storage_class_name" {

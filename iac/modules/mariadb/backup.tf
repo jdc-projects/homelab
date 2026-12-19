@@ -17,7 +17,7 @@ resource "kubernetes_persistent_volume_claim" "backup" {
 
     resources {
       requests = {
-        storage = var.backup_size
+        storage = coalesce(var.backup_size, var.size)
       }
     }
   }

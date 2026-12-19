@@ -245,8 +245,7 @@ module "db" {
   namespace = kubernetes_namespace.example.metadata[0].name
   name      = "example-db"
 
-  size        = "10Gi"
-  backup_size = "2Gi"
+  size = "10Gi"
 
   is_new = true # first apply only
 }

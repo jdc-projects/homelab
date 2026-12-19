@@ -6,6 +6,5 @@ module "db" {
   namespace = kubernetes_namespace.erpnext.metadata[0].name
   name      = "erpnext-db"
 
-  size        = "10Gi"
-  backup_size = "2Gi"
+  size = "10Gi"
 }
