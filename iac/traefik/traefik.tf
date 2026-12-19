@@ -10,12 +10,10 @@ locals {
   traefik_crds_dir = "${path.module}/crds"
 }
 
-# The chart ships its CRDs in crds/, which Helm only installs, and this
-# release is replaced on every version bump rather than upgraded in place:
-# Helm does not touch CRDs that already exist on install. The result was that
-# the cluster's Traefik CRDs were still the ones from the first ever install
-# (controller-gen v0.6.2, Traefik 2.x) while the binary ran 3.7. Apply the
-# chart's CRDs for the pinned version before the release, the same way
+# The chart ships its CRDs in crds/, which Helm only installs, never upgrades.
+# The result was that the cluster's Traefik CRDs were still the ones from the
+# first ever install (controller-gen v0.6.2, Traefik 2.x) while the binary ran
+# 3.7. Apply the chart's CRDs for the pinned version before the release, the same way
 # iac/github-org-runners does for the ARC CRDs: server-side, since some of
 # them are large, and with --force-conflicts to take ownership from whichever
 # client created them.
@@ -91,30 +89,18 @@ resource "helm_release" "traefik" {
     },
     {
       name  = "deployment.kind"
-      value = "DaemonSet"
-    },
-    {
-      name  = "deployment.dnsPolicy"
-      value = "ClusterFirstWithHostNet"
+      value = "Deployment"
     },
     # Workaround for traefik/traefik#8606: Traefik never removes the
     # traefik_tls_certs_not_after series of a replaced certificate, so every
     # in-place cert-manager renewal leaks one ghost gauge series (old serial,
     # stale notAfter) that only a process restart clears. Bump this timestamp
-    # after each wildcard renewal (~quarterly, next ~2026-10-18) until a
-    # fixed Traefik release ships - see README.md. Expect a few seconds of
-    # edge downtime on apply (maxUnavailable=1, single node).
+    # after each wildcard renewal (~quarterly, next ~2027-02-15) until a
+    # fixed Traefik release ships - see README.md.
+    # It is a normal rolling update, with no edge downtime.
     {
       name  = "deployment.podAnnotations.homelab/restartedAt"
-      value = "2026-09-11"
-    },
-    {
-      name  = "updateStrategy.rollingUpdate.maxUnavailable"
-      value = "1"
-    },
-    {
-      name  = "updateStrategy.rollingUpdate.maxSurge"
-      value = "0"
+      value = "2026-12-19"
     },
     {
       name  = "experimental.abortOnPluginFailure"
@@ -219,7 +205,7 @@ resource "helm_release" "traefik" {
     },
     {
       name  = "ports.web.port"
-      value = 80
+      value = 8000
     },
     {
       name  = "ports.web.http.redirections.entryPoint.to"
@@ -235,11 +221,19 @@ resource "helm_release" "traefik" {
     },
     {
       name  = "ports.websecure.port"
-      value = 443
+      value = 8443
     },
     {
       name  = "ports.ldaps.port"
+      value = 6360
+    },
+    {
+      name  = "ports.ldaps.exposedPort"
       value = 636
+    },
+    {
+      name  = "ports.ldaps.expose.default"
+      value = "true"
     },
     {
       name  = "ports.ldaps.protocol"
@@ -273,54 +267,50 @@ resource "helm_release" "traefik" {
       value = kubernetes_manifest.cert_manager_certificate_wilcard.manifest.spec.secretName
     },
     {
-      name  = "service.enabled"
-      value = "false"
-    },
-    {
-      name  = "hostNetwork"
-      value = "true"
-    },
-    {
       name  = "securityContext.readOnlyRootFilesystem"
       value = "true"
     },
-    {
-      name  = "securityContext.runAsGroup"
-      value = "0"
-    },
-    {
-      name  = "securityContext.runAsNonRoot"
-      value = "false"
-    },
-    {
-      name  = "securityContext.runAsUser"
-      value = "0"
-    },
   ]
-
-  set_list = [
-    {
-      name = "securityContext.capabilities.drop"
-      value = [
-        "ALL"
-      ]
-    },
-    {
-      name = "securityContext.capabilities.add"
-      value = [
-        "NET_BIND_SERVICE"
-      ]
-    },
-  ]
-
-  lifecycle {
-    replace_triggered_by  = [null_resource.traefik_version]
-    create_before_destroy = false
-  }
 
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [
     yamlencode({
+      # The edge is a LoadBalancer Service, implemented by the ServiceLB built
+      # into k3s: forwarding rules on the node's own IP. Traefik used to bind
+      # the node's ports itself (hostNetwork), so two pods could never overlap
+      # and every restart was an outage.
+      #
+      # Local keeps the real client IP. With the default (Cluster) every client
+      # appears as the node's IP, which is in the range the crowdsec and
+      # cloudflare plugins trust (iac/traefik-config): everyone would be
+      # trusted.
+      service = {
+        spec = {
+          type                  = "LoadBalancer"
+          externalTrafficPolicy = "Local"
+        }
+      }
+
+      deployment = {
+        # Keep serving while the Service moves over to the new pod.
+        lifecycle = {
+          preStop = {
+            sleep = {
+              seconds = 5
+            }
+          }
+        }
+      }
+
+      # /ping answers before the routes and plugins are loaded, so hold traffic
+      # back for a while. One slow ping must not take out the only pod either
+      # (the chart tolerates none).
+      readinessProbe = {
+        initialDelaySeconds = 10
+        periodSeconds       = 2
+        failureThreshold    = 3
+      }
+
       # CPU limit set above the data (~330m peak) so the edge proxy has room
       # for traffic spikes rather than adding latency through throttling.
       resources = {
@@ -331,8 +321,8 @@ resource "helm_release" "traefik" {
   ]
 }
 
-# ClusterIP Service that selects the Traefik DaemonSet pods (hostNetwork) on the
-# "knative" container port (8080). This is the gateway that Knative Serving's
+# ClusterIP Service that selects the Traefik pods on the "knative" container
+# port (8080). This is the gateway that Knative Serving's
 # ExternalName Services resolve to for cluster-local ksvcs.
 resource "kubernetes_service" "traefik_internal" {
   metadata {
@@ -350,6 +340,28 @@ resource "kubernetes_service" "traefik_internal" {
       name        = "knative"
       port        = 80
       target_port = "knative"
+    }
+  }
+}
+
+# The dashboard, API and ping, for the authenticated ingress in
+# iac/services/traefik-dashboard-ingress.tf. Cluster-internal only.
+resource "kubernetes_service" "traefik_dashboard" {
+  metadata {
+    name      = "traefik-dashboard"
+    namespace = kubernetes_namespace.traefik.metadata[0].name
+  }
+
+  spec {
+    selector = {
+      "app.kubernetes.io/name"     = "traefik"
+      "app.kubernetes.io/instance" = "traefik-traefik"
+    }
+
+    port {
+      name        = "traefik"
+      port        = 9000
+      target_port = "traefik"
     }
   }
 }

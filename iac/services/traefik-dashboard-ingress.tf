@@ -17,7 +17,8 @@ module "traefik_dashboard_ingress" {
   domain      = local.traefik_dashboard_domain
   target_port = local.traefik_dashboard_port
 
-  external_name = var.k3s_ip_address
+  existing_service_name      = "traefik-dashboard" # iac/traefik/traefik.tf
+  existing_service_namespace = "traefik"
 
   priority = 900
 
@@ -43,7 +44,8 @@ module "traefik_dashboard_api_ingress" {
   path        = "api"
   target_port = local.traefik_dashboard_port
 
-  external_name = var.k3s_ip_address
+  existing_service_name      = "traefik-dashboard" # iac/traefik/traefik.tf
+  existing_service_namespace = "traefik"
 
   priority = 1000
 
@@ -62,7 +64,8 @@ module "traefik_dashboard_ping_ingress" {
   path        = "ping"
   target_port = local.traefik_dashboard_port
 
-  external_name = var.k3s_ip_address
+  existing_service_name      = "traefik-dashboard" # iac/traefik/traefik.tf
+  existing_service_namespace = "traefik"
 
   priority = 1000
 

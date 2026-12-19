@@ -41,6 +41,13 @@ resource "kubernetes_manifest" "cert_manager_issuer_le_staging" {
       }
     }
   }
+
+  wait {
+    condition {
+      type   = "Ready"
+      status = "True"
+    }
+  }
 }
 
 resource "kubernetes_manifest" "cert_manager_issuer_le_prod" {
@@ -73,6 +80,13 @@ resource "kubernetes_manifest" "cert_manager_issuer_le_prod" {
           }
         }]
       }
+    }
+  }
+
+  wait {
+    condition {
+      type   = "Ready"
+      status = "True"
     }
   }
 }

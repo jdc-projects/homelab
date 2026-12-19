@@ -1,9 +1,24 @@
 # traefik
 
-The shared edge: Traefik (DaemonSet, hostNetwork, chart pinned in
-`traefik.tf`) terminating TLS for `*.jd-chapman.dev`, plus the cert-manager
+The shared edge: Traefik (Deployment behind a LoadBalancer Service, chart
+pinned in `traefik.tf`) terminating TLS for `*.jd-chapman.dev`, plus the cert-manager
 `Certificate/wildcard` → secret `wildcard-cert` it serves as the default TLS
 store certificate.
+
+## How traffic reaches it
+
+The `traefik` Service (80, 443, 636) is served on the node's own IP by the
+ServiceLB built into k3s. Updates are ordinary rolling updates: the new pod is
+Ready before the old one stops, with no edge downtime.
+
+- **`externalTrafficPolicy: Local` must stay.** It keeps the real client IP.
+  Without it every client appears as the node's IP, which the crowdsec and
+  cloudflare middlewares trust (`iac/traefik-config`).
+- **If the Service is ever recreated, restart Traefik afterwards** (bump
+  `restartedAt`). For the first few seconds traffic passes through the ServiceLB
+  pod, which hides the client IP. Cloudflare keeps connections it opened then,
+  and requests on them get a 403 until they are closed. Interactive logins fail
+  too, because Traefik fetches Keycloak's discovery document through the edge.
 
 ## Observability
 
@@ -16,7 +31,7 @@ store certificate.
 
 Traefik never deletes the `traefik_tls_certs_not_after` gauge series of a
 replaced certificate. Each in-place cert-manager renewal of the wildcard
-(LE 90d certs → ~quarterly; **next renewal ~2026-10-18**) leaks one ghost
+(LE 90d certs → ~quarterly; **next renewal ~2027-02-15**) leaks one ghost
 series carrying the old serial and its stale `notAfter`. The edge still
 serves the correct new cert on the wire — it is purely a metrics artifact.
 
@@ -29,8 +44,8 @@ Implications and mitigations:
 - **Series cleanup**: a Traefik pod restart drops the leaked series.
   `deployment.podAnnotations.homelab/restartedAt` in `traefik.tf` forces the
   rolling restart — **bump its timestamp after each renewal** (or whenever
-  the ghost series is observed) until a fixed release ships. Expect a few
-  seconds of edge downtime on apply (maxUnavailable=1, single node).
+  the ghost series is observed) until a fixed release ships. It causes no
+  downtime.
 
 ## Upstream watch — plan a bump when a fix ships
 

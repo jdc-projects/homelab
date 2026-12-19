@@ -191,7 +191,7 @@ resource "helm_release" "coder" {
             name  = "CODER_OIDC_ICON_URL"
             value = "https://www.keycloak.org/resources/images/keycloak_icon_512px.svg"
           },
-          # Traefik (hostNetwork) and Cloudflare sit in front; trust the CF
+          # Traefik and Cloudflare sit in front; trust the CF
           # client IP header and X-Forwarded-Host from the node/LAN ranges.
           {
             name  = "CODER_PROXY_TRUSTED_HEADERS"

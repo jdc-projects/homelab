@@ -43,8 +43,8 @@ passed as CLI flags in `iac/traefik/traefik.tf`:
    The provider writes this into each Kingress's `status.loadBalancer`; Serving
    reads it to create the ksvc's ExternalName Service (the DNS alias that
    in-cluster callers resolve).
-3. The **`traefik-internal` ClusterIP Service** — selects the hostNetwork
-   DaemonSet pods on port 8080. Without it, the Kingress status is empty and
+3. The **`traefik-internal` ClusterIP Service** — selects the
+   Traefik pods on port 8080. Without it, the Kingress status is empty and
    Serving's ExternalName target points nowhere.
 
 The provider is **experimental**; keep blast-radius small by not exposing

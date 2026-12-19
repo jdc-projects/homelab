@@ -21,4 +21,11 @@ resource "kubernetes_manifest" "cert_manager_certificate_wilcard" {
       }
     }
   }
+
+  wait {
+    condition {
+      type   = "Ready"
+      status = "True"
+    }
+  }
 }
