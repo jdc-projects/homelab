@@ -162,6 +162,12 @@ resource "kubernetes_manifest" "sentry_clickhouse" {
   lifecycle {
     prevent_destroy = true
   }
+
+  wait {
+    fields = {
+      "status.status" = "Completed"
+    }
+  }
 }
 
 resource "kubernetes_service" "clickhouse" {

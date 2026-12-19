@@ -106,4 +106,11 @@ resource "kubernetes_manifest" "knative_serving" {
     "metadata.labels",
     "metadata.annotations",
   ]
+
+  wait {
+    condition {
+      type   = "Ready"
+      status = "True"
+    }
+  }
 }

@@ -159,9 +159,9 @@ resource "kubernetes_manifest" "erpnext_db" {
   }
 
   wait {
-    fields = {
-      "status.currentPrimary" = "*"
-      "status.replicas"       = local.mariadb_replicas
+    condition {
+      type   = "Ready"
+      status = "True"
     }
   }
 

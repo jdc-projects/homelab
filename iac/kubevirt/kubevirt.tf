@@ -95,18 +95,21 @@ resource "kubernetes_manifest" "kubevirt_instance" {
       workloadUpdateStrategy = {}
     }
   }
-}
 
-resource "null_resource" "kubevirt_readiness_check" {
-  provisioner "local-exec" {
-    command = <<-EOF
-      kubectl -n ${kubernetes_manifest.kubevirt_instance.manifest.metadata.namespace} wait kubevirt ${kubernetes_manifest.kubevirt_instance.manifest.metadata.name} --timeout 5m --for condition=Available
-    EOF
-  }
+  wait {
+    condition {
+      type   = "Available"
+      status = "True"
+    }
 
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_manifest.kubevirt_instance
-    ]
+    condition {
+      type   = "Progressing"
+      status = "False"
+    }
+
+    condition {
+      type   = "Degraded"
+      status = "False"
+    }
   }
 }

@@ -234,6 +234,13 @@ resource "kubernetes_manifest" "kafka" {
   lifecycle {
     prevent_destroy = true
   }
+
+  wait {
+    condition {
+      type   = "Ready"
+      status = "True"
+    }
+  }
 }
 
 resource "kubernetes_manifest" "kafka_node_pool" {

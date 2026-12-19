@@ -71,7 +71,25 @@ resource "kubernetes_manifest" "otel_collector" {
         }
       }
 
+      # The operator turns the health_check extension below into readiness and
+      # liveness probes. Exporters keep long-lived connections, so give the
+      # Service time to move over. (Native sleep: the image has no shell.)
+      lifecycle = {
+        preStop = {
+          sleep = {
+            seconds = 5
+          }
+        }
+      }
+
       config = {
+        extensions = {
+          health_check = {
+            endpoint = "0.0.0.0:13133"
+            path     = "/" # the operator adds this default; spelled out to avoid a diff
+          }
+        }
+
         receivers = {
           otlp = {
             protocols = {
@@ -198,6 +216,8 @@ resource "kubernetes_manifest" "otel_collector" {
         }
 
         service = {
+          extensions = ["health_check"]
+
           pipelines = {
             traces = {
               receivers  = ["otlp"]
@@ -212,6 +232,13 @@ resource "kubernetes_manifest" "otel_collector" {
           }
         }
       }
+    }
+  }
+
+  wait {
+    condition {
+      type   = "Ready"
+      status = "True"
     }
   }
 }

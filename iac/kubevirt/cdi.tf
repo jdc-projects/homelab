@@ -16,6 +16,8 @@ resource "kubernetes_manifest" "cdi_instance" {
       }
       # Component resources, from observed usage: requests ~ 7-day p95,
       # limits ~ 1.5x the 30-day peak. Patches are applied by the operator.
+      # Keep this order: the operator rewrites the list into it, and any other
+      # order is a permanent diff that then fails to apply (field conflict).
       customizeComponents = {
         patches = [
           {
@@ -26,15 +28,15 @@ resource "kubernetes_manifest" "cdi_instance" {
           },
           {
             resourceType = "Deployment"
-            resourceName = "cdi-deployment"
-            type         = "strategic"
-            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-deployment", resources = { requests = { cpu = "50m", memory = "192Mi" }, limits = { cpu = "1500m", memory = "384Mi" } } }] } } } })
-          },
-          {
-            resourceType = "Deployment"
             resourceName = "cdi-uploadproxy"
             type         = "strategic"
             patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-uploadproxy", resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "200m", memory = "128Mi" } } }] } } } })
+          },
+          {
+            resourceType = "Deployment"
+            resourceName = "cdi-deployment"
+            type         = "strategic"
+            patch        = jsonencode({ spec = { template = { spec = { containers = [{ name = "cdi-deployment", resources = { requests = { cpu = "50m", memory = "192Mi" }, limits = { cpu = "1500m", memory = "384Mi" } } }] } } } })
           },
         ]
       }
@@ -57,19 +59,22 @@ resource "kubernetes_manifest" "cdi_instance" {
       }
     }
   }
-}
 
-resource "null_resource" "cdi_readiness_check" {
-  provisioner "local-exec" {
-    command = <<-EOF
-      kubectl wait cdi ${kubernetes_manifest.cdi_instance.manifest.metadata.name} --timeout 5m --for condition=Available
-    EOF
-  }
+  wait {
+    condition {
+      type   = "Available"
+      status = "True"
+    }
 
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_manifest.cdi_instance
-    ]
+    condition {
+      type   = "Progressing"
+      status = "False"
+    }
+
+    condition {
+      type   = "Degraded"
+      status = "False"
+    }
   }
 }
 
