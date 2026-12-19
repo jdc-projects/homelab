@@ -48,10 +48,17 @@ resource "kubernetes_deployment" "cloudflare_ddns_deployment" {
         labels = {
           app = "cloudflare-ddns"
         }
+
+        # Rolls the pod when its config changes: the new pod has to be ready
+        # before the old one goes (replace_triggered_by deleted it first).
+        annotations = {
+          "checksum/config" = nonsensitive(sha256(jsonencode([kubernetes_secret.cloudflare_ddns_env.data, kubernetes_config_map.cloudflare_ddns_env.data])))
+        }
       }
 
       spec {
         container {
+          # No probes: a timer loop with no endpoint; it exits (and restarts) on failure.
           image = "favonia/cloudflare-ddns:1.16.2"
           name  = "cloudflare-ddns"
 
@@ -81,12 +88,5 @@ resource "kubernetes_deployment" "cloudflare_ddns_deployment" {
         }
       }
     }
-  }
-
-  lifecycle {
-    replace_triggered_by = [
-      kubernetes_secret.cloudflare_ddns_env,
-      kubernetes_config_map.cloudflare_ddns_env,
-    ]
   }
 }

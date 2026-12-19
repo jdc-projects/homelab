@@ -31,6 +31,40 @@ resource "kubernetes_deployment" "whoami" {
           image = "traefik/whoami:v1.12.0"
           name  = "whoami"
 
+          # Holds the other two probes off until the app is up (max 30s).
+          startup_probe {
+            http_get {
+              path = "/health"
+              port = 80
+            }
+
+            period_seconds    = 2
+            timeout_seconds   = 2
+            failure_threshold = 15
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/health"
+              port = 80
+            }
+
+            period_seconds    = 5
+            timeout_seconds   = 3
+            failure_threshold = 3
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/health"
+              port = 80
+            }
+
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 6
+          }
+
           resources {
             requests = {
               cpu    = "10m"
