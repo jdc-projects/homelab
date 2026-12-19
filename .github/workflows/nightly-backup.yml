@@ -67,7 +67,7 @@ jobs:
       - name: "Delete failed backups"
         if: steps.get-failed-backups-to-delete.outputs.failed-backups-to-delete != ''
         run: velero delete backup ${{ steps.get-failed-backups-to-delete.outputs.failed-backups-to-delete }} --confirm
-      # Online backups of the MariaDBs set up with iac/modules/mariadb-nightly-backup,
+      # Online backups of the MariaDBs set up with iac/modules/mariadb,
       # just before velero copies their backup volumes. A failure doesn't hold up
       # the velero backup (it then copies the previous night's); check-backup-success
       # reports it.

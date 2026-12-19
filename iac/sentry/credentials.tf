@@ -1,42 +1,10 @@
-resource "random_password" "sentry_db_password" {
-  length  = 32
-  special = false
-}
-
 resource "random_password" "sentry_admin_password" {
   length  = 32
   special = false
 }
 
-resource "random_password" "rustfs_username" {
-  length  = 16
-  special = false
-  upper   = false
-}
-
-resource "random_password" "rustfs_password" {
-  length  = 32
-  special = false
-}
-
-# Credentials consumed by the CNPG Cluster (bootstrap.initdb.secret) and by the
-# Sentry chart (externalPostgresql.existingSecret, key "password").
-resource "kubernetes_secret" "sentry_db_credentials" {
-  metadata {
-    name      = "sentry-db-credentials"
-    namespace = local.ns
-  }
-
-  data = {
-    username = "sentry"
-    password = random_password.sentry_db_password.result
-  }
-}
-
-# RustFS credentials, consumed two ways:
-#  - env_from in the mc bucket-provisioning Job (RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY).
-#  - the Sentry chart's filestore.s3.existingSecret (keys s3-access-key-id /
-#    s3-secret-access-key, the chart's defaults).
+# RustFS credentials for the Sentry chart's filestore.s3.existingSecret (these
+# keys are the chart's defaults).
 resource "kubernetes_secret" "sentry_rustfs" {
   metadata {
     name      = "sentry-rustfs"
@@ -44,10 +12,8 @@ resource "kubernetes_secret" "sentry_rustfs" {
   }
 
   data = {
-    RUSTFS_ACCESS_KEY    = random_password.rustfs_username.result
-    RUSTFS_SECRET_KEY    = random_password.rustfs_password.result
-    s3-access-key-id     = random_password.rustfs_username.result
-    s3-secret-access-key = random_password.rustfs_password.result
+    s3-access-key-id     = module.rustfs.access_key
+    s3-secret-access-key = module.rustfs.secret_key
   }
 }
 

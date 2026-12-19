@@ -73,7 +73,7 @@ resource "helm_release" "loki" {
           chunks: "${local.loki_rustfs_bucket_chunks}"
           ruler: "${local.loki_rustfs_bucket_ruler}"
         s3:
-          endpoint: http://rustfs-svc:9000
+          endpoint: http://${module.loki_rustfs.endpoint}
           region: us-east-1
           insecure: true
           s3ForcePathStyle: true
@@ -166,11 +166,11 @@ resource "helm_release" "loki" {
     },
     {
       name  = "loki.storage.s3.accessKeyId"
-      value = random_password.loki_rustfs_root_username.result
+      value = module.loki_rustfs.access_key
     },
     {
       name  = "loki.storage.s3.secretAccessKey"
-      value = random_password.loki_rustfs_root_password.result
+      value = module.loki_rustfs.secret_key
     },
     # The chart gives the canary credentials only when loki.auth_enabled is
     # true. It is false here and the gateway's basic auth is what stands in
@@ -186,5 +186,5 @@ resource "helm_release" "loki" {
     },
   ]
 
-  depends_on = [kubernetes_job.loki_rustfs_provision]
+  depends_on = [module.loki_rustfs]
 }

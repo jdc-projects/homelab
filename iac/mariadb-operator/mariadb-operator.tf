@@ -1,6 +1,7 @@
 locals {
   chart_repository = "oci://ghcr.io/mariadb-operator/charts"
-  chart_version    = "26.6.0"
+  # Bump operator_image in iac/modules/mariadb with it.
+  chart_version = "26.6.0"
 }
 
 resource "helm_release" "mariadb_operator_crds" {

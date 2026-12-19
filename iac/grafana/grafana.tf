@@ -67,10 +67,10 @@ resource "kubernetes_manifest" "grafana_deployment" {
 
         database = {
           type     = "postgres"
-          host     = "${kubernetes_manifest.grafana_db.manifest.metadata.name}-rw:5432"
-          name     = kubernetes_manifest.grafana_db.manifest.spec.bootstrap.initdb.database
-          user     = random_password.grafana_db_username.result
-          password = random_password.grafana_db_password.result
+          host     = "${module.db.host}:5432"
+          name     = module.db.database
+          user     = module.db.username
+          password = module.db.password
         }
       }
 
@@ -151,4 +151,3 @@ module "grafana_ingress" {
   existing_service_name      = "${kubernetes_manifest.grafana_deployment.manifest.metadata.name}-service"
   existing_service_namespace = kubernetes_manifest.grafana_deployment.manifest.metadata.namespace
 }
-

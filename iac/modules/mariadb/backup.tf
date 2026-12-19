@@ -7,7 +7,7 @@ locals {
 
 resource "kubernetes_persistent_volume_claim" "backup" {
   metadata {
-    name      = "${var.mariadb_name}-nightly-backup"
+    name      = "${var.name}-nightly-backup"
     namespace = var.namespace
   }
 
@@ -38,7 +38,7 @@ resource "kubernetes_manifest" "backup" {
     kind       = "PhysicalBackup"
 
     metadata = {
-      name      = "${var.mariadb_name}-nightly"
+      name      = "${var.name}-nightly"
       namespace = var.namespace
 
       labels = merge(local.velero_exclude, {
@@ -48,7 +48,7 @@ resource "kubernetes_manifest" "backup" {
 
     spec = {
       mariaDbRef = {
-        name = var.mariadb_name
+        name = var.name
       }
 
       # Excludes the backup Jobs too. Restored, a Job runs again, and its
@@ -65,7 +65,7 @@ resource "kubernetes_manifest" "backup" {
       }
 
       target       = "PreferReplica"
-      maxRetention = var.max_retention
+      maxRetention = var.backup_max_retention
 
       storage = {
         volume = {

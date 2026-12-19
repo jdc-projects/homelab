@@ -6,8 +6,8 @@ by a dedicated Valkey release, exposed at `cap.<server_base_domain>`.
 
 ## Layout
 
-- `valkey.tf` — dedicated `valkey` Helm release (state store; service DNS
-  `valkey:6379`). Mirrors `iac/outline/valkey.tf`.
+- `valkey.tf` — dedicated Valkey from `iac/modules/valkey` (state store; service DNS
+  `valkey:6379`), backed up and never evicting.
 - `cap.tf` — `ADMIN_KEY` secret (random), the `cap` Deployment
   (`tiago2/cap:3.1.9`, port 3000, UID/fsGroup 1000, GeoIP PVC at
   `/usr/src/app/data`).

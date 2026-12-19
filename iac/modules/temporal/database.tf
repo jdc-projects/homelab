@@ -1,100 +1,32 @@
-resource "kubernetes_manifest" "temporal_db" {
-  manifest = {
-    apiVersion = "postgresql.cnpg.io/v1"
-    kind       = "Cluster"
+module "db" {
+  source = "../postgres"
 
-    metadata = {
-      name      = "${var.name_prefix}-db"
-      namespace = var.namespace
+  namespace = var.namespace
+  name      = "${var.name_prefix}-db"
 
-      annotations = {
-        "cnpg.io/hibernation" = var.is_db_hibernate ? "on" : "off"
-      }
-    }
+  database                = "temporal"
+  owner                   = "temporal"
+  credentials_secret_name = "${var.name_prefix}-db-credentials"
 
-    spec = {
-      imageName = var.db_image
+  instances    = var.db_instances
+  image        = var.db_image
+  is_hibernate = var.is_db_hibernate
+}
 
-      instances = var.db_instances
+# For deployments that predate the shared postgres module.
+moved {
+  from = kubernetes_manifest.temporal_db
+  to   = module.db.kubernetes_manifest.cluster
+}
 
-      postgresql = {
-        parameters = {
-          shared_buffers = "128MB"
-        }
-      }
+moved {
+  from = random_password.temporal_db_password
+  to   = module.db.random_password.password[0]
+}
 
-      bootstrap = {
-        initdb = {
-          database = "temporal"
-          owner    = "temporal"
-          secret = {
-            name = kubernetes_secret.temporal_db_credentials.metadata[0].name
-          }
-        }
-      }
-
-      storage = {
-        storageClass = "openebs-zfs-localpv-random"
-        size         = "5Gi"
-
-        pvcTemplate = {
-          accessModes = ["ReadWriteOnce"]
-        }
-      }
-
-      backup = {
-        volumeSnapshot = {
-          className = "openebs-zfs-localpv"
-        }
-      }
-
-      resources = {
-        requests = {
-          cpu    = "250m"
-          memory = "512Mi"
-        }
-        limits = {
-          cpu    = "500m"
-          memory = "1Gi"
-        }
-      }
-
-      primaryUpdateStrategy = "unsupervised"
-      primaryUpdateMethod   = "switchover"
-
-      logLevel = "info"
-
-      monitoring = {
-        enablePodMonitor = true
-      }
-    }
-  }
-
-  field_manager {
-    force_conflicts = true
-  }
-
-  computed_fields = [
-    "metadata.labels",
-    "metadata.annotations",
-    "spec.postgresql.parameters",
-    "spec.monitoring",
-  ]
-
-  wait {
-    fields = var.is_db_hibernate ? {
-      "status.phase"                                = "Cluster in healthy state"
-      "status.danglingPVC[${var.db_instances - 1}]" = "*"
-      } : {
-      "status.phase"                               = "Cluster in healthy state"
-      "status.readyInstances"                      = var.db_instances
-      "status.healthyPVC[${var.db_instances - 1}]" = "*"
-    }
-  }
-
-  lifecycle {
-    prevent_destroy = true
-  }
+moved {
+  from = kubernetes_secret.temporal_db_credentials
+  to   = module.db.kubernetes_secret.credentials[0]
 }
 
 # Without OpenSearch, Temporal keeps its visibility data in a second database.
@@ -117,7 +49,7 @@ resource "kubernetes_manifest" "temporal_visibility_db" {
       owner = "temporal"
 
       cluster = {
-        name = kubernetes_manifest.temporal_db.manifest.metadata.name
+        name = module.db.name
       }
     }
   }

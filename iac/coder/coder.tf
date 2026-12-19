@@ -16,7 +16,7 @@ resource "kubernetes_secret" "coder_db_url" {
   }
 
   data = {
-    url = "postgresql://${random_password.coder_db_username.result}:${random_password.coder_db_password.result}@${kubernetes_manifest.coder_db.manifest.metadata.name}-rw:5432/coder?sslmode=disable"
+    url = "postgresql://${module.db.username}:${module.db.password}@${module.db.host}:5432/coder?sslmode=disable"
   }
 }
 
@@ -241,7 +241,7 @@ resource "helm_release" "coder" {
   ]
 
   depends_on = [
-    kubernetes_manifest.coder_db,
+    module.db,
     kubernetes_secret.coder_db_url,
     kubernetes_secret.coder_oidc,
     keycloak_openid_client.coder,

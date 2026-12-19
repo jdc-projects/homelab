@@ -12,7 +12,7 @@ resource "kubernetes_config_map" "outline_env" {
     NODE_ENV                     = "production"
     URL                          = "https://${local.outline_domain}"
     PORT                         = 3000
-    AWS_ACCESS_KEY_ID            = random_password.rustfs_root_username.result
+    AWS_ACCESS_KEY_ID            = module.rustfs.access_key
     AWS_REGION                   = "us-east-1"
     AWS_S3_UPLOAD_BUCKET_URL     = "https://${local.rustfs_domain}/${local.rustfs_bucket_name}"
     AWS_S3_ACCELERATE_URL        = "https://${local.rustfs_domain}/${local.rustfs_bucket_name}"
@@ -49,7 +49,7 @@ resource "kubernetes_config_map" "outline_env" {
     # Must use the redis:// scheme: Valkey speaks the Redis wire protocol, and
     # Outline >= 1.12's ioredis no longer accepts the valkey:// scheme (it
     # misparses it as a unix socket path -> connect ENOENT //valkey:6379).
-    REDIS_URL  = "redis://${helm_release.valkey.name}:6379"
+    REDIS_URL  = module.valkey.url
     SENTRY_DSN = local.sentry_dsn
   }
 }
@@ -63,8 +63,8 @@ resource "kubernetes_secret" "outline_env" {
   data = {
     SECRET_KEY            = random_id.outline_secret_key.hex
     UTILS_SECRET          = random_id.outline_utils_secret.hex
-    DATABASE_URL          = "postgresql://${random_password.outline_db_username.result}:${random_password.outline_db_password.result}@${kubernetes_manifest.outline_db.manifest.metadata.name}-rw:5432/${kubernetes_manifest.outline_db.manifest.spec.bootstrap.initdb.database}"
-    AWS_SECRET_ACCESS_KEY = random_password.rustfs_root_password.result
+    DATABASE_URL          = "postgresql://${module.db.username}:${module.db.password}@${module.db.host}:5432/${module.db.database}"
+    AWS_SECRET_ACCESS_KEY = module.rustfs.secret_key
     OIDC_CLIENT_SECRET    = random_password.keycloak_client_secret.result
     SMTP_PASSWORD         = var.smtp_password
   }

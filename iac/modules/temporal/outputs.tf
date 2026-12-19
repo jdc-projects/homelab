@@ -4,6 +4,6 @@ output "service_host" {
 }
 
 output "db_cluster_name" {
-  value       = kubernetes_manifest.temporal_db.manifest.metadata.name
+  value       = module.db.name
   description = "CNPG cluster name for the Temporal database."
 }

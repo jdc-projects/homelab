@@ -139,8 +139,8 @@ resource "kubernetes_job" "erpnext_migrate" {
   # hosts, so those have to exist; the site itself may not yet.
   depends_on = [
     kubernetes_persistent_volume_claim.erpnext_sites,
-    helm_release.valkey,
-    kubernetes_manifest.erpnext_db,
+    module.valkey,
+    module.db,
   ]
 }
 

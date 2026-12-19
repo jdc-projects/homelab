@@ -21,7 +21,7 @@ resource "kubernetes_secret" "cap_env" {
 
   data = {
     ADMIN_KEY = random_password.cap_admin_key.result
-    REDIS_URL = "redis://valkey:6379"
+    REDIS_URL = module.valkey.url
     # Cap matches CORS origins by exact string only (no wildcards/regex), so a
     # global allow-all is the safe default; lock each site key to its concrete
     # origin in the dashboard (Configuration tab) instead. See README.md.

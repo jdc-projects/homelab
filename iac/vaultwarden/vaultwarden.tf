@@ -37,7 +37,7 @@ resource "kubernetes_secret" "vaultwarden_env" {
   data = {
     SMTP_PASSWORD         = var.smtp_password
     ADMIN_TOKEN           = random_password.vaultwarden_admin_token.result
-    DATABASE_URL          = "postgresql://${random_password.vaultwarden_db_username.result}:${random_password.vaultwarden_db_password.result}@${kubernetes_manifest.vaultwarden_db.manifest.metadata.name}-rw:5432/${kubernetes_manifest.vaultwarden_db.manifest.spec.bootstrap.initdb.database}"
+    DATABASE_URL          = "postgresql://${module.db.username}:${module.db.password}@${module.db.host}:5432/${module.db.database}"
     PUSH_INSTALLATION_ID  = var.vaultwarden_push_installation_id
     PUSH_INSTALLATION_KEY = var.vaultwarden_push_installation_key
   }

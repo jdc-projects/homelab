@@ -1,9 +1,30 @@
 # Shared OpenTofu modules
 
-Shared modules under `iac/modules/` — `ingress`, `temporal`, `grafana-dashboard`, `mariadb-nightly-backup` — that are
-consumed by the service root modules in this repo and (optionally) from other repos.
+Shared modules under `iac/modules/`, used by the service root modules in this repo and
+(optionally) from other repos:
 
-`valkey/` is not a module: it holds a Helm post-render script shared by the Valkey releases.
+| Module | Gives you |
+|---|---|
+| [`postgres`](#postgres) | A CloudNativePG database |
+| [`mariadb`](#mariadb) | A MariaDB that stays up through the nightly backup |
+| [`valkey`](#valkey) | A Valkey (Redis) that keeps its data across restarts |
+| [`rustfs`](#rustfs) | S3 object storage with its buckets created |
+| [`ingress`](#ingress) | A public hostname, with optional login |
+| [`grafana-dashboard`](#grafana-dashboard) | Dashboards from JSON |
+| [`temporal`](#temporal) | A Temporal cluster with its own database |
+
+## Conventions
+
+For the four data stores:
+
+- **Sizing defaults are floors.** They suit a small app. Size up from usage
+  (`docs/resource-sizing.md`), and go lower only if usage data supports it. Nothing enforces this.
+- **Image and chart versions are module defaults**, so a bump is one edit. It rolls out to
+  each app the next time that app is applied. An app can pin its own.
+- **Changing a module never rotates a live password**: the generated ones ignore changes to their
+  settings. To rotate one on purpose, use `tofu apply -replace=...`.
+- **`prevent_destroy`** guards the Postgres, MariaDB and RustFS data. It stops a plan that would
+  replace them, but not one where the whole module block was removed.
 
 ## Consuming from another repo
 
@@ -113,9 +134,7 @@ namespace. Optionally exposes the UI via the `ingress` module.
 
 ### Coupling notes
 
-- Uses CloudNativePG with hardcoded storage class `openebs-zfs-localpv-random` and snapshot
-  class `openebs-zfs-localpv` — homelab-specific.
-- `enablePodMonitor = true` on the DB assumes the prometheus-operator CRD is installed.
+- The database comes from the `postgres` module (see its notes).
 - Without `es_host`, visibility data goes in a second database, `temporal_visibility`, created
   with a CloudNativePG `Database` resource.
 - The optional UI ingress is built by the `ingress` module (see its coupling notes). By
@@ -185,71 +204,133 @@ Required: `namespace`, `dashboards` (map of name -> dashboard JSON string).
 
 Full reference: [`grafana-dashboard/variables.tf`](grafana-dashboard/variables.tf).
 
-## `mariadb-nightly-backup`
+---
 
-Keeps a mariadb-operator `MariaDB` up through the nightly backup. Use it for every MariaDB;
-without it, the nightly backup stops the database fully while velero snapshots it.
+## `postgres`
 
-- `.github/workflows/nightly-backup.yml` (via `utils/mariadb-nightly-backup.sh`) asks the
-  module's `PhysicalBackup` for an online backup to its volume just before velero starts,
-  and fails the run if one fails. It finds them by the label `homelab.jdc/nightly-backup=true`.
-- Velero copies only that volume. The outputs label the CR, its data volumes and
-  everything the operator creates for it, so velero skips them, and
-  `utils/discover-hibernate-matrix.sh` then leaves the database running.
-- After a restore, Tofu recreates the CR and the operator rebuilds it from the latest
-  backup on the volume (`bootstrapFrom`). Backups older than `max_retention` are deleted by
-  each new backup.
-
-### Coupling notes
-
-- Needs mariadb-operator (26.6.0 tested) and the homelab's nightly workflow; the default
-  storage classes are the homelab's.
-- `bootstrapFrom` only acts when the MariaDB is created. To move an existing MariaDB onto
-  the module, it has to be rebuilt once: take a one-off `PhysicalBackup` to the module's
-  volume, delete that `PhysicalBackup` (its Job's pod holds a data volume), check nothing
-  was written since (`@@gtid_current_pos` against the backup's GTID), delete the MariaDB
-  CR and then its `storage-<name>-<n>` PVCs, and apply. See `iac/erpnext/mariadb.tf`.
-- A velero backup taken before the move holds the data volumes, not the backup volume.
-  To restore one, apply that module once without `bootstrapFrom`, so the operator adopts
-  the restored volumes; put it back afterwards.
-
-### Snippet
+A CloudNativePG cluster with generated credentials, metrics and a wait until it is healthy. Its
+volumes are in the nightly velero backup; the `Cluster` resource itself isn't, as Tofu recreates it.
 
 ```hcl
-module "db_nightly_backup" {
-  source = "../modules/mariadb-nightly-backup"
+module "db" {
+  source = "../modules/postgres"
 
-  namespace    = "example"
-  mariadb_name = "example-db"
-  data_size    = "10Gi"
-  backup_size  = "2Gi"
+  namespace = kubernetes_namespace.example.metadata[0].name
+  name      = "example-db"
+
+  is_hibernate = var.is_db_hibernate
 }
 
-resource "kubernetes_manifest" "db" {
-  manifest = {
-    apiVersion = "k8s.mariadb.com/v1alpha1"
-    kind       = "MariaDB"
-    metadata = {
-      name      = "example-db"
-      namespace = "example"
-      labels    = module.db_nightly_backup.labels
-    }
-    spec = {
-      bootstrapFrom   = module.db_nightly_backup.bootstrap_from
-      inheritMetadata = module.db_nightly_backup.inherit_metadata
-      storage         = module.db_nightly_backup.storage
-      # ...
-    }
-  }
+# postgresql://${module.db.username}:${module.db.password}@${module.db.host}:5432/${module.db.database}
+```
+
+- Credentials: by default they are generated here and are in the outputs and the secret
+  `db-credentials`. With `do_generate_credentials = false`, CloudNativePG makes them instead, in the
+  secret `<name>-app`, and they stay out of the Tofu state.
+- A second database in one namespace needs its own `credentials_secret_name`.
+- Needs the `cloudnative-pg` and `prometheus-operator` CRDs.
+
+Full reference: [`postgres/variables.tf`](postgres/variables.tf), [`postgres/outputs.tf`](postgres/outputs.tf).
+
+---
+
+## `mariadb`
+
+A replicated mariadb-operator `MariaDB` with its root password, metrics and online nightly backup.
+
+```hcl
+module "db" {
+  source = "../modules/mariadb"
+
+  namespace = kubernetes_namespace.example.metadata[0].name
+  name      = "example-db"
+
+  size        = "10Gi"
+  backup_size = "2Gi"
+
+  is_new = true # first apply only
 }
 ```
 
-`storage` is complete on purpose: given a partial `volumeClaimTemplate`, the operator
-replaces it and drops the label, so data volumes made later would be backed up.
+**`is_new` is for the first apply only.** Remove it and apply again once the database exists (nothing
+restarts); plans warn until you do. It stops the database looking for a backup to restore, which a new
+one doesn't have. Left on, a rebuild after a disaster would give you an empty database.
 
-### Variables
+How the backup works:
 
-Required: `namespace`, `mariadb_name`, `data_size`, `backup_size`. Optional:
-`data_storage_class_name`, `backup_storage_class_name`, `max_retention` (default `168h`).
+- `.github/workflows/nightly-backup.yml` (via `utils/mariadb-nightly-backup.sh`) asks the module's
+  `PhysicalBackup` for an online backup to its volume just before velero starts, and fails the run
+  if one fails. It finds them by the label `homelab.jdc/nightly-backup=true`.
+- Velero copies only that volume. It skips the CR, its data volumes and everything the operator
+  creates for it, so `utils/discover-hibernate-matrix.sh` leaves the database running.
+- After a restore, Tofu recreates the CR and the operator rebuilds it from the latest backup on the
+  volume (`bootstrapFrom`). Each new backup deletes those older than `backup_max_retention`.
 
-Full reference: [`mariadb-nightly-backup/variables.tf`](mariadb-nightly-backup/variables.tf).
+Notes:
+
+- Don't put `depends_on` on the module: it looks up the existing database while planning.
+- Needs mariadb-operator (26.6.0 tested) and the nightly workflow. When upgrading the operator, bump
+  `operator_image` to match.
+- A second database in one namespace needs its own `root_password_secret_name` and
+  `metrics_password_secret_name`.
+- `bootstrapFrom` only acts when the MariaDB is created. To move an existing MariaDB onto the module,
+  it has to be rebuilt once: take a one-off `PhysicalBackup` to the module's volume, delete that
+  `PhysicalBackup` (its Job's pod holds a data volume), check nothing was written since
+  (`@@gtid_current_pos` against the backup's GTID), delete the MariaDB CR and then its
+  `storage-<name>-<n>` PVCs, and apply.
+- ERPNext moved onto this on 2026-12-17. A velero backup from before then holds the data volumes, not
+  the backup volume. To restore one, apply that module once with `is_new = true`, so the operator adopts the
+  restored volumes; remove it afterwards.
+
+Full reference: [`mariadb/variables.tf`](mariadb/variables.tf), [`mariadb/outputs.tf`](mariadb/outputs.tf).
+
+---
+
+## `valkey`
+
+A single Valkey with a data volume and metrics, and no password. A restart takes a few seconds.
+
+```hcl
+module "valkey" {
+  source = "../modules/valkey"
+
+  namespace = kubernetes_namespace.example.metadata[0].name
+}
+
+# module.valkey.url = redis://valkey:6379
+```
+
+The defaults suit a cache, queue or session store: the volume isn't backed up, and at 75% of the
+memory limit it evicts keys that have a TTL. If it is the app's main data store, set
+`storage_class_name = "openebs-zfs-localpv-random"` and `maxmemory_policy = "noeviction"` (see
+`iac/cap/valkey.tf`).
+
+`postrender.sh` patches the chart's output, and needs mikefarah/yq v4 wherever Tofu runs.
+
+Full reference: [`valkey/variables.tf`](valkey/variables.tf), [`valkey/outputs.tf`](valkey/outputs.tf).
+
+---
+
+## `rustfs`
+
+A single RustFS server with generated credentials, and a job that creates the buckets. Use
+`depends_on = [module.rustfs]` on an app that needs its buckets to exist when it starts.
+
+```hcl
+module "rustfs" {
+  source = "../modules/rustfs"
+
+  namespace = kubernetes_namespace.example.metadata[0].name
+  buckets   = ["uploads"]
+  size      = "10Gi"
+}
+```
+
+- The namespace needs a `LimitRange` with container defaults (copy `iac/tempo/limit-range.tf`): the
+  chart sets no resources on its init container.
+- One per namespace: the names are fixed.
+- The volume is backed up by default. For disposable data use a `*-no-backup` storage class.
+- For public access, put the `ingress` module in front of `service_name`, and use
+  `extra_provision_commands` for CORS or anonymous reads (see `iac/outline/rustfs.tf`).
+
+Full reference: [`rustfs/variables.tf`](rustfs/variables.tf), [`rustfs/outputs.tf`](rustfs/outputs.tf).

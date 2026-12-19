@@ -1,0 +1,214 @@
+terraform {
+  required_providers {
+    helm = {
+      source = "hashicorp/helm"
+    }
+    kubernetes = {
+      source = "hashicorp/kubernetes"
+    }
+    random = {
+      source = "hashicorp/random"
+    }
+  }
+}
+
+locals {
+  # The chart names its Service <fullname>-svc.
+  service_name = "rustfs-svc"
+  port         = 9000
+}
+
+# Root credentials, used both to run the server and by the app directly
+# (single-tenant homelab -> no separate readwrite app user).
+resource "random_password" "username" {
+  length  = 16
+  numeric = false
+  special = false
+  upper   = false
+
+  # A changed default here must never rotate live credentials.
+  lifecycle {
+    ignore_changes = all
+  }
+}
+
+resource "random_password" "password" {
+  length  = 32
+  special = false
+
+  # As above.
+  lifecycle {
+    ignore_changes = all
+  }
+}
+
+# Separate from the chart, so removing the release can't delete it.
+resource "kubernetes_persistent_volume_claim" "rustfs" {
+  metadata {
+    name      = var.pvc_name
+    namespace = var.namespace
+  }
+
+  spec {
+    access_modes       = ["ReadWriteOnce"]
+    storage_class_name = var.storage_class_name
+
+    resources {
+      requests = {
+        storage = var.size
+      }
+    }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+
+    ignore_changes = [spec[0].selector]
+  }
+}
+
+resource "helm_release" "rustfs" {
+  name      = "rustfs"
+  namespace = var.namespace
+
+  repository = "https://charts.rustfs.com/"
+  chart      = "rustfs"
+  version    = var.chart_version
+
+  timeout = 300
+
+  values = [
+    yamlencode({
+      # Keeps the Service's name fixed.
+      fullnameOverride = "rustfs"
+
+      mode = {
+        # Single node, single disk.
+        standalone = {
+          enabled = true
+
+          existingClaim = {
+            dataClaim = kubernetes_persistent_volume_claim.rustfs.metadata[0].name
+          }
+
+          # One writer on one volume, so stop-then-start either way. Unlike the
+          # chart's maxUnavailable = 1, Recreate makes Helm wait for the pod.
+          strategy = {
+            type          = "Recreate"
+            rollingUpdate = null
+          }
+        }
+
+        distributed = {
+          enabled = false
+        }
+      }
+
+      config = {
+        rustfs = {
+          # Log to stdout; this also skips the chart's separate logs PVC.
+          obs_log_directory = ""
+          region            = "us-east-1"
+        }
+      }
+
+      # To expose it, put the ingress module in front of service_name.
+      ingress = {
+        enabled = false
+      }
+
+      resources = var.resources
+
+      # By default every start re-checks the ownership of every file on the
+      # volume before any container runs (19s for Loki's).
+      podSecurityContext = {
+        fsGroupChangePolicy = "OnRootMismatch"
+      }
+
+      # Every second before ready is downtime, so check early and often.
+      readinessProbe = {
+        initialDelaySeconds = 1
+        periodSeconds       = 2
+      }
+    }),
+  ]
+
+  set_sensitive = [
+    {
+      name  = "secret.rustfs.access_key"
+      value = random_password.username.result
+    },
+    {
+      name  = "secret.rustfs.secret_key"
+      value = random_password.password.result
+    },
+  ]
+}
+
+# Creates the buckets. Uses mc (RustFS's documented S3 client), as the rustfs
+# binary has no bucket subcommands. Safe to re-run.
+resource "kubernetes_job" "provision" {
+  metadata {
+    name      = "rustfs-provision"
+    namespace = var.namespace
+  }
+
+  spec {
+    template {
+      metadata {}
+
+      spec {
+        restart_policy = "Never"
+
+        container {
+          image = var.mc_image
+          name  = "rustfs-provision"
+
+          command = [
+            "/bin/sh",
+            "-c",
+            join("", concat(
+              [
+                <<-EOT
+                  i=0
+                  until mc alias set rustfs http://${local.service_name}:${local.port} "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"; do
+                    i=$((i+1)); [ $i -ge 60 ] && echo "rustfs not ready, giving up" && exit 1
+                    echo "waiting for rustfs... ($i)"; sleep 2
+                  done
+                EOT
+              ],
+              [for bucket in var.buckets : "mc mb --ignore-existing rustfs/${bucket}\n"],
+              [var.extra_provision_commands],
+            ))
+          ]
+
+          env {
+            name  = "RUSTFS_ACCESS_KEY"
+            value = random_password.username.result
+          }
+
+          env {
+            name  = "RUSTFS_SECRET_KEY"
+            value = random_password.password.result
+          }
+        }
+      }
+    }
+
+    backoff_limit = 0
+  }
+
+  wait_for_completion = true
+
+  timeouts {
+    create = "5m"
+    update = "5m"
+  }
+
+  depends_on = [helm_release.rustfs]
+
+  # A new volume starts with no buckets.
+  lifecycle {
+    replace_triggered_by = [kubernetes_persistent_volume_claim.rustfs]
+  }
+}

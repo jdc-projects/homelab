@@ -168,6 +168,6 @@ resource "kubernetes_job" "openbao_bootstrap" {
 
   depends_on = [
     helm_release.openbao,
-    kubernetes_manifest.openbao_db,
+    module.db,
   ]
 }

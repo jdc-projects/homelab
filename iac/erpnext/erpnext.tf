@@ -69,15 +69,15 @@ resource "helm_release" "erpnext" {
         repository: "${local.erpnext_image_repo}"
         tag: "${local.erpnext_image_tag}"
 
-      dbHost: "${kubernetes_manifest.erpnext_db.manifest.metadata.name}-primary"
+      dbHost: "${module.db.host}"
       dbPort: 3306
       dbRootUser: "root"
-      dbExistingSecret: "${kubernetes_secret.mariadb_root_password.metadata[0].name}"
+      dbExistingSecret: "${module.db.root_password_secret_name}"
       dbExistingSecretPasswordKey: "password"
 
       externalRedis:
-        cache: "redis://${helm_release.valkey.name}:6379"
-        queue: "redis://${helm_release.valkey.name}:6379"
+        cache: "${module.valkey.url}"
+        queue: "${module.valkey.url}"
 
       mariadb-sts:
         enabled: false

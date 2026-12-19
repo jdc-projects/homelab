@@ -7,7 +7,7 @@ set -euo pipefail
 #   run-id - unique per run (e.g. the workflow run id). The operator starts a
 #            backup each time spec.schedule.onDemand changes to a new value.
 #
-# A MariaDB set up with iac/modules/mariadb-nightly-backup stays up through the
+# A MariaDB set up with iac/modules/mariadb stays up through the
 # nightly backup: its PhysicalBackup (labeled homelab.jdc/nightly-backup=true)
 # copies it online to a volume, and velero backs up only that volume. After a
 # restore, Tofu recreates the MariaDB and it rebuilds itself from the volume

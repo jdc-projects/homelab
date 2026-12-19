@@ -2,7 +2,7 @@
 #
 # Storage: an inline RustFS instance (this module) provides the S3 backend,
 # matching the per-service RustFS convention used by iac/outline and
-# iac/posthog. The bucket is created by kubernetes_job.rustfs_provision
+# iac/posthog. The bucket is created by module.rustfs
 # BEFORE this release installs (see depends_on below), so Tempo always starts
 # against an existing bucket. This avoids the bundled-MinIO chicken-and-egg
 # (bucket created by a post-install hook that only runs after Tempo pods are
@@ -39,7 +39,7 @@ resource "helm_release" "tempo" {
   namespace = kubernetes_namespace.tempo.metadata[0].name
 
   # Safe because the tempo-traces bucket is guaranteed to exist before this
-  # release installs (kubernetes_job.rustfs_provision in depends_on). Helm
+  # release installs (module.rustfs in depends_on). Helm
   # waits for all Tempo pods to be ready; no deadlock.
   wait    = true
   timeout = 600
@@ -62,11 +62,11 @@ resource "helm_release" "tempo" {
     },
     {
       name  = "storage.trace.s3.bucket"
-      value = local.rustfs_bucket_name
+      value = "tempo-traces"
     },
     {
       name  = "storage.trace.s3.endpoint"
-      value = "rustfs-svc:9000"
+      value = module.rustfs.endpoint
     },
     {
       name  = "storage.trace.s3.insecure"
@@ -181,17 +181,17 @@ resource "helm_release" "tempo" {
     # RustFS pattern.
     {
       name  = "storage.trace.s3.access_key"
-      value = random_password.rustfs_root_username.result
+      value = module.rustfs.access_key
     },
     {
       name  = "storage.trace.s3.secret_key"
-      value = random_password.rustfs_root_password.result
+      value = module.rustfs.secret_key
     },
   ]
 
   # Bucket must exist before Tempo installs, else Tempo crash-loops at startup
   # ("bucket does not exist") and helm --wait deadlocks.
-  depends_on = [kubernetes_job.rustfs_provision]
+  depends_on = [module.rustfs]
 
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [

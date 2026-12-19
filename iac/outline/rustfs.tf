@@ -6,113 +6,34 @@ locals {
   rustfs_domain = "assets-notes.${var.server_base_domain}"
 }
 
-# RustFS, the MinIO replacement. Outline uploads server-side over the public
-# assets-notes hostname (Traefik terminates TLS via the *.<base> wildcard cert);
-# browsers read public attachments directly from the same host.
-resource "helm_release" "rustfs" {
-  name = "rustfs"
-
-  repository = "https://charts.rustfs.com/"
-  chart      = "rustfs"
-  # 1.0.7 ships rustfs 1.0.7, which clears brotli CVE-2026-111497; renders
-  # the same objects as 0.9.0 apart from the image.
-  version = "1.0.7"
+# Outline uploads server-side over the public assets-notes hostname (Traefik
+# terminates TLS via the *.<base> wildcard cert); browsers read public attachments
+# directly from the same host.
+module "rustfs" {
+  source = "../modules/rustfs"
 
   namespace = kubernetes_namespace.outline.metadata[0].name
+  buckets   = [local.rustfs_bucket_name]
 
-  timeout = 300
+  # Anonymous download on public/*, so browsers read Outline attachments without
+  # auth (Outline 302-redirects public attachments to a direct S3 URL), and CORS
+  # for browser uploads.
+  extra_provision_commands = <<-EOT
+    mc anonymous set download rustfs/${local.rustfs_bucket_name}/public/*
+    # Outline uploads via browser presigned POST (cross-origin from the
+    # notes host). MinIO enabled permissive CORS by default; RustFS
+    # requires explicit PutBucketCors or the browser preflight fails.
+    printf '%s' '<CORSConfiguration><CORSRule><AllowedOrigin>https://${local.outline_domain}</AllowedOrigin><AllowedMethod>GET</AllowedMethod><AllowedMethod>PUT</AllowedMethod><AllowedMethod>POST</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><ExposeHeader>Content-Disposition</ExposeHeader><MaxAgeSeconds>3000</MaxAgeSeconds></CORSRule></CORSConfiguration>' > /tmp/cors.xml
+    mc cors set rustfs/${local.rustfs_bucket_name} /tmp/cors.xml
+  EOT
 
-  set = [
-    # Pin the fullname so the chart's Service name is deterministic: the chart
-    # names its main Service <fullname>-svc, referenced by the migrate job.
-    {
-      name  = "fullnameOverride"
-      value = "rustfs"
-    },
-    # Standalone single-node, single-disk - matches the previous MinIO topology.
-    {
-      name  = "mode.standalone.enabled"
-      value = "true"
-    },
-    {
-      name  = "mode.distributed.enabled"
-      value = "false"
-    },
-    {
-      name  = "mode.standalone.existingClaim.dataClaim"
-      value = kubernetes_persistent_volume_claim.rustfs.metadata[0].name
-    },
-    # Send logs to stdout; this also skips the chart's separate logs PVC.
-    {
-      name  = "config.rustfs.obs_log_directory"
-      value = ""
-    },
-    # Matches Outline's AWS_REGION.
-    {
-      name  = "config.rustfs.region"
-      value = "us-east-1"
-    },
-    # Disable the chart's own ingress; RustFS is exposed via the shared Traefik
-    # IngressRoute module (rustfs_ingress below).
-    {
-      name  = "ingress.enabled"
-      value = "false"
-    },
-    {
-      name  = "resources.requests.cpu"
-      value = "10m"
-    },
-    {
-      name  = "resources.requests.memory"
-      value = "128Mi"
-    },
-    {
-      name  = "resources.limits.cpu"
-      value = "200m"
-    },
-    {
-      name  = "resources.limits.memory"
-      value = "768Mi"
-    },
-  ]
+  size = "10Gi"
 
-  values = [
-    yamlencode({
-      mode = {
-        standalone = {
-          # One writer on one volume, so stop-then-start either way. Unlike the
-          # chart's maxUnavailable = 1, Recreate makes Helm wait for the pod.
-          strategy = {
-            type          = "Recreate"
-            rollingUpdate = null
-          }
-        }
-      }
-
-      # By default every start re-checks the ownership of every file on the
-      # volume before any container runs (19s for Loki's).
-      podSecurityContext = {
-        fsGroupChangePolicy = "OnRootMismatch"
-      }
-
-      # Every second before ready is downtime, so check early and often.
-      readinessProbe = {
-        initialDelaySeconds = 1
-        periodSeconds       = 2
-      }
-    }),
-  ]
-
-  set_sensitive = [
-    {
-      name  = "secret.rustfs.access_key"
-      value = random_password.rustfs_root_username.result
-    },
-    {
-      name  = "secret.rustfs.secret_key"
-      value = random_password.rustfs_root_password.result
-    },
-  ]
+  # From observed usage.
+  resources = {
+    requests = { cpu = "10m", memory = "128Mi" }
+    limits   = { cpu = "200m", memory = "768Mi" }
+  }
 }
 
 module "rustfs_ingress" {
@@ -124,6 +45,6 @@ module "rustfs_ingress" {
 
   target_port = 9000
 
-  existing_service_name      = "rustfs-svc" # fullnameOverride + chart's "-svc" suffix
-  existing_service_namespace = helm_release.rustfs.namespace
+  existing_service_name      = module.rustfs.service_name
+  existing_service_namespace = kubernetes_namespace.outline.metadata[0].name
 }

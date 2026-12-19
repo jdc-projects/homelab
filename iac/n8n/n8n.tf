@@ -20,7 +20,7 @@ resource "kubernetes_config_map" "n8n_env" {
     N8N_PERSONALIZATION_ENABLED       = "false"
     N8N_VERSION_NOTIFICATIONS_ENABLED = "false"
     N8N_TEMPLATES_ENABLED             = "true"
-    QUEUE_BULL_REDIS_HOST             = helm_release.valkey.name
+    QUEUE_BULL_REDIS_HOST             = module.valkey.host
     QUEUE_BULL_REDIS_PORT             = "6379"
     QUEUE_BULL_REDIS_DB               = "0"
     N8N_ADDITIONAL_NON_UI_ROUTES      = "auth"
@@ -52,11 +52,11 @@ resource "kubernetes_secret" "n8n_env" {
   data = {
     N8N_ENCRYPTION_KEY     = random_password.n8n_encryption_key.result
     DB_TYPE                = "postgresdb"
-    DB_POSTGRESDB_HOST     = "${kubernetes_manifest.n8n_db.manifest.metadata.name}-rw"
+    DB_POSTGRESDB_HOST     = module.db.host
     DB_POSTGRESDB_PORT     = "5432"
-    DB_POSTGRESDB_DATABASE = kubernetes_manifest.n8n_db.manifest.spec.bootstrap.initdb.database
-    DB_POSTGRESDB_USER     = random_password.n8n_db_username.result
-    DB_POSTGRESDB_PASSWORD = random_password.n8n_db_password.result
+    DB_POSTGRESDB_DATABASE = module.db.database
+    DB_POSTGRESDB_USER     = module.db.username
+    DB_POSTGRESDB_PASSWORD = module.db.password
     OIDC_CLIENT_SECRET     = random_password.keycloak_client_secret.result
   }
 }

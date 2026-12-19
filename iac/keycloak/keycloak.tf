@@ -20,11 +20,11 @@ resource "helm_release" "keycloak" {
   set_sensitive = [
     {
       name  = "database.password"
-      value = random_password.keycloak_db_password.result
+      value = module.db.password
     },
     {
       name  = "database.username"
-      value = random_password.keycloak_db_username.result
+      value = module.db.username
     },
     {
       name  = "extraEnv"
@@ -102,7 +102,7 @@ resource "helm_release" "keycloak" {
     },
     {
       name  = "database.hostname"
-      value = "${kubernetes_manifest.keycloak_db.manifest.metadata.name}-rw"
+      value = module.db.host
     },
     {
       name  = "database.port"
@@ -110,11 +110,11 @@ resource "helm_release" "keycloak" {
     },
     {
       name  = "database.database"
-      value = kubernetes_manifest.keycloak_db.manifest.spec.bootstrap.initdb.database
+      value = module.db.database
     },
     {
       name  = "database.existingSecret"
-      value = kubernetes_secret.db_credentials.metadata[0].name
+      value = module.db.credentials_secret_name
     },
     {
       name  = "database.existingSecretKey"

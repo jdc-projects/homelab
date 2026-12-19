@@ -9,7 +9,7 @@ locals {
       DB                       = "postgres12"
       DB_PORT                  = "5432"
       POSTGRES_USER            = "temporal"
-      POSTGRES_SEEDS           = "${kubernetes_manifest.temporal_db.manifest.metadata.name}-rw"
+      POSTGRES_SEEDS           = module.db.host
       DYNAMIC_CONFIG_FILE_PATH = "config/dynamicconfig/development-sql.yaml"
     },
     var.es_host != null ? {

@@ -194,7 +194,7 @@ jobs:
           STOP_CHOICE: ${{ inputs.do-hibernate && 'on' || 'off' }}
         run: utils/keeper-backup-stop.sh "$STOP_CHOICE" "${{ matrix.database.namespace }}" "${{ matrix.database.name }}"
 
-  # A MariaDB set up with iac/modules/mariadb-nightly-backup isn't listed here: it
+  # A MariaDB set up with iac/modules/mariadb isn't listed here: it
   # stays up, and the nightly backup copies its online backup instead.
   # Any other MariaDB with replicas stops fully, unlike Postgres. After a restore
   # mariadb-operator resets every instance's replication position and takes them

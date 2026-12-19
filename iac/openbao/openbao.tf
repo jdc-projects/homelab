@@ -191,7 +191,7 @@ resource "helm_release" "openbao" {
         extraSecretEnvironmentVars = [
           {
             envName    = "BAO_PG_CONNECTION_URL"
-            secretName = kubernetes_secret.db_credentials.metadata[0].name
+            secretName = module.db.credentials_secret_name
             secretKey  = "connection-url"
           },
         ]
@@ -235,7 +235,6 @@ resource "helm_release" "openbao" {
   ]
 
   depends_on = [
-    kubernetes_manifest.openbao_db,
-    kubernetes_secret.db_credentials,
+    module.db,
   ]
 }

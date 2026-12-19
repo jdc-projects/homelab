@@ -21,7 +21,7 @@ set -euo pipefail
 #   - pvc-label is given, the CR has PVCs, and velero skips every one of them:
 #     each is labeled velero.io/exclude-from-backup=true or uses a storage
 #     class that velero's resource-policy ConfigMap skips (a MariaDB set up with
-#     iac/modules/mariadb-nightly-backup, for one), or
+#     iac/modules/mariadb, for one), or
 #   - single-volume is "live" and all of the CR's data is on one volume. That
 #     is one atomic ZFS snapshot, which a crash-safe store recovers from like a
 #     power cut, so it can stay up. With several volumes, each would be captured

@@ -121,7 +121,7 @@ resource "helm_release" "sentry" {
       s3:
         existingSecret: "sentry-rustfs"
         bucketName: "sentry"
-        endpointUrl: "http://${local.rustfs_svc}:9000"
+        endpointUrl: "http://${module.rustfs.endpoint}"
         region_name: "us-east-1"
 
     mail:
@@ -181,19 +181,17 @@ resource "helm_release" "sentry" {
   ]
 
   depends_on = [
-    kubernetes_manifest.sentry_db,
+    module.db,
     kubernetes_manifest.sentry_db_pooler,
-    helm_release.valkey,
+    module.valkey,
     kubernetes_manifest.kafka,
     kubernetes_manifest.kafka_node_pool,
     kubernetes_service.kafka,
     kubernetes_manifest.sentry_clickhouse,
     kubernetes_service.clickhouse,
     kubernetes_job.clickhouse_provision,
-    helm_release.rustfs,
-    kubernetes_job.rustfs_provision,
+    module.rustfs,
     keycloak_openid_client.sentry,
-    kubernetes_secret.sentry_db_credentials,
     kubernetes_secret.sentry_secrets,
     kubernetes_secret.sentry_rustfs,
   ]
