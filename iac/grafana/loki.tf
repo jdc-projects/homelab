@@ -126,6 +126,15 @@ resource "helm_release" "loki" {
       resources:
         requests: { cpu: 500m, memory: 16Mi }
         limits: { cpu: "2", memory: 128Mi }
+      # Unset in the chart.
+      livenessProbe:
+        tcpSocket: { port: http }
+        initialDelaySeconds: 15
+        periodSeconds: 10
+        failureThreshold: 6
+      lifecycle:
+        preStop:
+          sleep: { seconds: 5 }
       basicAuth:
         enabled: true
       affinity: null

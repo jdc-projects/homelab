@@ -56,6 +56,13 @@ resource "helm_release" "erpnext" {
     kubernetes_job.erpnext_migrate,
   ]
 
+  postrender = {
+    binary_path = "${path.module}/postrender.sh"
+    # Ignored by the script: the provider only compares this block, so without
+    # the hash an edit to the script would never be rolled out.
+    args = [filesha256("${path.module}/postrender.sh")]
+  }
+
   values = [
     <<-EOT
       image:

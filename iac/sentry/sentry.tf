@@ -21,8 +21,22 @@ resource "helm_release" "sentry" {
   atomic  = false
   timeout = 1200
 
+  postrender = {
+    binary_path = "${path.module}/postrender.sh"
+    # Ignored by the script: the provider only compares this block, so without
+    # the hash an edit to the script would never be rolled out.
+    args = [filesha256("${path.module}/postrender.sh")]
+  }
+
   values = [<<-YAML
     fullnameOverride: "sentry"
+
+    # By default the chart installs relay and every consumer as Helm hooks,
+    # which Helm deletes and recreates on each upgrade: no ingest until they are
+    # back. As normal resources they get in-place updates.
+    asHook: false
+    relay:
+      asHook: false
 
     system:
       url: "https://sentry.${var.server_base_domain}"
