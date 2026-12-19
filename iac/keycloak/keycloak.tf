@@ -43,6 +43,9 @@ resource "helm_release" "keycloak" {
         %{endif}
         - name: KC_HOSTNAME
           value: "${local.keycloak_hostname}"
+        # Per replica (default 100). Postgres allows 100 connections in all.
+        - name: KC_DB_POOL_MAX_SIZE
+          value: "40"
         - name: KC_LOG_LEVEL
           value: "INFO"
         - name: KC_TRACING_ENABLED
@@ -60,6 +63,22 @@ resource "helm_release" "keycloak" {
   values = [
     yamlencode({
       args = ["start"]
+
+      # Two, so logins keep working while one restarts (a start takes about a
+      # minute). They cluster through the database (the chart's default
+      # jdbc-ping stack).
+      replicas = 2
+
+      # The chart refuses to put two replicas on one host; there is only one.
+      affinity = ""
+
+      # Keep serving while Traefik drops this pod from its endpoints.
+      lifecycleHooks = <<-EOT
+        preStop:
+          exec:
+            command: ["sleep", "5"]
+      EOT
+
       http = {
         relativePath = "/"
       }
