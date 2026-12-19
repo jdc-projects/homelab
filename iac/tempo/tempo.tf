@@ -196,13 +196,17 @@ resource "helm_release" "tempo" {
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [
     yamlencode({
+      # Start the new pod before stopping the old one (the chart does the
+      # opposite). query-frontend is hardcoded that way in the chart.
       compactor = {
+        strategy = { rollingUpdate = { maxSurge = 1, maxUnavailable = 0 } }
         resources = {
           requests = { cpu = "75m", memory = "512Mi" }
           limits   = { cpu = "500m", memory = "768Mi" }
         }
       }
       distributor = {
+        strategy = { rollingUpdate = { maxSurge = 1, maxUnavailable = 0 } }
         resources = {
           requests = { cpu = "20m", memory = "64Mi" }
           limits   = { cpu = "200m", memory = "128Mi" }
@@ -227,6 +231,8 @@ resource "helm_release" "tempo" {
         }
       }
       querier = {
+        maxSurge      = 1
+        rollingUpdate = { maxUnavailable = 0 }
         resources = {
           requests = { cpu = "10m", memory = "48Mi" }
           limits   = { cpu = "500m", memory = "192Mi" }

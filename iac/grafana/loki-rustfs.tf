@@ -100,6 +100,33 @@ resource "helm_release" "loki_rustfs" {
     },
   ]
 
+  values = [
+    yamlencode({
+      mode = {
+        standalone = {
+          # One writer on one volume, so stop-then-start either way. Unlike the
+          # chart's maxUnavailable = 1, Recreate makes Helm wait for the pod.
+          strategy = {
+            type          = "Recreate"
+            rollingUpdate = null
+          }
+        }
+      }
+
+      # By default every start re-checks the ownership of every file on the
+      # volume before any container runs (19s for Loki's).
+      podSecurityContext = {
+        fsGroupChangePolicy = "OnRootMismatch"
+      }
+
+      # Every second before ready is downtime, so check early and often.
+      readinessProbe = {
+        initialDelaySeconds = 1
+        periodSeconds       = 2
+      }
+    }),
+  ]
+
   set_sensitive = [
     {
       name  = "secret.rustfs.access_key"
