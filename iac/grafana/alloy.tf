@@ -258,6 +258,13 @@ resource "helm_release" "alloy" {
 
       alloy:
         storagePath: /var/lib/alloy
+        # Off by default in the chart. /-/healthy also fails when one component
+        # is unhealthy, so only check that the process answers.
+        livenessProbe:
+          tcpSocket: { port: 12345 }
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 6
         resources:
           requests: { cpu: 500m, memory: 256Mi }
           limits: { cpu: "3", memory: 512Mi }

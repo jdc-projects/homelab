@@ -49,13 +49,18 @@ resource "helm_release" "clickhouse_operator" {
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [
     yamlencode({
+      # The chart leaves the probes unset; both containers serve /metrics.
       operator = {
+        readinessProbe = { tcpSocket = { port = "op-metrics" }, periodSeconds = 5 }
+        livenessProbe  = { tcpSocket = { port = "op-metrics" }, periodSeconds = 10, initialDelaySeconds = 60, failureThreshold = 6 }
         resources = {
           requests = { cpu = "10m", memory = "128Mi" }
           limits   = { cpu = "200m", memory = "192Mi" }
         }
       }
       metrics = {
+        readinessProbe = { tcpSocket = { port = "ch-metrics" }, periodSeconds = 5 }
+        livenessProbe  = { tcpSocket = { port = "ch-metrics" }, periodSeconds = 10, initialDelaySeconds = 60, failureThreshold = 6 }
         resources = {
           requests = { cpu = "10m", memory = "48Mi" }
           limits   = { cpu = "2500m", memory = "128Mi" }

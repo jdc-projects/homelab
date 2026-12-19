@@ -59,6 +59,25 @@ resource "helm_release" "coder" {
           type = "ClusterIP"
         }
 
+        # Off by default in the chart. /healthz only checks the process.
+        livenessProbe = {
+          enabled          = true
+          periodSeconds    = 10
+          timeoutSeconds   = 5
+          failureThreshold = 6
+          # No startupProbe in the chart: leave room for migrations.
+          initialDelaySeconds = 60
+        }
+
+        # Keep serving while Traefik drops this pod from its endpoints.
+        lifecycle = {
+          preStop = {
+            exec = {
+              command = ["sleep", "5"]
+            }
+          }
+        }
+
         # Grant coderd's service account pod/PVC/Deployment permissions in the
         # dedicated coder-workspaces namespace (the chart creates a Role +
         # RoleBinding there, mirroring coder-workspace-perms in this

@@ -93,6 +93,23 @@ resource "kubernetes_manifest" "grafana_deployment" {
             spec = {
               containers = [{
                 name = "grafana"
+                # The operator only sets a readinessProbe. TCP, because
+                # /api/health also fails when the database is down.
+                livenessProbe = {
+                  tcpSocket           = { port = 3000 }
+                  initialDelaySeconds = 60
+                  periodSeconds       = 10
+                  timeoutSeconds      = 5
+                  failureThreshold    = 6
+                }
+                # Keep serving while Traefik drops this pod from its endpoints.
+                lifecycle = {
+                  preStop = {
+                    exec = {
+                      command = ["sleep", "5"]
+                    }
+                  }
+                }
                 resources = {
                   requests = { cpu = "200m", memory = "256Mi" }
                   limits   = { cpu = "1", memory = "1Gi" }
