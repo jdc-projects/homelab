@@ -215,10 +215,41 @@ resource "helm_release" "erpnext" {
           requests = { cpu = "200m", memory = "192Mi" }
           limits   = { cpu = "2", memory = "768Mi" }
         } }
-        scheduler = { resources = {
-          requests = { cpu = "150m", memory = "256Mi" }
-          limits   = { cpu = "1250m", memory = "768Mi" }
-        } }
+        scheduler = {
+          resources = {
+            requests = { cpu = "150m", memory = "256Mi" }
+            limits   = { cpu = "1250m", memory = "768Mi" }
+          }
+
+          # After Valkey restarts, Frappe's cache invalidation thread can go
+          # into a tight loop and use a whole core until the scheduler is
+          # restarted. It normally uses under 0.1, so restart it after 3
+          # minutes above 0.8. (The chart's own probe checks the database and
+          # Valkey, which would restart the scheduler whenever they are down.)
+          livenessProbe = {
+            override = true
+            probe = {
+              exec = {
+                command = ["sh", "-c", <<-EOT
+                  read -r up _ < /proc/uptime
+                  set -- $(cut -d' ' -f14,15 /proc/1/stat)
+                  now=$${up%.*} cpu=$(($1 + $2))
+                  [ -f /tmp/liveness ] && read -r then was < /tmp/liveness
+                  echo "$now $cpu" > /tmp/liveness
+                  [ -z "$then" ] || [ "$now" -le "$then" ] && exit 0
+                  # 100 ticks a second, so this is the percentage of one core
+                  pct=$(((cpu - was) / (now - then)))
+                  [ "$pct" -lt 80 ] || { echo "stuck: $pct% of a core"; exit 1; }
+                EOT
+                ]
+              }
+              initialDelaySeconds = 30
+              periodSeconds       = 30
+              timeoutSeconds      = 5
+              failureThreshold    = 6
+            }
+          }
+        }
       }
     }),
   ]

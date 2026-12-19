@@ -168,6 +168,12 @@ are tuned to keep it short; only replication would remove it.
   mariadb-operator, OpenEBS, the GitHub runner controller, Knative, KubeVirt/CDI, Tigera. They serve no
   user traffic.
 
+### Restarting ERPNext's Valkey
+
+Frappe's scheduler can go into a tight loop (one full core) when Valkey restarts. Its liveness
+probe (`iac/erpnext/erpnext.tf`) detects that and restarts it after about 4 minutes, so
+expect one scheduler restart each time.
+
 ## Consuming modules from other repos
 
 The shared modules under `iac/modules/` are consumable from other repos via git
