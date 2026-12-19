@@ -242,6 +242,13 @@ resource "helm_release" "crowdsec" {
     },
   ]
 
+  postrender = {
+    binary_path = "${path.module}/postrender.sh"
+    # Ignored by the script: the provider only compares this block, so without
+    # the hash an edit to the script would never be rolled out.
+    args = [filesha256("${path.module}/postrender.sh")]
+  }
+
   # The AppSec config must be passed via `values` (a rendered values file),
   # never the `set` list: helm parses `set` values with --set/strvals
   # semantics, which splits values on commas. YAML containing commas gets
@@ -250,6 +257,26 @@ resource "helm_release" "crowdsec" {
   # ("key ... has no value (cannot end with ,)").
   values = [<<-YAML
     appsec:
+      # The bouncer fails closed, so every second without an engine 403s the
+      # whole edge. It keeps no state: bring the new one up first (the chart
+      # defaults to Recreate), and only call it ready once the engine itself
+      # is listening, not just the metrics endpoint.
+      strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
+      startupProbe:
+        httpGet: null
+        tcpSocket:
+          port: 7422
+        periodSeconds: 1
+        failureThreshold: 300
+      readinessProbe:
+        httpGet: null
+        tcpSocket:
+          port: 7422
+        periodSeconds: 5
       configs:
         custom-appsec-config.yaml: |
           name: crowdsecurity/custom-appsec-config
