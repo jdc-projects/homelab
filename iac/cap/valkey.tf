@@ -64,6 +64,11 @@ resource "helm_release" "valkey" {
     # still `valkey-data` at /data, so the existing PVC keeps its data.
     { name = "persistence.enabled", value = "true" },
     { name = "persistence.existingClaim", value = kubernetes_persistent_volume_claim.valkey_data.metadata[0].name },
+    # Recreate means every second before ready is downtime, so poll fast while
+    # starting (the chart default is every 10s).
+    { name = "startupProbe.periodSeconds", value = "1" },
+    { name = "startupProbe.failureThreshold", value = "60" },
+    { name = "readinessProbe.periodSeconds", value = "5" },
   ]
 
   # Appended to the chart's base conf (which always emits dir /data / port /
