@@ -107,7 +107,7 @@ resource "helm_release" "kube_prometheus_stack_operator" {
         prometheusConfigReloader = {
           resources = {
             requests = { cpu = "10m", memory = "32Mi" }
-            limits   = { cpu = "200m", memory = "128Mi" }
+            limits   = { cpu = "1250m", memory = "128Mi" }
           }
         }
       }

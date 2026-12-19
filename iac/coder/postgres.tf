@@ -62,14 +62,14 @@ resource "kubernetes_manifest" "coder_db" {
       resources = {
         requests = {
           # Sized from 7-day usage (2026-12-18): request ~ p95, limit leaves
-          # room for vacuum/backup bursts (500m throttled ~6% of periods).
+          # room for short multi-process bursts (750m still throttled ~2%).
           # Memory stays fixed around shared_buffers.
           cpu    = "60m"
           memory = "1Gi"
         }
 
         limits = {
-          cpu    = "750m"
+          cpu    = "2"
           memory = "1Gi"
         }
       }
