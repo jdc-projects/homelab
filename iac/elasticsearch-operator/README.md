@@ -152,13 +152,13 @@ recreations — keep the init container idempotent.
 
 A cluster with a single volume (one node) stays up: velero snapshots the volume
 live, which Elasticsearch recovers from like a power cut. A cluster with more
-than one volume is hibernated as described below, because its volumes aren't
+than one volume is stopped as described below, because its volumes aren't
 captured at the same moment. Either way, Elastic
 [doesn't support](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/important-settings.html)
 restoring from a copy of the data directory. For data that can't be rebuilt, also
 set up Elasticsearch's own snapshots.
 
-### Hibernation
+### Stopping and starting a cluster
 
 ECK has no native `suspend`/`hibernate` field on the `Elasticsearch` CRD, and
 the `eck.k8s.elastic.co/suspend` annotation only stops the ES *process* for
@@ -171,7 +171,7 @@ and the sts stays at 0 replicas forever (observed for 5 days straight on
 huly/elastic; see elastic/cloud-on-k8s#8939 — the fix there only landed for
 ES 8+).
 
-Working pattern (implemented in `.github/workflows/databases-hibernate.yml`) —
+Working pattern (implemented in `.github/workflows/datastores-pause-resume.yml`) —
 the workflow owns the sts replicas for the whole window, and ECK is paused via
 the 3.5+ `eck.k8s.elastic.co/pause-orchestration` annotation so it never has to
 re-upscale from 0 itself:
@@ -183,11 +183,11 @@ re-upscale from 0 itself:
 2. Scale the ES `StatefulSet` (labeled
    `elasticsearch.k8s.elastic.co/cluster-name=<name>`) to 0. PVCs are retained
    automatically (ECK sets `persistentVolumeClaimRetentionPolicy: Retain`).
-3. On wake: scale the sts back to `spec.nodeSets[].count` for its nodeSet
+3. On resume: scale the sts back to `spec.nodeSets[].count` for its nodeSet
    (sts name is `<cr>-es-<nodeSet>`) **while still paused**.
 4. Wait for pods Ready, then remove the annotation; ECK resumes and the CR
    settles to `phase: Ready`.
 
-The annotation is per-CR and persists across the hibernate/restart workflow
+The annotation is per-CR and persists across the pause/resume workflow
 invocations (they are separate `workflow_call`s), so it doubles as the
 window-state marker between the two legs.

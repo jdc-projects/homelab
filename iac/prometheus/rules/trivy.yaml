@@ -7,7 +7,7 @@
 #
 # The three CVE expressions sit on max_over_time(...[6h]) on purpose. The
 # operator deletes and rebuilds every report after 24h
-# (OPERATOR_SCANNER_REPORT_TTL), and the nightly backup hibernates workloads,
+# (OPERATOR_SCANNER_REPORT_TTL), and the nightly backup stops some workloads,
 # so the raw series blink out for a minute or two. Without the range the level
 # alarm would resolve and re-fire - with send_resolved, an email each way -
 # on every rebuild. The cost is that a fix takes up to 6h to clear an alert.

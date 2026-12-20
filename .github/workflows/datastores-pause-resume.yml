@@ -1,20 +1,29 @@
+name: Pause or Resume Datastores for Backup
+
+# Gets the datastores ready for velero's volume snapshots (do-pause: true), then
+# puts them back (do-pause: false). "Pause" doesn't mean everything stops: what
+# each one needs to restore cleanly differs, and most are left running. Postgres
+# only has its replicas fenced, and a datastore with one volume usually stays up.
+#
+# The nightly backup runs both, and dr.yml runs the resume after a restore. This
+# isn't for restarting a database: resuming one that isn't paused does nothing.
 on:
   workflow_dispatch:
     inputs:
-      do-hibernate:
-        description: 'True to hibernate databases. False to restart.'
+      do-pause:
+        description: 'True to pause datastores for a backup. False to resume them.'
         required: true
         default: true
         type: boolean
   workflow_call:
     inputs:
-      do-hibernate:
+      do-pause:
         required: true
         type: boolean
     outputs:
       attempted:
-        description: "True if at least one hibernate/restart matrix leg actually executed"
-        value: ${{ jobs.report-hibernation-status.outputs.attempted }}
+        description: "True if at least one pause/resume matrix leg actually executed"
+        value: ${{ jobs.report-pause-status.outputs.attempted }}
 
 env:
   CLIENT_CERT_DATA: ${{ secrets.KUBE_CLIENT_CERT_DATA }}
@@ -38,7 +47,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh clusters.postgresql.cnpg.io '.metadata | pick(["name", "namespace"])' databases cnpg.io/cluster
+          utils/discover-datastores-to-pause.sh clusters.postgresql.cnpg.io '.metadata | pick(["name", "namespace"])' databases cnpg.io/cluster
 
   get-clickhouse-databases:
     runs-on: self-hosted
@@ -54,7 +63,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh clickhouseinstallations '.metadata | pick(["name", "namespace"])' databases clickhouse.altinity.com/chi
+          utils/discover-datastores-to-pause.sh clickhouseinstallations '.metadata | pick(["name", "namespace"])' databases clickhouse.altinity.com/chi
 
   get-clickhouse-keeper-databases:
     runs-on: self-hosted
@@ -70,7 +79,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh clickhousekeeperinstallations '{"name": .metadata.name, "namespace": .metadata.namespace}' databases clickhouse-keeper.altinity.com/chk
+          utils/discover-datastores-to-pause.sh clickhousekeeperinstallations '{"name": .metadata.name, "namespace": .metadata.namespace}' databases clickhouse-keeper.altinity.com/chk
 
   get-mariadb-databases:
     runs-on: self-hosted
@@ -86,7 +95,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-hibernate-matrix.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance ${{ inputs.do-hibernate && 'live' || '' }}
+          utils/discover-datastores-to-pause.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance ${{ inputs.do-pause && 'live' || '' }}
 
   # A datastore stopped fully takes its apps down with it, so alerts in its
   # namespace are silenced until it's back up (unsilence-stopped-namespaces).
@@ -103,13 +112,13 @@ jobs:
       get-opensearch-clusters,
       get-elasticsearch-clusters,
     ]
-    if: ${{ !cancelled() && inputs.do-hibernate }}
+    if: ${{ !cancelled() && inputs.do-pause }}
     uses: ./.github/workflows/alertmanager-silence.yml
     secrets: inherit
 
     with:
       do_silence: true
-      run_tag: databases-hibernate-${{ github.run_id }}
+      run_tag: datastores-pause-${{ github.run_id }}
       datastores: >-
         ${{ needs.get-clickhouse-databases.outputs.databases }}
         ${{ needs.get-clickhouse-keeper-databases.outputs.databases }}
@@ -118,10 +127,10 @@ jobs:
         ${{ needs.get-opensearch-clusters.outputs.clusters }}
         ${{ needs.get-elasticsearch-clusters.outputs.clusters }}
 
-  # Postgres isn't hibernated: only its replicas are stopped, and the primary
+  # Postgres stays up: only its replicas are stopped, and the primary
   # keeps serving while its volume is snapshotted. See the script for why that
   # restores cleanly, and for clusters without replicas or with several volumes.
-  fence-postgres-replicas:
+  fence-or-unfence-postgres-replicas:
     needs: [
       get-postgres-databases,
     ]
@@ -140,15 +149,15 @@ jobs:
         uses: ./.github/actions/setup-cluster
       - name: "Fence / unfence replicas"
         env:
-          FENCE_CHOICE: ${{ inputs.do-hibernate && 'on' || 'off' }}
+          FENCE_CHOICE: ${{ inputs.do-pause && 'on' || 'off' }}
         run: utils/postgres-backup-fence.sh "$FENCE_CHOICE" "${{ matrix.database.namespace }}" "${{ matrix.database.name }}"
 
   # ClickHouse itself stays up wherever it safely can; see the script for when.
   # Keeper goes first, because stopping it is what holds replicated tables still.
-  stop-clickhouse-databases:
+  stop-or-start-clickhouse:
     needs: [
       get-clickhouse-databases,
-      hibernate-clickhouse-keeper-databases,
+      stop-or-start-clickhouse-keeper,
       silence-stopped-namespaces,
     ]
     runs-on: self-hosted
@@ -166,12 +175,12 @@ jobs:
         uses: actions/checkout@v7
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
-      - name: "Stop / resume ClickHouse"
+      - name: "Stop / start ClickHouse"
         env:
-          STOP_CHOICE: ${{ inputs.do-hibernate && 'on' || 'off' }}
+          STOP_CHOICE: ${{ inputs.do-pause && 'on' || 'off' }}
         run: utils/clickhouse-backup-stop.sh "$STOP_CHOICE" "${{ matrix.clickhouse.namespace }}" "${{ matrix.clickhouse.name }}"
 
-  hibernate-clickhouse-keeper-databases:
+  stop-or-start-clickhouse-keeper:
     needs: [
       get-clickhouse-keeper-databases,
       silence-stopped-namespaces,
@@ -189,9 +198,9 @@ jobs:
         uses: actions/checkout@v7
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
-      - name: "Hibernate / restart Keeper"
+      - name: "Stop / start Keeper"
         env:
-          STOP_CHOICE: ${{ inputs.do-hibernate && 'on' || 'off' }}
+          STOP_CHOICE: ${{ inputs.do-pause && 'on' || 'off' }}
         run: utils/keeper-backup-stop.sh "$STOP_CHOICE" "${{ matrix.database.namespace }}" "${{ matrix.database.name }}"
 
   # A MariaDB set up with iac/modules/mariadb isn't listed here: it
@@ -201,7 +210,7 @@ jobs:
   # to be in sync, so a replica stopped earlier than the primary never catches
   # up, and can even be made primary: its missing writes are lost. Only
   # instances that all stopped with the same data restore safely.
-  hibernate-mariadb-databases:
+  stop-or-start-mariadb:
     needs: [
       get-mariadb-databases,
       silence-stopped-namespaces,
@@ -219,25 +228,25 @@ jobs:
         uses: actions/checkout@v7
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
-      - name: "Hibernate DB"
-        if: ${{ inputs.do-hibernate }}
+      - name: "Stop MariaDB"
+        if: ${{ inputs.do-pause }}
         run: |
           kubectl -n ${{ matrix.database.namespace }} patch mariadbs.k8s.mariadb.com ${{ matrix.database.name }} --type=merge -p '{"spec":{"suspend":true}}'
           kubectl -n ${{ matrix.database.namespace }} scale statefulset ${{ matrix.database.name }} --replicas=0
-      - name: "Wait for hibernate"
-        if: ${{ inputs.do-hibernate }}
+      - name: "Wait for stop"
+        if: ${{ inputs.do-pause }}
         run: kubectl -n ${{ matrix.database.namespace }} wait statefulset ${{ matrix.database.name }} --timeout 30m --for "jsonpath={.status.replicas}=0"
-      - name: "Restart DB"
-        if: ${{ !inputs.do-hibernate }}
+      - name: "Start MariaDB"
+        if: ${{ !inputs.do-pause }}
         run: kubectl -n ${{ matrix.database.namespace }} patch mariadbs.k8s.mariadb.com ${{ matrix.database.name }} --type=merge -p '{"spec":{"suspend":false}}'
-      - name: "Wait for restart"
-        if: ${{ !inputs.do-hibernate }}
+      - name: "Wait for Ready"
+        if: ${{ !inputs.do-pause }}
         run: kubectl -n ${{ matrix.database.namespace }} wait mariadbs.k8s.mariadb.com ${{ matrix.database.name }} --timeout 30m --for "jsonpath={.status.conditions[?(.type==\"Ready\")].status}=True"
 
-  # ***** other stateful apps hibernate
+  # ***** other stateful apps
   #
   # A cluster with a single volume is left running (see "single-volume" in
-  # utils/discover-hibernate-matrix.sh). One spread over several volumes stops
+  # utils/discover-datastores-to-pause.sh). One spread over several volumes stops
   # fully: its members share a quorum or replicate to each other, and volumes
   # captured at different moments could restore to a state it was never in.
 
@@ -255,11 +264,11 @@ jobs:
       - name: "Get Kafka clusters"
         id: "get-clusters"
         run: |
-          utils/discover-hibernate-matrix.sh kafkas.kafka.strimzi.io '.metadata | pick(["name", "namespace"])' clusters strimzi.io/cluster ${{ inputs.do-hibernate && 'live' || '' }}
+          utils/discover-datastores-to-pause.sh kafkas.kafka.strimzi.io '.metadata | pick(["name", "namespace"])' clusters strimzi.io/cluster ${{ inputs.do-pause && 'live' || '' }}
 
-  hibernate-kafka-operator:
+  stop-or-start-kafka-operator:
     # Only stop/start the operator when there's at least one cluster to
-    # hibernate (i.e. some Kafka CR survives the ns filter) — otherwise the
+    # stop (i.e. some Kafka CR survives the ns filter) — otherwise the
     # operator is left alone.
     needs: [
       get-kafka-clusters,
@@ -274,20 +283,20 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Stop Kafka operator"
-        if: ${{ inputs.do-hibernate }}
+        if: ${{ inputs.do-pause }}
         run: |
           kubectl -n kafka-operator scale deploy strimzi-cluster-operator --replicas=0
           kubectl -n kafka-operator wait pod -l strimzi.io/kind=cluster-operator --for=delete --timeout=5m
       - name: "Start Kafka operator"
-        if: ${{ !inputs.do-hibernate }}
+        if: ${{ !inputs.do-pause }}
         run: |
           kubectl -n kafka-operator scale deploy strimzi-cluster-operator --replicas=1
           kubectl -n kafka-operator wait deploy strimzi-cluster-operator --for=jsonpath='{.status.readyReplicas}=1' --timeout=5m
 
-  hibernate-kafka-clusters:
+  stop-or-start-kafka:
     needs: [
       get-kafka-clusters,
-      hibernate-kafka-operator,
+      stop-or-start-kafka-operator,
     ]
     runs-on: self-hosted
     if: ${{ needs.get-kafka-clusters.outputs.clusters != '' }}
@@ -303,14 +312,14 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Delete Kafka pods"
-        if: ${{ inputs.do-hibernate }}
+        if: ${{ inputs.do-pause }}
         run: kubectl delete pods -n ${{ matrix.cluster.namespace }} -l strimzi.io/cluster=${{ matrix.cluster.name }} --timeout=10m
       - name: "Wait for Kafka Ready"
-        if: ${{ !inputs.do-hibernate }}
+        if: ${{ !inputs.do-pause }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
-          # The hibernate leg deletes broker pods but never touches the Kafka CR,
+          # The pause leg deletes broker pods but never touches the Kafka CR,
           # so its status keeps a stale Ready=True across the whole window and
           # "kubectl wait kafka" returns immediately even with zero brokers.
           # Wait on the pods the operator must recreate instead (broker pods are
@@ -335,11 +344,11 @@ jobs:
       - name: "Get OpenSearch clusters"
         id: "get-clusters"
         run: |
-          utils/discover-hibernate-matrix.sh opensearchclusters.opensearch.org '.metadata | pick(["name", "namespace"])' clusters opensearch.org/opensearch-cluster ${{ inputs.do-hibernate && 'live' || '' }}
+          utils/discover-datastores-to-pause.sh opensearchclusters.opensearch.org '.metadata | pick(["name", "namespace"])' clusters opensearch.org/opensearch-cluster ${{ inputs.do-pause && 'live' || '' }}
 
-  hibernate-opensearch-operator:
+  stop-or-start-opensearch-operator:
     # Only stop/start the operator when there's at least one cluster to
-    # hibernate (i.e. some OpenSearchCluster survives the ns filter).
+    # stop (i.e. some OpenSearchCluster survives the ns filter).
     needs: [
       get-opensearch-clusters,
       silence-stopped-namespaces,
@@ -353,20 +362,20 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Stop OpenSearch operator"
-        if: ${{ inputs.do-hibernate }}
+        if: ${{ inputs.do-pause }}
         run: |
           kubectl -n opensearch-operator scale deploy opensearch-operator --replicas=0
           kubectl -n opensearch-operator wait pod -l app.kubernetes.io/name=opensearch-operator --for=delete --timeout=5m
       - name: "Start OpenSearch operator"
-        if: ${{ !inputs.do-hibernate }}
+        if: ${{ !inputs.do-pause }}
         run: |
           kubectl -n opensearch-operator scale deploy opensearch-operator --replicas=1
           kubectl -n opensearch-operator wait deploy opensearch-operator --for=jsonpath='{.status.readyReplicas}=1' --timeout=5m
 
-  hibernate-opensearch-clusters:
+  stop-or-start-opensearch:
     needs: [
       get-opensearch-clusters,
-      hibernate-opensearch-operator,
+      stop-or-start-opensearch-operator,
     ]
     runs-on: self-hosted
     if: ${{ needs.get-opensearch-clusters.outputs.clusters != '' }}
@@ -382,7 +391,7 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Scale OpenSearch StatefulSets to 0"
-        if: ${{ inputs.do-hibernate }}
+        if: ${{ inputs.do-pause }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -391,7 +400,7 @@ jobs:
           done
           kubectl -n "$NS" wait pod -l opensearch.org/opensearch-cluster="$CLUSTER" --for=delete --timeout=5m
       - name: "Wait for OpenSearch Ready"
-        if: ${{ !inputs.do-hibernate }}
+        if: ${{ !inputs.do-pause }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -418,9 +427,9 @@ jobs:
       - name: "Get Elasticsearch clusters"
         id: "get-clusters"
         run: |
-          utils/discover-hibernate-matrix.sh elasticsearches.elasticsearch.k8s.elastic.co '.metadata | pick(["name", "namespace"])' clusters elasticsearch.k8s.elastic.co/cluster-name ${{ inputs.do-hibernate && 'live' || '' }}
+          utils/discover-datastores-to-pause.sh elasticsearches.elasticsearch.k8s.elastic.co '.metadata | pick(["name", "namespace"])' clusters elasticsearch.k8s.elastic.co/cluster-name ${{ inputs.do-pause && 'live' || '' }}
 
-  hibernate-elasticsearch-clusters:
+  stop-or-start-elasticsearch:
     needs: [
       get-elasticsearch-clusters,
       silence-stopped-namespaces,
@@ -439,7 +448,7 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Pause ECK orchestration and scale StatefulSets to 0"
-        if: ${{ inputs.do-hibernate }}
+        if: ${{ inputs.do-pause }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -455,13 +464,13 @@ jobs:
           done
           kubectl -n "$NS" wait pod -l elasticsearch.k8s.elastic.co/cluster-name="$CLUSTER" --for=delete --timeout=5m
       - name: "Scale StatefulSets back up (orchestration still paused)"
-        if: ${{ !inputs.do-hibernate }}
+        if: ${{ !inputs.do-pause }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
           # Target replicas come from the CR: sts <cluster>-es-<nodeSet> maps to
           # spec.nodeSets[name=nodeSet].count. Scaling is safe while paused;
-          # ECK never has to re-upscale from 0 itself (see hibernate leg).
+          # ECK never has to re-upscale from 0 itself (see pause leg).
           kubectl -n "$NS" get elasticsearch "$CLUSTER" -o yaml > es.yml
           for sts in $(kubectl get sts -n "$NS" -l elasticsearch.k8s.elastic.co/cluster-name="$CLUSTER" -o jsonpath='{.items[*].metadata.name}'); do
             NODESET=${sts#"$CLUSTER"-es-}
@@ -470,7 +479,7 @@ jobs:
             kubectl -n "$NS" scale sts "$sts" --replicas="$REPLICAS"
           done
       - name: "Wait for Elasticsearch Ready"
-        if: ${{ !inputs.do-hibernate }}
+        if: ${{ !inputs.do-pause }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -483,38 +492,38 @@ jobs:
           kubectl -n "$NS" wait elasticsearch "$CLUSTER" --timeout=10m --for "jsonpath={.status.phase}=Ready"
 
   # Waits for the alerts the stop caused to clear, then lifts the silence. A
-  # restart in a run that silenced nothing (or a DR restore) finds no silence.
+  # resume in a run that silenced nothing (or a DR restore) finds no silence.
   unsilence-stopped-namespaces:
     needs: [
-      stop-clickhouse-databases,
-      hibernate-clickhouse-keeper-databases,
-      hibernate-mariadb-databases,
-      hibernate-kafka-clusters,
-      hibernate-opensearch-clusters,
-      hibernate-elasticsearch-clusters,
+      stop-or-start-clickhouse,
+      stop-or-start-clickhouse-keeper,
+      stop-or-start-mariadb,
+      stop-or-start-kafka,
+      stop-or-start-opensearch,
+      stop-or-start-elasticsearch,
     ]
-    if: ${{ !cancelled() && !inputs.do-hibernate }}
+    if: ${{ !cancelled() && !inputs.do-pause }}
     uses: ./.github/workflows/alertmanager-silence.yml
     secrets: inherit
 
     with:
       do_silence: false
-      run_tag: databases-hibernate-${{ github.run_id }}
+      run_tag: datastores-pause-${{ github.run_id }}
 
-  report-hibernation-status:
+  report-pause-status:
     needs: [
-      fence-postgres-replicas,
-      stop-clickhouse-databases,
-      hibernate-clickhouse-keeper-databases,
-      hibernate-mariadb-databases,
-      hibernate-kafka-clusters,
-      hibernate-opensearch-clusters,
-      hibernate-elasticsearch-clusters,
+      fence-or-unfence-postgres-replicas,
+      stop-or-start-clickhouse,
+      stop-or-start-clickhouse-keeper,
+      stop-or-start-mariadb,
+      stop-or-start-kafka,
+      stop-or-start-opensearch,
+      stop-or-start-elasticsearch,
     ]
-    if: always() && !cancelled() && inputs.do-hibernate
+    if: always() && !cancelled() && inputs.do-pause
     runs-on: ubuntu-latest
     outputs:
-      attempted: ${{ (needs.fence-postgres-replicas.result != 'skipped') || (needs.stop-clickhouse-databases.result != 'skipped') || (needs.hibernate-clickhouse-keeper-databases.result != 'skipped') || (needs.hibernate-mariadb-databases.result != 'skipped') || (needs.hibernate-kafka-clusters.result != 'skipped') || (needs.hibernate-opensearch-clusters.result != 'skipped') || (needs.hibernate-elasticsearch-clusters.result != 'skipped') }}
+      attempted: ${{ (needs.fence-or-unfence-postgres-replicas.result != 'skipped') || (needs.stop-or-start-clickhouse.result != 'skipped') || (needs.stop-or-start-clickhouse-keeper.result != 'skipped') || (needs.stop-or-start-mariadb.result != 'skipped') || (needs.stop-or-start-kafka.result != 'skipped') || (needs.stop-or-start-opensearch.result != 'skipped') || (needs.stop-or-start-elasticsearch.result != 'skipped') }}
     steps:
       - name: "Report status"
         run: echo "done"

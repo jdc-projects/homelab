@@ -22,19 +22,19 @@ jobs:
       - name: Get server status
         run: curl --max-time 5 https://ping.${{ vars.SERVER_BASE_DOMAIN }}
 
-  hibernate-databases:
+  pause-datastores:
     needs: [
       check-server-up,
     ]
-    uses: ./.github/workflows/databases-hibernate.yml
+    uses: ./.github/workflows/datastores-pause-resume.yml
     secrets: inherit
 
     with:
-      do-hibernate: true
+      do-pause: true
 
   start-velero-backup:
     needs: [
-      hibernate-databases,
+      pause-datastores,
     ]
     runs-on: self-hosted
 
@@ -122,14 +122,14 @@ jobs:
           echo "::error::A nightly MariaDB backup failed (see the start-velero-backup job), so velero copied the previous one."
           exit 1
 
-  restart-databases:
+  resume-datastores:
     needs: [
       start-velero-backup,
-      hibernate-databases,
+      pause-datastores,
     ]
-    if: always() && !cancelled() && needs.hibernate-databases.outputs.attempted == 'true'
-    uses: ./.github/workflows/databases-hibernate.yml
+    if: always() && !cancelled() && needs.pause-datastores.outputs.attempted == 'true'
+    uses: ./.github/workflows/datastores-pause-resume.yml
     secrets: inherit
 
     with:
-      do-hibernate: false
+      do-pause: false

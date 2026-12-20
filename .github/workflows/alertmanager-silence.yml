@@ -60,7 +60,7 @@ jobs:
           echo "Silencing alerts for namespaces matching: $NS_REGEX"
 
           # Snapshot the alerts already firing in the affected namespaces *before*
-          # hibernation starts. This is the pre-existing baseline: anything in it is,
+          # anything is stopped. This is the pre-existing baseline: anything in it is,
           # by definition, not caused by this backup. The expire leg waits until the
           # live set is a subset of this baseline before re-arming, so pre-existing
           # alerts never delay unsilencing and no alertname allowlist is needed.

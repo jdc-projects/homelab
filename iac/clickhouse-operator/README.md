@@ -15,5 +15,5 @@ a few minutes: reads work, inserts into them fail. Give each ClickHouse pod one
 volume, otherwise the whole installation stops instead.
 
 Keeper is backed up while stopped, so it also comes back stopped after a restore.
-`dr.yml` starts it again; after a manual restore, run `databases-hibernate.yml`
-with `do-hibernate=false`.
+`dr.yml` starts it again; after a manual restore, run `datastores-pause-resume.yml`
+with `do-pause=false`.

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Discover the hibernation matrix for one CRD and emit it as a GitHub Actions
+# List the datastores of one CRD to pause for a backup, and emit them as a GitHub Actions
 # output ("name=[{...}, {...}]").
 #
-# Usage: discover-hibernate-matrix.sh <resource> <yq-projection> <output-name> [pvc-label] [single-volume]
+# Usage: discover-datastores-to-pause.sh <resource> <yq-projection> <output-name> [pvc-label] [single-volume]
 #   resource     - plural[.group] as accepted by `kubectl get` (e.g.
 #                  clusters.postgresql.cnpg.io, kafkas.kafka.strimzi.io)
 #   projection   - yq expression applied to each .items[] element; must emit
@@ -15,7 +15,7 @@ set -euo pipefail
 #   single-volume - optional: "live" also drops a CR that has exactly one
 #                  volume (see below). Needs pvc-label
 #
-# Hibernating a workload velero never snapshots is pointless churn, and for
+# Stopping a workload velero never snapshots is pointless churn, and for
 # some (a Kafka others write to) it loses data. So a CR is dropped when:
 #   - its namespace is labeled velero.io/exclude-from-backup=true, or
 #   - pvc-label is given, the CR has PVCs, and velero skips every one of them:
@@ -27,7 +27,7 @@ set -euo pipefail
 #     power cut, so it can stay up. With several volumes, each would be captured
 #     at a different moment, so those still have to stop.
 # A CR with any backed-up PVC, or no PVCs found, is kept, so a wrong label key
-# or an unreadable policy falls back to hibernating as before. An empty result
+# or an unreadable policy falls back to stopping it. An empty result
 # emits an empty value ("name=") so downstream `if: outputs.name != ''` gates
 # skip.
 #
