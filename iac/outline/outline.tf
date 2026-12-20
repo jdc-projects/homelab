@@ -149,9 +149,10 @@ resource "kubernetes_deployment_v1" "outline" {
             failure_threshold = 3
           }
 
+          # Only checks the port: /_health fails when the database or Valkey is
+          # away, and restarting Outline wouldn't fix that.
           liveness_probe {
-            http_get {
-              path = "/_health"
+            tcp_socket {
               port = 3000
             }
 
