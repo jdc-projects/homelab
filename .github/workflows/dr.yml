@@ -59,23 +59,23 @@ jobs:
       iac-dir: ./iac/velero-restore
 
   # The nightly backup captures some datastores stopped or with fenced replicas,
-  # so that's how they come back. Resume them before the deploy waits on them.
-  resume-datastores:
+  # so that's how they come back. Return them to normal before the deploy waits on them.
+  exit-backup-mode:
     needs: [
       do-velero-restore,
     ]
-    uses: ./.github/workflows/datastores-pause-resume.yml
+    uses: ./.github/workflows/datastores-backup-mode.yml
     secrets: inherit
 
     with:
-      do-pause: false
+      backup-mode: false
 
   run-deploy:
     needs: [
       do-velero-restore,
-      resume-datastores,
+      exit-backup-mode,
     ]
-    # One datastore failing to resume shouldn't hold up the rest of the recovery.
+    # One datastore failing to come back shouldn't hold up the rest of the recovery.
     if: ${{ !cancelled() && needs.do-velero-restore.result == 'success' }}
     uses: ./.github/workflows/deploy.yml
     secrets: inherit

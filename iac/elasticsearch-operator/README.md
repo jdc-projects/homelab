@@ -171,7 +171,7 @@ and the sts stays at 0 replicas forever (observed for 5 days straight on
 huly/elastic; see elastic/cloud-on-k8s#8939 — the fix there only landed for
 ES 8+).
 
-Working pattern (implemented in `.github/workflows/datastores-pause-resume.yml`) —
+Working pattern (implemented in `.github/workflows/datastores-backup-mode.yml`) —
 the workflow owns the sts replicas for the whole window, and ECK is paused via
 the 3.5+ `eck.k8s.elastic.co/pause-orchestration` annotation so it never has to
 re-upscale from 0 itself:
@@ -183,11 +183,11 @@ re-upscale from 0 itself:
 2. Scale the ES `StatefulSet` (labeled
    `elasticsearch.k8s.elastic.co/cluster-name=<name>`) to 0. PVCs are retained
    automatically (ECK sets `persistentVolumeClaimRetentionPolicy: Retain`).
-3. On resume: scale the sts back to `spec.nodeSets[].count` for its nodeSet
+3. On leaving backup mode: scale the sts back to `spec.nodeSets[].count` for its nodeSet
    (sts name is `<cr>-es-<nodeSet>`) **while still paused**.
 4. Wait for pods Ready, then remove the annotation; ECK resumes and the CR
    settles to `phase: Ready`.
 
-The annotation is per-CR and persists across the pause/resume workflow
+The annotation is per-CR and persists across the backup mode workflow
 invocations (they are separate `workflow_call`s), so it doubles as the
 window-state marker between the two legs.

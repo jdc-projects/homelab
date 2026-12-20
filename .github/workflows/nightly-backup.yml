@@ -22,19 +22,19 @@ jobs:
       - name: Get server status
         run: curl --max-time 5 https://ping.${{ vars.SERVER_BASE_DOMAIN }}
 
-  pause-datastores:
+  enter-backup-mode:
     needs: [
       check-server-up,
     ]
-    uses: ./.github/workflows/datastores-pause-resume.yml
+    uses: ./.github/workflows/datastores-backup-mode.yml
     secrets: inherit
 
     with:
-      do-pause: true
+      backup-mode: true
 
   start-velero-backup:
     needs: [
-      pause-datastores,
+      enter-backup-mode,
     ]
     runs-on: self-hosted
 
@@ -122,14 +122,14 @@ jobs:
           echo "::error::A nightly MariaDB backup failed (see the start-velero-backup job), so velero copied the previous one."
           exit 1
 
-  resume-datastores:
+  exit-backup-mode:
     needs: [
       start-velero-backup,
-      pause-datastores,
+      enter-backup-mode,
     ]
-    if: always() && !cancelled() && needs.pause-datastores.outputs.attempted == 'true'
-    uses: ./.github/workflows/datastores-pause-resume.yml
+    if: always() && !cancelled() && needs.enter-backup-mode.outputs.attempted == 'true'
+    uses: ./.github/workflows/datastores-backup-mode.yml
     secrets: inherit
 
     with:
-      do-pause: false
+      backup-mode: false

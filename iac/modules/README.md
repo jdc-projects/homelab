@@ -267,7 +267,7 @@ How the backup works:
   `PhysicalBackup` for an online backup to its volume just before velero starts, and fails the run
   if one fails. It finds them by the label `homelab.jdc/nightly-backup=true`.
 - Velero copies only that volume. It skips the CR, its data volumes and everything the operator
-  creates for it, so `utils/discover-datastores-to-pause.sh` leaves the database running.
+  creates for it, so `utils/discover-datastores-for-backup-mode.sh` leaves the database running.
 - After a restore, Tofu recreates the CR and the operator rebuilds it from the latest backup on the
   volume (`bootstrapFrom`). Each new backup deletes those older than `backup_max_retention`.
 

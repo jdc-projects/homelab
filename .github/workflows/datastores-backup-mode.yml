@@ -1,29 +1,31 @@
-name: Pause or Resume Datastores for Backup
+name: Turn Datastore Backup Mode On or Off
 
-# Gets the datastores ready for velero's volume snapshots (do-pause: true), then
-# puts them back (do-pause: false). "Pause" doesn't mean everything stops: what
-# each one needs to restore cleanly differs, and most are left running. Postgres
-# only has its replicas fenced, and a datastore with one volume usually stays up.
+# Backup mode (backup-mode: true) gets the datastores into a state that velero's
+# volume snapshots restore cleanly from; false puts them back to normal. It
+# doesn't take them all offline: most keep serving. Postgres only has its replicas
+# fenced, and a datastore with one volume usually stays up. Only those that can't
+# be snapshotted safely while running are stopped.
 #
-# The nightly backup runs both, and dr.yml runs the resume after a restore. This
-# isn't for restarting a database: resuming one that isn't paused does nothing.
+# The nightly backup turns it on and off again, and dr.yml turns it off after a
+# restore. This isn't for restarting a database: turning it off when it isn't on
+# does nothing.
 on:
   workflow_dispatch:
     inputs:
-      do-pause:
-        description: 'True to pause datastores for a backup. False to resume them.'
+      backup-mode:
+        description: 'True to put datastores into backup mode. False to return them to normal.'
         required: true
         default: true
         type: boolean
   workflow_call:
     inputs:
-      do-pause:
+      backup-mode:
         required: true
         type: boolean
     outputs:
       attempted:
-        description: "True if at least one pause/resume matrix leg actually executed"
-        value: ${{ jobs.report-pause-status.outputs.attempted }}
+        description: "True if at least one datastore's matrix leg actually executed"
+        value: ${{ jobs.report-backup-mode-status.outputs.attempted }}
 
 env:
   CLIENT_CERT_DATA: ${{ secrets.KUBE_CLIENT_CERT_DATA }}
@@ -47,7 +49,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-datastores-to-pause.sh clusters.postgresql.cnpg.io '.metadata | pick(["name", "namespace"])' databases cnpg.io/cluster
+          utils/discover-datastores-for-backup-mode.sh clusters.postgresql.cnpg.io '.metadata | pick(["name", "namespace"])' databases cnpg.io/cluster
 
   get-clickhouse-databases:
     runs-on: self-hosted
@@ -63,7 +65,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-datastores-to-pause.sh clickhouseinstallations '.metadata | pick(["name", "namespace"])' databases clickhouse.altinity.com/chi
+          utils/discover-datastores-for-backup-mode.sh clickhouseinstallations '.metadata | pick(["name", "namespace"])' databases clickhouse.altinity.com/chi
 
   get-clickhouse-keeper-databases:
     runs-on: self-hosted
@@ -79,7 +81,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-datastores-to-pause.sh clickhousekeeperinstallations '{"name": .metadata.name, "namespace": .metadata.namespace}' databases clickhouse-keeper.altinity.com/chk
+          utils/discover-datastores-for-backup-mode.sh clickhousekeeperinstallations '{"name": .metadata.name, "namespace": .metadata.namespace}' databases clickhouse-keeper.altinity.com/chk
 
   get-mariadb-databases:
     runs-on: self-hosted
@@ -95,7 +97,7 @@ jobs:
       - name: "Get Databases"
         id: "get-databases"
         run: |
-          utils/discover-datastores-to-pause.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance ${{ inputs.do-pause && 'live' || '' }}
+          utils/discover-datastores-for-backup-mode.sh mariadbs.k8s.mariadb.com '.metadata | pick(["name", "namespace"])' databases app.kubernetes.io/instance ${{ inputs.backup-mode && 'live' || '' }}
 
   # A datastore stopped fully takes its apps down with it, so alerts in its
   # namespace are silenced until it's back up (unsilence-stopped-namespaces).
@@ -112,13 +114,13 @@ jobs:
       get-opensearch-clusters,
       get-elasticsearch-clusters,
     ]
-    if: ${{ !cancelled() && inputs.do-pause }}
+    if: ${{ !cancelled() && inputs.backup-mode }}
     uses: ./.github/workflows/alertmanager-silence.yml
     secrets: inherit
 
     with:
       do_silence: true
-      run_tag: datastores-pause-${{ github.run_id }}
+      run_tag: datastores-backup-mode-${{ github.run_id }}
       datastores: >-
         ${{ needs.get-clickhouse-databases.outputs.databases }}
         ${{ needs.get-clickhouse-keeper-databases.outputs.databases }}
@@ -149,7 +151,7 @@ jobs:
         uses: ./.github/actions/setup-cluster
       - name: "Fence / unfence replicas"
         env:
-          FENCE_CHOICE: ${{ inputs.do-pause && 'on' || 'off' }}
+          FENCE_CHOICE: ${{ inputs.backup-mode && 'on' || 'off' }}
         run: utils/postgres-backup-fence.sh "$FENCE_CHOICE" "${{ matrix.database.namespace }}" "${{ matrix.database.name }}"
 
   # ClickHouse itself stays up wherever it safely can; see the script for when.
@@ -177,7 +179,7 @@ jobs:
         uses: ./.github/actions/setup-cluster
       - name: "Stop / start ClickHouse"
         env:
-          STOP_CHOICE: ${{ inputs.do-pause && 'on' || 'off' }}
+          STOP_CHOICE: ${{ inputs.backup-mode && 'on' || 'off' }}
         run: utils/clickhouse-backup-stop.sh "$STOP_CHOICE" "${{ matrix.clickhouse.namespace }}" "${{ matrix.clickhouse.name }}"
 
   stop-or-start-clickhouse-keeper:
@@ -200,7 +202,7 @@ jobs:
         uses: ./.github/actions/setup-cluster
       - name: "Stop / start Keeper"
         env:
-          STOP_CHOICE: ${{ inputs.do-pause && 'on' || 'off' }}
+          STOP_CHOICE: ${{ inputs.backup-mode && 'on' || 'off' }}
         run: utils/keeper-backup-stop.sh "$STOP_CHOICE" "${{ matrix.database.namespace }}" "${{ matrix.database.name }}"
 
   # A MariaDB set up with iac/modules/mariadb isn't listed here: it
@@ -229,24 +231,24 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Stop MariaDB"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: |
           kubectl -n ${{ matrix.database.namespace }} patch mariadbs.k8s.mariadb.com ${{ matrix.database.name }} --type=merge -p '{"spec":{"suspend":true}}'
           kubectl -n ${{ matrix.database.namespace }} scale statefulset ${{ matrix.database.name }} --replicas=0
       - name: "Wait for stop"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: kubectl -n ${{ matrix.database.namespace }} wait statefulset ${{ matrix.database.name }} --timeout 30m --for "jsonpath={.status.replicas}=0"
       - name: "Start MariaDB"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: kubectl -n ${{ matrix.database.namespace }} patch mariadbs.k8s.mariadb.com ${{ matrix.database.name }} --type=merge -p '{"spec":{"suspend":false}}'
       - name: "Wait for Ready"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: kubectl -n ${{ matrix.database.namespace }} wait mariadbs.k8s.mariadb.com ${{ matrix.database.name }} --timeout 30m --for "jsonpath={.status.conditions[?(.type==\"Ready\")].status}=True"
 
   # ***** other stateful apps
   #
   # A cluster with a single volume is left running (see "single-volume" in
-  # utils/discover-datastores-to-pause.sh). One spread over several volumes stops
+  # utils/discover-datastores-for-backup-mode.sh). One spread over several volumes stops
   # fully: its members share a quorum or replicate to each other, and volumes
   # captured at different moments could restore to a state it was never in.
 
@@ -264,7 +266,7 @@ jobs:
       - name: "Get Kafka clusters"
         id: "get-clusters"
         run: |
-          utils/discover-datastores-to-pause.sh kafkas.kafka.strimzi.io '.metadata | pick(["name", "namespace"])' clusters strimzi.io/cluster ${{ inputs.do-pause && 'live' || '' }}
+          utils/discover-datastores-for-backup-mode.sh kafkas.kafka.strimzi.io '.metadata | pick(["name", "namespace"])' clusters strimzi.io/cluster ${{ inputs.backup-mode && 'live' || '' }}
 
   stop-or-start-kafka-operator:
     # Only stop/start the operator when there's at least one cluster to
@@ -283,12 +285,12 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Stop Kafka operator"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: |
           kubectl -n kafka-operator scale deploy strimzi-cluster-operator --replicas=0
           kubectl -n kafka-operator wait pod -l strimzi.io/kind=cluster-operator --for=delete --timeout=5m
       - name: "Start Kafka operator"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: |
           kubectl -n kafka-operator scale deploy strimzi-cluster-operator --replicas=1
           kubectl -n kafka-operator wait deploy strimzi-cluster-operator --for=jsonpath='{.status.readyReplicas}=1' --timeout=5m
@@ -312,14 +314,14 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Delete Kafka pods"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: kubectl delete pods -n ${{ matrix.cluster.namespace }} -l strimzi.io/cluster=${{ matrix.cluster.name }} --timeout=10m
       - name: "Wait for Kafka Ready"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
-          # The pause leg deletes broker pods but never touches the Kafka CR,
+          # Entering backup mode deletes broker pods but never touches the Kafka CR,
           # so its status keeps a stale Ready=True across the whole window and
           # "kubectl wait kafka" returns immediately even with zero brokers.
           # Wait on the pods the operator must recreate instead (broker pods are
@@ -344,7 +346,7 @@ jobs:
       - name: "Get OpenSearch clusters"
         id: "get-clusters"
         run: |
-          utils/discover-datastores-to-pause.sh opensearchclusters.opensearch.org '.metadata | pick(["name", "namespace"])' clusters opensearch.org/opensearch-cluster ${{ inputs.do-pause && 'live' || '' }}
+          utils/discover-datastores-for-backup-mode.sh opensearchclusters.opensearch.org '.metadata | pick(["name", "namespace"])' clusters opensearch.org/opensearch-cluster ${{ inputs.backup-mode && 'live' || '' }}
 
   stop-or-start-opensearch-operator:
     # Only stop/start the operator when there's at least one cluster to
@@ -362,12 +364,12 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Stop OpenSearch operator"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: |
           kubectl -n opensearch-operator scale deploy opensearch-operator --replicas=0
           kubectl -n opensearch-operator wait pod -l app.kubernetes.io/name=opensearch-operator --for=delete --timeout=5m
       - name: "Start OpenSearch operator"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: |
           kubectl -n opensearch-operator scale deploy opensearch-operator --replicas=1
           kubectl -n opensearch-operator wait deploy opensearch-operator --for=jsonpath='{.status.readyReplicas}=1' --timeout=5m
@@ -391,7 +393,7 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Scale OpenSearch StatefulSets to 0"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -400,7 +402,7 @@ jobs:
           done
           kubectl -n "$NS" wait pod -l opensearch.org/opensearch-cluster="$CLUSTER" --for=delete --timeout=5m
       - name: "Wait for OpenSearch Ready"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -427,7 +429,7 @@ jobs:
       - name: "Get Elasticsearch clusters"
         id: "get-clusters"
         run: |
-          utils/discover-datastores-to-pause.sh elasticsearches.elasticsearch.k8s.elastic.co '.metadata | pick(["name", "namespace"])' clusters elasticsearch.k8s.elastic.co/cluster-name ${{ inputs.do-pause && 'live' || '' }}
+          utils/discover-datastores-for-backup-mode.sh elasticsearches.elasticsearch.k8s.elastic.co '.metadata | pick(["name", "namespace"])' clusters elasticsearch.k8s.elastic.co/cluster-name ${{ inputs.backup-mode && 'live' || '' }}
 
   stop-or-start-elasticsearch:
     needs: [
@@ -448,7 +450,7 @@ jobs:
       - name: "Setup cluster access"
         uses: ./.github/actions/setup-cluster
       - name: "Pause ECK orchestration and scale StatefulSets to 0"
-        if: ${{ inputs.do-pause }}
+        if: ${{ inputs.backup-mode }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -464,13 +466,13 @@ jobs:
           done
           kubectl -n "$NS" wait pod -l elasticsearch.k8s.elastic.co/cluster-name="$CLUSTER" --for=delete --timeout=5m
       - name: "Scale StatefulSets back up (orchestration still paused)"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
           # Target replicas come from the CR: sts <cluster>-es-<nodeSet> maps to
           # spec.nodeSets[name=nodeSet].count. Scaling is safe while paused;
-          # ECK never has to re-upscale from 0 itself (see pause leg).
+          # ECK never has to re-upscale from 0 itself (see the stop step).
           kubectl -n "$NS" get elasticsearch "$CLUSTER" -o yaml > es.yml
           for sts in $(kubectl get sts -n "$NS" -l elasticsearch.k8s.elastic.co/cluster-name="$CLUSTER" -o jsonpath='{.items[*].metadata.name}'); do
             NODESET=${sts#"$CLUSTER"-es-}
@@ -479,7 +481,7 @@ jobs:
             kubectl -n "$NS" scale sts "$sts" --replicas="$REPLICAS"
           done
       - name: "Wait for Elasticsearch Ready"
-        if: ${{ !inputs.do-pause }}
+        if: ${{ !inputs.backup-mode }}
         run: |
           NS=${{ matrix.cluster.namespace }}
           CLUSTER=${{ matrix.cluster.name }}
@@ -492,7 +494,7 @@ jobs:
           kubectl -n "$NS" wait elasticsearch "$CLUSTER" --timeout=10m --for "jsonpath={.status.phase}=Ready"
 
   # Waits for the alerts the stop caused to clear, then lifts the silence. A
-  # resume in a run that silenced nothing (or a DR restore) finds no silence.
+  # exit in a run that silenced nothing (or a DR restore) finds no silence.
   unsilence-stopped-namespaces:
     needs: [
       stop-or-start-clickhouse,
@@ -502,15 +504,15 @@ jobs:
       stop-or-start-opensearch,
       stop-or-start-elasticsearch,
     ]
-    if: ${{ !cancelled() && !inputs.do-pause }}
+    if: ${{ !cancelled() && !inputs.backup-mode }}
     uses: ./.github/workflows/alertmanager-silence.yml
     secrets: inherit
 
     with:
       do_silence: false
-      run_tag: datastores-pause-${{ github.run_id }}
+      run_tag: datastores-backup-mode-${{ github.run_id }}
 
-  report-pause-status:
+  report-backup-mode-status:
     needs: [
       fence-or-unfence-postgres-replicas,
       stop-or-start-clickhouse,
@@ -520,7 +522,7 @@ jobs:
       stop-or-start-opensearch,
       stop-or-start-elasticsearch,
     ]
-    if: always() && !cancelled() && inputs.do-pause
+    if: always() && !cancelled() && inputs.backup-mode
     runs-on: ubuntu-latest
     outputs:
       attempted: ${{ (needs.fence-or-unfence-postgres-replicas.result != 'skipped') || (needs.stop-or-start-clickhouse.result != 'skipped') || (needs.stop-or-start-clickhouse-keeper.result != 'skipped') || (needs.stop-or-start-mariadb.result != 'skipped') || (needs.stop-or-start-kafka.result != 'skipped') || (needs.stop-or-start-opensearch.result != 'skipped') || (needs.stop-or-start-elasticsearch.result != 'skipped') }}

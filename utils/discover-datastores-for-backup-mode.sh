@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# List the datastores of one CRD to pause for a backup, and emit them as a GitHub Actions
+# List the datastores of one CRD that backup mode has to act on, and emit them as a GitHub Actions
 # output ("name=[{...}, {...}]").
 #
-# Usage: discover-datastores-to-pause.sh <resource> <yq-projection> <output-name> [pvc-label] [single-volume]
+# Usage: discover-datastores-for-backup-mode.sh <resource> <yq-projection> <output-name> [pvc-label] [single-volume]
 #   resource     - plural[.group] as accepted by `kubectl get` (e.g.
 #                  clusters.postgresql.cnpg.io, kafkas.kafka.strimzi.io)
 #   projection   - yq expression applied to each .items[] element; must emit
