@@ -23,3 +23,8 @@ output "secret_key" {
   value       = random_password.password.result
   sensitive   = true
 }
+
+output "credentials_secret_name" {
+  description = "Secret with the credentials (keys RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY)."
+  value       = kubernetes_secret_v1.credentials.metadata[0].name
+}

@@ -5,7 +5,8 @@ variable "namespace" {
 
 variable "buckets" {
   type        = list(string)
-  description = "Buckets to create."
+  default     = []
+  description = "Buckets to create. With none, and no extra_provision_commands, the job that creates them is left out."
 }
 
 variable "extra_provision_commands" {
@@ -44,6 +45,23 @@ variable "resources" {
   })
   default     = {}
   description = "RustFS's resources. Treat the defaults as a floor: size up from usage (docs/resource-sizing.md), and go lower only if usage data supports it. Writes burst far above the average, hence the CPU limit."
+}
+
+variable "do_enable_console" {
+  type        = bool
+  default     = false
+  description = "Serve RustFS's web console, on port 9001 of the Service."
+}
+
+variable "image" {
+  type        = string
+  default     = null
+  description = "RustFS image to use instead of the chart's, as registry/repository:tag, with or without a digest (e.g. \"mirror.gcr.io/rustfs/rustfs:1.0.7@sha256:...\")."
+
+  validation {
+    condition     = var.image == null || can(regex("^[^/]*[.:][^/]*/[^:@]+:[^:@]+(@sha256:[0-9a-f]{64})?$", var.image))
+    error_message = "Give the full reference, with the registry and a tag (e.g. \"docker.io/rustfs/rustfs:1.0.7\")."
+  }
 }
 
 variable "chart_version" {

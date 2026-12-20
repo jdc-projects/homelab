@@ -16,6 +16,9 @@ locals {
   # The chart names its Service <fullname>-svc.
   service_name = "rustfs-svc"
   port         = 9000
+
+  # registry/repository:tag[@digest], which the chart takes as two values.
+  image = var.image == null ? null : regex("^(?P<repository>[^/]+/[^:@]+):(?P<tag>.+)$", var.image)
 }
 
 # Root credentials, used both to run the server and by the app directly
@@ -39,6 +42,20 @@ resource "random_password" "password" {
   # As above.
   lifecycle {
     ignore_changes = all
+  }
+}
+
+# Read by the server and the provision job. The keys are the ones the chart expects.
+resource "kubernetes_secret_v1" "credentials" {
+  metadata {
+    # rustfs-secret is the chart's own.
+    name      = "rustfs-credentials"
+    namespace = var.namespace
+  }
+
+  data = {
+    RUSTFS_ACCESS_KEY = random_password.username.result
+    RUSTFS_SECRET_KEY = random_password.password.result
   }
 }
 
@@ -77,7 +94,7 @@ resource "helm_release" "rustfs" {
 
   timeout = 300
 
-  values = [
+  values = compact([
     yamlencode({
       # Keeps the Service's name fixed.
       fullnameOverride = "rustfs"
@@ -109,6 +126,23 @@ resource "helm_release" "rustfs" {
           # Log to stdout; this also skips the chart's separate logs PVC.
           obs_log_directory = ""
           region            = "us-east-1"
+          console_enable    = tostring(var.do_enable_console)
+        }
+      }
+
+      secret = {
+        existingSecret = kubernetes_secret_v1.credentials.metadata[0].name
+      }
+
+      # The chart doesn't restart the pod when the secret changes.
+      podAnnotations = {
+        "checksum/credentials" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.credentials.data)))
+      }
+
+      # The chart uses the moving tag "stable".
+      image = {
+        initImage = {
+          tag = "1.36.1"
         }
       }
 
@@ -131,23 +165,15 @@ resource "helm_release" "rustfs" {
         periodSeconds       = 2
       }
     }),
-  ]
-
-  set_sensitive = [
-    {
-      name  = "secret.rustfs.access_key"
-      value = random_password.username.result
-    },
-    {
-      name  = "secret.rustfs.secret_key"
-      value = random_password.password.result
-    },
-  ]
+    local.image == null ? "" : yamlencode({ image = { rustfs = local.image } }),
+  ])
 }
 
 # Creates the buckets. Uses mc (RustFS's documented S3 client), as the rustfs
 # binary has no bucket subcommands. Safe to re-run.
 resource "kubernetes_job_v1" "provision" {
+  count = length(var.buckets) > 0 || var.extra_provision_commands != "" ? 1 : 0
+
   metadata {
     name      = "rustfs-provision"
     namespace = var.namespace
@@ -183,13 +209,25 @@ resource "kubernetes_job_v1" "provision" {
           ]
 
           env {
-            name  = "RUSTFS_ACCESS_KEY"
-            value = random_password.username.result
+            name = "RUSTFS_ACCESS_KEY"
+
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.credentials.metadata[0].name
+                key  = "RUSTFS_ACCESS_KEY"
+              }
+            }
           }
 
           env {
-            name  = "RUSTFS_SECRET_KEY"
-            value = random_password.password.result
+            name = "RUSTFS_SECRET_KEY"
+
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.credentials.metadata[0].name
+                key  = "RUSTFS_SECRET_KEY"
+              }
+            }
           }
         }
       }

@@ -20,7 +20,8 @@ For the four data stores:
 - **Sizing defaults are floors.** They suit a small app. Size up from usage
   (`docs/resource-sizing.md`), and go lower only if usage data supports it. Nothing enforces this.
 - **Image and chart versions are module defaults**, so a bump is one edit. It rolls out to
-  each app the next time that app is applied. An app can pin its own.
+  each app the next time that app is applied. An app can pin its own. For Valkey and RustFS, `image`
+  replaces just the chart's image, and takes a digest.
 - **Changing a module never rotates a live password**: the generated ones ignore changes to their
   settings. To rotate one on purpose, use `tofu apply -replace=...`.
 - **`prevent_destroy`** guards the Postgres, MariaDB and RustFS data. It stops a plan that would
@@ -292,7 +293,7 @@ Full reference: [`mariadb/variables.tf`](mariadb/variables.tf), [`mariadb/output
 
 ## `valkey`
 
-A single Valkey with a data volume and metrics, and no password. A restart takes a few seconds.
+A single Valkey with a data volume and metrics. A restart takes a few seconds.
 
 ```hcl
 module "valkey" {
@@ -304,12 +305,28 @@ module "valkey" {
 # module.valkey.url = redis://valkey:6379
 ```
 
-The defaults suit a cache, queue or session store: the volume isn't backed up, and at 75% of the
-memory limit it evicts keys that have a TTL. If it is the app's main data store, set
-`storage_class_name = "openebs-zfs-localpv-random"` and `maxmemory_policy = "noeviction"` (see
-`iac/cap/valkey.tf`).
+- **Eviction:** it never uses more than 75% of the memory limit. At that point the default evicts
+  keys that have a TTL, which suits a cache or session store. With `maxmemory_policy = "noeviction"` it
+  refuses writes instead, which suits a job queue or an app's main data store.
+- **Backups:** the volume isn't backed up by default. For a main data store, also set
+  `storage_class_name = "openebs-zfs-localpv-random"` (see `iac/cap/valkey.tf`).
+- **Password:** off by default. `do_enable_auth = true` generates one, and puts it in `url`, `password` and
+  the secret `<name>-credentials`. Check the app takes a URL with a password: the ERPNext chart's
+  health checks don't.
+- **Crashes:** every write is logged (AOF), so a crash loses about a second of writes.
+- **Requirements:** `postrender.sh` patches the chart's output, and needs mikefarah/yq v4 wherever Tofu
+  runs.
 
-`postrender.sh` patches the chart's output, and needs mikefarah/yq v4 wherever Tofu runs.
+**Moving an existing Valkey onto AOF:** with AOF on, Valkey ignores an older snapshot and starts
+**empty**. To keep the data, switch the live server over just before applying, and wait for
+`aof_rewrite_in_progress` in `INFO persistence` to go back to 0 with `aof_last_bgrewrite_status:ok`:
+
+```bash
+kubectl -n <namespace> exec deploy/valkey -c valkey -- valkey-cli config set appendonly yes
+```
+
+The same goes for restoring a velero backup of Cap from before 2026-12-20: apply with
+`do_enable_aof = false` first, then do the above and remove it again.
 
 Full reference: [`valkey/variables.tf`](valkey/variables.tf), [`valkey/outputs.tf`](valkey/outputs.tf).
 
@@ -317,7 +334,7 @@ Full reference: [`valkey/variables.tf`](valkey/variables.tf), [`valkey/outputs.t
 
 ## `rustfs`
 
-A single RustFS server with generated credentials, and a job that creates the buckets. Use
+A single RustFS server with generated credentials, and a job that creates the buckets (if any). Use
 `depends_on = [module.rustfs]` on an app that needs its buckets to exist when it starts.
 
 ```hcl
@@ -333,6 +350,8 @@ module "rustfs" {
 - The namespace needs a `LimitRange` with container defaults (copy `iac/tempo/limit-range.tf`): the
   chart sets no resources on its init container.
 - One per namespace: the names are fixed.
+- The credentials are in the outputs and in the secret `rustfs-credentials`.
+- The web console is off; `do_enable_console = true` serves it on port 9001.
 - The volume is backed up by default. For disposable data use a `*-no-backup` storage class.
 - For public access, put the `ingress` module in front of `service_name`, and use
   `extra_provision_commands` for CORS or anonymous reads (see `iac/outline/rustfs.tf`).

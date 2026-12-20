@@ -6,22 +6,57 @@ terraform {
     kubernetes = {
       source = "hashicorp/kubernetes"
     }
+    random = {
+      source = "hashicorp/random"
+    }
   }
 }
 
 locals {
-  # Data outlives a restart, so an OOM kill would reload the same data and loop:
-  # stop at 75% of the memory limit and evict instead. With noeviction there is
-  # nothing to evict, so no cap: it would only make writes fail sooner.
+  # Data outlives a restart, so an OOM kill would reload the same data and loop.
+  # Stop at 75% of the memory limit instead, and evict or (with noeviction)
+  # refuse writes. The rest is headroom for saving to disk.
   maxmemory_mb = floor(tonumber(trimsuffix(var.resources.limits.memory, "Mi")) * 0.75)
 
   config = concat(
     # Snapshot within 60s of a change (the default can wait an hour); a clean
     # shutdown always saves.
     ["save 60 1"],
-    var.maxmemory_policy == "noeviction" ? [] : ["maxmemory ${local.maxmemory_mb}mb"],
+    # Log every write too, so a crash loses about a second rather than a minute.
+    var.do_enable_aof ? ["appendonly yes", "appendfsync everysec"] : [],
+    ["maxmemory ${local.maxmemory_mb}mb"],
     ["maxmemory-policy ${var.maxmemory_policy}"],
   )
+
+  # registry/repository:tag[@digest], which the chart takes as three values.
+  image = var.image == null ? null : regex("^(?P<registry>[^/]+)/(?P<repository>[^:@]+):(?P<tag>.+)$", var.image)
+
+  password_key = "password"
+}
+
+resource "random_password" "password" {
+  count = var.do_enable_auth ? 1 : 0
+
+  length  = 32
+  special = false
+
+  # A changed default here must never rotate a live password.
+  lifecycle {
+    ignore_changes = all
+  }
+}
+
+resource "kubernetes_secret_v1" "credentials" {
+  count = var.do_enable_auth ? 1 : 0
+
+  metadata {
+    name      = "${var.name}-credentials"
+    namespace = var.namespace
+  }
+
+  data = {
+    (local.password_key) = random_password.password[0].result
+  }
 }
 
 # Separate from the chart, so removing the release can't delete it.
@@ -61,8 +96,11 @@ resource "helm_release" "valkey" {
     args = [filesha256("${path.module}/postrender.sh")]
   }
 
-  values = [
+  values = compact([
     yamlencode({
+      # Keeps the Service's name the same as the release's, whatever it is.
+      fullnameOverride = var.name
+
       resources = var.resources
 
       initResources = {
@@ -101,5 +139,24 @@ resource "helm_release" "valkey" {
 
       extraConfig = "${join("\n", local.config)}\n"
     }),
-  ]
+    local.image == null ? "" : yamlencode({ image = local.image }),
+    !var.do_enable_auth ? "" : yamlencode({
+      auth = {
+        enabled             = true
+        usersExistingSecret = kubernetes_secret_v1.credentials[0].metadata[0].name
+
+        aclUsers = {
+          default = {
+            permissions = "~* &* +@all"
+            passwordKey = local.password_key
+          }
+        }
+      }
+
+      # The chart doesn't restart the pod when a secret it didn't make changes.
+      podAnnotations = {
+        "checksum/credentials" = nonsensitive(sha256(random_password.password[0].result))
+      }
+    }),
+  ])
 }
