@@ -20,9 +20,6 @@ resource "kubernetes_config_map_v1" "n8n_env" {
     N8N_PERSONALIZATION_ENABLED       = "false"
     N8N_VERSION_NOTIFICATIONS_ENABLED = "false"
     N8N_TEMPLATES_ENABLED             = "true"
-    QUEUE_BULL_REDIS_HOST             = module.valkey.host
-    QUEUE_BULL_REDIS_PORT             = "6379"
-    QUEUE_BULL_REDIS_DB               = "0"
     N8N_ADDITIONAL_NON_UI_ROUTES      = "auth"
     EXTERNAL_HOOK_FILES               = "/hooks/hooks.js"
     EXTERNAL_FRONTEND_HOOKS_URLS      = "/assets/oidc-frontend-hook.js"

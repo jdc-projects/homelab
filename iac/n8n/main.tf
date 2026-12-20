@@ -6,11 +6,6 @@ terraform {
   }
 
   required_providers {
-    helm = {
-      source  = "hashicorp/helm"
-      version = "~> 3.0"
-    }
-
     kubernetes = {
       source  = "hashicorp/kubernetes"
       version = "~> 3.0"
@@ -20,12 +15,6 @@ terraform {
       source  = "keycloak/keycloak"
       version = "~> 5.8"
     }
-  }
-}
-
-provider "helm" {
-  kubernetes = {
-    config_path = "../cluster.yml"
   }
 }
 
