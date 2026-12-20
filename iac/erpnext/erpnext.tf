@@ -12,6 +12,11 @@ locals {
   erpnext_chart_version = "8.0.95"
   erpnext_image_tag     = "erpnext-v16.62.0-oidc-v0.4.0"
 
+  # Change to restart the queue workers. They only add themselves to Frappe's
+  # worker list at startup, so losing Valkey's data leaves that list empty (jobs
+  # still run) until they restart.
+  workers_restarted_at = "2026-12-20T11:00:00Z"
+
   blocked_modules = [
     "Stock",
     "Manufacturing",
@@ -150,6 +155,7 @@ resource "helm_release" "erpnext" {
               value: "${local.sentry_dsn}"
           podAnnotations:
             "instrumentation.opentelemetry.io/inject-python": "true"
+            "kubectl.kubernetes.io/restartedAt": "${local.workers_restarted_at}"
         long:
           envVars:
             - name: FRAPPE_STREAM_LOGGING
@@ -158,6 +164,7 @@ resource "helm_release" "erpnext" {
               value: "${local.sentry_dsn}"
           podAnnotations:
             "instrumentation.opentelemetry.io/inject-python": "true"
+            "kubectl.kubernetes.io/restartedAt": "${local.workers_restarted_at}"
         short:
           envVars:
             - name: FRAPPE_STREAM_LOGGING
@@ -166,6 +173,7 @@ resource "helm_release" "erpnext" {
               value: "${local.sentry_dsn}"
           podAnnotations:
             "instrumentation.opentelemetry.io/inject-python": "true"
+            "kubectl.kubernetes.io/restartedAt": "${local.workers_restarted_at}"
 
       nginx:
         # The frontend only passes Traefik's X-Forwarded-Proto on to gunicorn
