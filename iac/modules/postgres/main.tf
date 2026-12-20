@@ -148,14 +148,20 @@ resource "kubernetes_manifest" "cluster" {
   ]
 
   wait {
-    fields = var.is_hibernate ? {
-      "status.phase"                             = "Cluster in healthy state"
-      "status.danglingPVC[${var.instances - 1}]" = "*"
-      } : {
-      "status.phase"                            = "Cluster in healthy state"
-      "status.readyInstances"                   = var.instances
-      "status.healthyPVC[${var.instances - 1}]" = "*"
-    }
+    fields = merge(
+      {
+        "status.phase" = "Cluster in healthy state"
+        # The version of the data. Without it, a major upgrade passes the other
+        # checks before the operator has even started on it.
+        "status.pgDataImageInfo.majorVersion" = regex(":(\\d+)[^/]*$", var.image)[0]
+      },
+      var.is_hibernate ? {
+        "status.danglingPVC[${var.instances - 1}]" = "*"
+        } : {
+        "status.readyInstances"                   = var.instances
+        "status.healthyPVC[${var.instances - 1}]" = "*"
+      },
+    )
   }
 
   lifecycle {
