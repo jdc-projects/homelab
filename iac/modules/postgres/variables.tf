@@ -50,7 +50,7 @@ variable "image" {
   # So that null also means the default.
   nullable = false
   # https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql
-  default     = "ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie"
+  default     = "ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie"
   description = "CloudNativePG Postgres image."
 }
 

@@ -230,6 +230,11 @@ module "db" {
 - A second database in one namespace needs its own `credentials_secret_name`.
 - Needs the `cloudnative-pg` and `prometheus-operator` CRDs.
 
+**Major upgrades:** raising the major version in `image` (or its default) makes CloudNativePG
+upgrade the data in place, with the database down for a minute or two. There is no way back
+afterwards except restoring a backup, so take one first. Keep the same OS suffix (`-trixie`).
+Afterwards run `ANALYZE`, and `ALTER EXTENSION ... UPDATE` for any extension that has a newer version.
+
 Full reference: [`postgres/variables.tf`](postgres/variables.tf), [`postgres/outputs.tf`](postgres/outputs.tf).
 
 ---

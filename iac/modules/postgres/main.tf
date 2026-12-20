@@ -131,6 +131,11 @@ resource "kubernetes_manifest" "cluster" {
       primaryUpdateStrategy = "unsupervised"
       primaryUpdateMethod   = "switchover"
 
+      # Stop without waiting for apps to disconnect: their pools never do, so it
+      # only added 3 minutes of refused connections. Clusters created before
+      # CloudNativePG 1.31 still have its old default of 180.
+      smartShutdownTimeout = 0
+
       logLevel = "info"
     }
   }
