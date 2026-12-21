@@ -158,4 +158,11 @@ module "ldap_user_manager_ingress" {
   selector = {
     app = "ldap-user-manager"
   }
+
+  homepage = {
+    name        = "LDAP users"
+    group       = "Infrastructure"
+    description = "Users and groups"
+    icon        = "mdi-account-group"
+  }
 }

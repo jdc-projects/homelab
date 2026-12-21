@@ -63,6 +63,17 @@ variable "ui_domain" {
   description = "Domain for Temporal UI ingress. Null = UI not exposed externally."
 }
 
+variable "ui_homepage" {
+  type = object({
+    name        = string
+    group       = string
+    description = optional(string, "")
+    icon        = optional(string, "si-temporal")
+  })
+  default     = { name = "Temporal", group = "Infrastructure", description = "Workflow engine UI" }
+  description = "The UI's card on the Homepage dashboard: the ingress module's `homepage` input. Null = not listed. Only used when ui_domain is set."
+}
+
 variable "ingress_module_source" {
   type        = string
   default     = "git::https://github.com/jdc-projects/homelab.git//iac/modules/ingress?ref=main"

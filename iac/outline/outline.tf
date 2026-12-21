@@ -199,4 +199,11 @@ module "outline_ingress" {
   selector = {
     app = "outline"
   }
+
+  homepage = {
+    name        = "Outline"
+    group       = "Apps"
+    description = "Wiki and notes"
+    icon        = "outline.png"
+  }
 }

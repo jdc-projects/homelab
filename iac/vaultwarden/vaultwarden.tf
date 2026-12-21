@@ -173,6 +173,13 @@ module "vaultwarden_ingress" {
   selector = {
     app = "vaultwarden"
   }
+
+  homepage = {
+    name        = "Vaultwarden"
+    group       = "Apps"
+    description = "Password manager"
+    icon        = "vaultwarden.png"
+  }
 }
 
 # The admin panel (/admin) is served on the same host as the public vault.
@@ -203,4 +210,6 @@ module "vaultwarden_admin_ingress" {
   path         = "^/(admin(/.*)?|oidc/callback(/.*)?)$"
 
   priority = 100
+
+  homepage = null # admin paths of the Vaultwarden host
 }

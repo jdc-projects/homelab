@@ -18,4 +18,11 @@ module "ups_ingress" {
 
   auth_mode           = "oidc-interactive"
   keycloak_auth_realm = "master"
+
+  homepage = {
+    name        = "UPS"
+    group       = "Hardware"
+    description = "Power"
+    icon        = "mdi-power-plug-battery-outline"
+  }
 }

@@ -138,4 +138,6 @@ module "temporal_ui_ingress" {
   auth_mode           = "oidc-interactive"
   keycloak_auth_realm = "master"
   kubeconfig_path     = var.kubeconfig_path
+
+  homepage = var.ui_homepage
 }

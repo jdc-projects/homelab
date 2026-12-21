@@ -150,4 +150,11 @@ module "convertx_ingress" {
   selector = {
     app = "convertx"
   }
+
+  homepage = {
+    name        = "ConvertX"
+    group       = "Apps"
+    description = "File converter"
+    icon        = "convertx.png"
+  }
 }

@@ -94,4 +94,6 @@ module "whoami_ingress" {
   }
 
   auth_mode = "oidc-interactive"
+
+  homepage = null # test service
 }

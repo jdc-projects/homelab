@@ -15,6 +15,13 @@ module "coder_ingress" {
   existing_service_name      = helm_release.coder.name
   existing_service_namespace = kubernetes_namespace_v1.coder.metadata[0].name
   target_port                = 80
+
+  homepage = {
+    name        = "Coder"
+    group       = "Apps"
+    description = "Development environments"
+    icon        = "coder.png"
+  }
 }
 
 # Workspace-app wildcard route: coderd serves workspace apps (code-server,

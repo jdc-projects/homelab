@@ -406,4 +406,11 @@ module "ocis_ingress" {
 
   existing_service_name      = "proxy"
   existing_service_namespace = helm_release.ocis.namespace
+
+  homepage = {
+    name        = "ownCloud"
+    group       = "Apps"
+    description = "Files and sharing"
+    icon        = "owncloud.png"
+  }
 }

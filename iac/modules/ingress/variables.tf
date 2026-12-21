@@ -80,6 +80,35 @@ variable "priority" {
   default     = 0
 }
 
+variable "homepage" {
+  type = object({
+    name        = string
+    group       = string
+    description = optional(string, "")
+    icon        = optional(string, "")
+    href        = optional(string)
+    weight      = optional(number)
+    # Pods behind the status dot and CPU / memory figures, as a label selector
+    # ("app=foo,role=web"). Defaults to "", every pod in the namespace (the app and its
+    # database etc.). Homepage only looks in the route's namespace, so there is no default
+    # for external_name routes or a Service in another namespace: use ping or site_monitor.
+    pod_selector = optional(string)
+    # Host Homepage pings to show up / down. Defaults to external_name when that is set.
+    ping = optional(string)
+    # URL Homepage requests (HEAD, then GET) to show up / down: up below HTTP 404.
+    site_monitor = optional(string)
+    # Homepage widget settings, without the "widget." prefix: { type = "grafana", url = "..." }.
+    # Secrets go in as "{{HOMEPAGE_VAR_<NAME>}}", set in the homepage module's Secret.
+    widget = optional(map(string), {})
+  })
+  description = "How this route appears on the Homepage dashboard (apps.<domain>), via gethomepage.dev annotations on the IngressRoute. Required, so every new route makes a decision: set null for routes that are not a page to visit (APIs, part of a host's paths, tests). group should be one the homepage module lays out (Apps, Observability, Infrastructure, Hardware). Icons: https://gethomepage.dev/configs/services/#icons."
+
+  validation {
+    condition     = var.homepage == null || var.path_matcher != "PathRegexp" || try(var.homepage.href, null) != null
+    error_message = "homepage.href is required when path_matcher is PathRegexp (a regex is not a link)."
+  }
+}
+
 variable "is_scheme_http" {
   type        = string
   description = "True if scheme for external endpoint is http. False if HTTPS. Not used if internal."

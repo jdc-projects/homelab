@@ -258,4 +258,11 @@ module "n8n_ingress" {
   selector = {
     app = "n8n"
   }
+
+  homepage = {
+    name        = "n8n"
+    group       = "Apps"
+    description = "Workflow automation"
+    icon        = "n8n.png"
+  }
 }

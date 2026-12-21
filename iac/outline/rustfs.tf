@@ -47,4 +47,6 @@ module "rustfs_ingress" {
 
   existing_service_name      = module.rustfs.service_name
   existing_service_namespace = kubernetes_namespace_v1.outline.metadata[0].name
+
+  homepage = null # Outline's S3 API
 }

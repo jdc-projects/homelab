@@ -115,4 +115,11 @@ module "idrac_ingress" {
 
   auth_mode           = "oidc-interactive"
   keycloak_auth_realm = "master"
+
+  homepage = {
+    name        = "iDRAC"
+    group       = "Hardware"
+    description = "Server management"
+    icon        = "idrac.png"
+  }
 }

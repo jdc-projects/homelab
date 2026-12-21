@@ -19,4 +19,11 @@ module "cockpit_ingress" {
 
   auth_mode           = "oidc-interactive"
   keycloak_auth_realm = "master"
+
+  homepage = {
+    name        = "Cockpit"
+    group       = "Hardware"
+    description = "Host management"
+    icon        = "cockpit.png"
+  }
 }

@@ -274,4 +274,11 @@ module "erpnext_ingress" {
 
   existing_service_name      = helm_release.erpnext.name
   existing_service_namespace = kubernetes_namespace_v1.erpnext.metadata[0].name
+
+  homepage = {
+    name        = "ERPNext"
+    group       = "Apps"
+    description = "Business management (ERP)"
+    icon        = "sh-frappe-erpnext"
+  }
 }

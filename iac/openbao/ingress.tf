@@ -15,4 +15,11 @@ module "openbao_ingress" {
 
   auth_mode                         = "none"
   do_enable_crowdsec_bouncer_appsec = false
+
+  homepage = {
+    name        = "OpenBao"
+    group       = "Infrastructure"
+    description = "Secrets"
+    icon        = "openbao.png"
+  }
 }

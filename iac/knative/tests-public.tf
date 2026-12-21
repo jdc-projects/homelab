@@ -57,6 +57,8 @@ module "fn_public_ingress" {
 
   auth_mode = "none"
 
+  homepage = null # test function
+
   depends_on = [kubernetes_manifest.fn_public]
 }
 

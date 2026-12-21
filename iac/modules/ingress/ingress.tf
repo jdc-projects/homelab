@@ -5,10 +5,10 @@ resource "kubernetes_manifest" "internal_ingress" {
     apiVersion = "traefik.io/v1alpha1"
     kind       = "IngressRoute"
 
-    metadata = {
+    metadata = merge({
       name      = "${var.name}-internal"
       namespace = var.namespace
-    }
+    }, local.homepage_metadata)
 
     spec = {
       entryPoints = ["websecure"]
@@ -39,10 +39,10 @@ resource "kubernetes_manifest" "external_ingress" {
     apiVersion = "traefik.io/v1alpha1"
     kind       = "IngressRoute"
 
-    metadata = {
+    metadata = merge({
       name      = "${var.name}-external"
       namespace = var.namespace
-    }
+    }, local.homepage_metadata)
 
     spec = {
       entryPoints = ["websecure"]

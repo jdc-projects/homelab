@@ -154,4 +154,11 @@ module "web_check_ingress" {
   selector = {
     app = "web-check"
   }
+
+  homepage = {
+    name        = "Web-Check"
+    group       = "Apps"
+    description = "Website analysis"
+    icon        = "web-check.png"
+  }
 }

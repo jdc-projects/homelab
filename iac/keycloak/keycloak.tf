@@ -146,4 +146,11 @@ module "keycloak_ingress" {
 
   existing_service_name      = "${helm_release.keycloak.name}-keycloakx-http"
   existing_service_namespace = helm_release.keycloak.namespace
+
+  homepage = {
+    name        = "Keycloak"
+    group       = "Infrastructure"
+    description = "Single sign-on"
+    icon        = "keycloak.png"
+  }
 }

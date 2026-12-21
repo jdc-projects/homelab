@@ -98,14 +98,42 @@ module "whoami_ingress" {
 
   auth_mode           = "oidc-interactive"
   keycloak_auth_realm = "primary"
+
+  homepage = {
+    name        = "whoami"
+    group       = "Apps"
+    description = "Echoes the request"
+    icon        = "mdi-account-question"
+  }
 }
 ```
 
 ### Key variables
 
-Required: `name`, `namespace`, `domain`, `target_port`, and exactly one of
+Required: `name`, `namespace`, `domain`, `target_port`, `homepage`, and exactly one of
 `selector` / `external_name` / `existing_service_name` (+ `existing_service_namespace`
 when using an existing service).
+
+### Homepage (`homepage`)
+
+Every route says how it appears on the Homepage dashboard (`apps.<domain>`). The module turns
+`homepage` into `gethomepage.dev/*` annotations on the IngressRoute, and Homepage lists every
+annotated route, so the dashboard keeps up with the cluster by itself. There is no default, so a
+new route can't be left off by accident: set `homepage = null` for routes that aren't a page to
+visit (an API, some of a host's paths, a test).
+
+- `group`: one of `Apps`, `Observability`, `Infrastructure`, `Hardware` (laid out in
+  `iac/homepage/config.tf`; any other name shows after them).
+- `icon`: a [dashboard-icons](https://dashboardicons.com) file (`grafana.png`), or `sh-`, `si-`
+  or `mdi-` names ([Homepage icons](https://gethomepage.dev/configs/services/#icons)).
+- Status: by default the card shows every pod in the route's namespace (the app, its database
+  and so on) with their CPU and memory. Set `pod_selector` to narrow it. Routes to a LAN device
+  (`external_name`) ping the device instead. A route whose Service is in another namespace has
+  no status unless you set `ping` or `site_monitor`.
+- `href` defaults to `https://<domain>/<path>`; a `PathRegexp` route must set it.
+- `widget`: a [Homepage widget](https://gethomepage.dev/widgets/) as flat settings
+  (`{ type = "traefik", url = "http://..." }`). Put secrets in the `homepage` Secret
+  (`iac/homepage`) as `HOMEPAGE_VAR_<NAME>` and refer to them as `{{HOMEPAGE_VAR_<NAME>}}`.
 
 Notable optional: `auth_mode` (`none` | `oidc-interactive` | `oidc-api` | `api-key` | `basic-auth`),
 `keycloak_auth_realm`, `auth_oidc_provider` (bring-your-own IdP, skips Keycloak client
@@ -160,7 +188,8 @@ module "temporal" {
 Required: `namespace`. Notable optional: `name_prefix`, `db_instances`,
 `is_db_hibernate`, `es_host` (null = SQL visibility; set for OpenSearch advanced
 visibility), `server_image` / `ui_image` / `db_image`, `ui_domain` (null = UI not
-exposed), `cors_origins`, `ingress_module_source` (override the UI ingress submodule
+exposed), `ui_homepage` (the UI's Homepage card, see [`ingress`](#homepage-homepage); null = not
+listed), `cors_origins`, `ingress_module_source` (override the UI ingress submodule
 source), `kubeconfig_path` (forwarded to the ingress submodule; default `"../cluster.yml"`).
 
 Full reference: [`temporal/variables.tf`](temporal/variables.tf).

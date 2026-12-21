@@ -86,6 +86,8 @@ module "sentry_relay_ingress" {
 
   auth_mode                         = "none"
   do_enable_crowdsec_bouncer_appsec = false
+
+  homepage = null # ingest API
 }
 
 module "sentry_api_ingress" {
@@ -110,6 +112,8 @@ module "sentry_api_ingress" {
 
   auth_mode                         = "none"
   do_enable_crowdsec_bouncer_appsec = false
+
+  homepage = null # API paths of the Sentry host
 }
 
 module "sentry_web_ingress" {
@@ -129,6 +133,13 @@ module "sentry_web_ingress" {
 
   auth_mode                         = "none"
   do_enable_crowdsec_bouncer_appsec = false
+
+  homepage = {
+    name        = "Sentry"
+    group       = "Observability"
+    description = "Error tracking"
+    icon        = "sentry.png"
+  }
 
   depends_on = [module.sentry_relay_ingress]
 }

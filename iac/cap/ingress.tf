@@ -38,6 +38,13 @@ module "cap_ingress" {
   do_enable_geoblock = false
 
   priority = 1
+
+  homepage = {
+    name        = "Cap"
+    group       = "Infrastructure"
+    description = "CAPTCHA"
+    icon        = "mdi-shield-check-outline"
+  }
 }
 
 # Call 2 - public hole for the widget/verify endpoints. No auth. Reuses the
@@ -63,4 +70,6 @@ module "cap_public" {
   path         = "^/(?:[A-Za-z0-9_-]+/(challenge|redeem)|(?:[A-Za-z0-9_-]+/)?siteverify|assets/.+)$"
 
   priority = 100
+
+  homepage = null # public API paths of the Cap host
 }

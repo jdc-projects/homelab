@@ -67,6 +67,10 @@ Read these first; they apply to every module that runs something in the cluster:
   from averaged usage alone: it will throttle.
 - `docs/observability.md` — every app module wires tracing, errors, metrics and dashboards as
   standard.
+- Keep the Homepage dashboard (`apps.<domain>`) current. Every `ingress` module call must set
+  `homepage`, either to a card or to `null` for routes that aren't a page to visit. When you add,
+  rename or remove an app, check its card. Anything without a route goes in `services.yaml` in
+  `iac/homepage/config.tf`. See [Homepage](iac/modules/README.md#homepage-homepage).
 
 Use the shared modules for a database, Valkey, object storage or ingress, rather than copying
 another app's setup: `iac/modules/README.md`.

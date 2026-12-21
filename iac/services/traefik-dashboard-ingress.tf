@@ -29,6 +29,19 @@ module "traefik_dashboard_ingress" {
     name      = kubernetes_manifest.traefik_dashboard_add_prefix_middleware.manifest.metadata.name
     namespace = kubernetes_manifest.traefik_dashboard_add_prefix_middleware.manifest.metadata.namespace
   }]
+
+  homepage = {
+    name         = "Traefik"
+    group        = "Infrastructure"
+    description  = "Reverse proxy"
+    icon         = "traefik.png"
+    site_monitor = "http://traefik-dashboard.traefik.svc:${local.traefik_dashboard_port}/ping" # pods are in traefik
+
+    widget = {
+      type = "traefik"
+      url  = "http://traefik-dashboard.traefik.svc:${local.traefik_dashboard_port}"
+    }
+  }
 }
 
 # api and ping reuse the dashboard's keycloak-auth middleware (single client + plugin
@@ -53,6 +66,8 @@ module "traefik_dashboard_api_ingress" {
     name      = module.traefik_dashboard_ingress.auth_interactive_middleware_name
     namespace = module.traefik_dashboard_ingress.auth_interactive_middleware_namespace
   }]
+
+  homepage = null # API paths of the dashboard host
 }
 
 module "traefik_dashboard_ping_ingress" {
@@ -73,6 +88,8 @@ module "traefik_dashboard_ping_ingress" {
     name      = module.traefik_dashboard_ingress.auth_interactive_middleware_name
     namespace = module.traefik_dashboard_ingress.auth_interactive_middleware_namespace
   }]
+
+  homepage = null # health check path
 }
 
 resource "kubernetes_manifest" "traefik_dashboard_add_prefix_middleware" {

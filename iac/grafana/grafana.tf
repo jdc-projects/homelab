@@ -150,4 +150,11 @@ module "grafana_ingress" {
 
   existing_service_name      = "${kubernetes_manifest.grafana_deployment.manifest.metadata.name}-service"
   existing_service_namespace = kubernetes_manifest.grafana_deployment.manifest.metadata.namespace
+
+  homepage = {
+    name        = "Grafana"
+    group       = "Observability"
+    description = "Dashboards, logs, traces and alerts"
+    icon        = "grafana.png"
+  }
 }
