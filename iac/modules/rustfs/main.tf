@@ -153,10 +153,20 @@ resource "helm_release" "rustfs" {
 
       resources = var.resources
 
-      # By default every start re-checks the ownership of every file on the
-      # volume before any container runs (19s for Loki's).
+      # The server never calls the Kubernetes API.
+      serviceAccount = {
+        automount = false
+      }
+
+      # Merged with the chart's user and group settings.
       podSecurityContext = {
+        # By default every start re-checks the ownership of every file on the
+        # volume before any container runs (19s for Loki's).
         fsGroupChangePolicy = "OnRootMismatch"
+
+        seccompProfile = {
+          type = "RuntimeDefault"
+        }
       }
 
       # Every second before ready is downtime, so check early and often.
@@ -185,6 +195,15 @@ resource "kubernetes_job_v1" "provision" {
 
       spec {
         restart_policy = "Never"
+
+        automount_service_account_token = false
+        enable_service_links            = false
+
+        security_context {
+          seccomp_profile {
+            type = "RuntimeDefault"
+          }
+        }
 
         container {
           image = var.mc_image

@@ -28,3 +28,11 @@ output "credentials_secret_name" {
   description = "Secret with the credentials (keys RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY)."
   value       = kubernetes_secret_v1.credentials.metadata[0].name
 }
+
+output "pod_labels" {
+  description = "Labels that select the RustFS pod, e.g. for a NetworkPolicy."
+  value = {
+    "app.kubernetes.io/name"     = "rustfs"
+    "app.kubernetes.io/instance" = helm_release.rustfs.name
+  }
+}

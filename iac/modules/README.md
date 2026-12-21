@@ -380,6 +380,11 @@ module "rustfs" {
   chart sets no resources on its init container.
 - One per namespace: the names are fixed.
 - The credentials are in the outputs and in the secret `rustfs-credentials`.
+- `pod_labels` selects the RustFS pod, for a NetworkPolicy.
+- The pod mounts no service account token and runs with the `RuntimeDefault` seccomp profile.
+  Service links stay on, because the chart can't turn them off in standalone mode: the pod gets
+  env vars for every Service in the namespace. A Service whose name starts `rustfs-` gives them
+  the `RUSTFS_` prefix the server reads its settings from, so don't name one after a setting.
 - The web console is off; `do_enable_console = true` serves it on port 9001.
 - The volume is backed up by default. For disposable data use a `*-no-backup` storage class.
 - For public access, put the `ingress` module in front of `service_name`, and use
