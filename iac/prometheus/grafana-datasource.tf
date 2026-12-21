@@ -21,7 +21,7 @@ resource "kubernetes_manifest" "prometheus_grafana_datasource" {
       }
 
       datasource = {
-        name = "Prometheus"
+        name = local.prometheus_datasource_name
         type = "prometheus"
 
         access = "proxy"
@@ -61,7 +61,7 @@ resource "kubernetes_manifest" "alertmanager_grafana_datasource" {
       }
 
       datasource = {
-        name = "Prometheus Alertmanager"
+        name = local.alertmanager_datasource_name
         type = "alertmanager"
 
         access = "proxy"

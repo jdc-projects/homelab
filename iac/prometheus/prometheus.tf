@@ -207,6 +207,11 @@ resource "helm_release" "kube_prometheus_stack" {
       name  = "alertmanager.alertmanagerSpec.configSecret"
       value = kubernetes_secret_v1.alertmanager_config.metadata[0].name
     },
+    # Notification templates; see alertmanager-templates.tf.
+    {
+      name  = "alertmanager.alertmanagerSpec.configMaps[0]"
+      value = kubernetes_config_map_v1.alertmanager_templates.metadata[0].name
+    },
   ]
 
   # No `values`: anything there is shown verbatim by plan and apply. The one

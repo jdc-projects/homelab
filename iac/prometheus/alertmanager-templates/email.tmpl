@@ -1,0 +1,50 @@
+{{/*
+  Alertmanager's alert email, with links to Grafana. Alertmanager's own email
+  links to itself and each alert's "Source" to Prometheus, by their in-cluster
+  addresses, which only open from inside the cluster.
+
+  Tofu fills in the $${...} values (alertmanager-templates.tf); the rest is Go
+  html/template, which Alertmanager renders. The Grafana links take the
+  datasources' names, not their UIDs.
+*/}}
+
+{{ define "homelab.email.alert" }}
+<tr><td style="padding: 12px 16px; border-bottom: 1px solid #e9e9e9;">
+  <strong style="font-size: 15px;">{{ .Labels.alertname }}</strong><br>
+  {{ with .Annotations.summary }}{{ . }}<br>{{ end }}
+  {{ with .Annotations.description }}<span style="color: #555;">{{ . }}</span><br>{{ end }}
+  <p style="margin: 8px 0; color: #555; font-size: 13px;">
+    {{ range .Labels.SortedPairs }}{{ .Name }} = {{ .Value }}<br>{{ end }}
+    {{ range .Annotations.SortedPairs }}{{ if and (ne .Name "summary") (ne .Name "description") }}{{ .Name }} = {{ .Value }}<br>{{ end }}{{ end }}
+  </p>
+  <a href="${grafana_url}/alerting/${prometheus_datasource}/{{ .Labels.alertname | urlquery }}/find" style="color: #348eda;">Rule in Grafana</a>
+  {{ if eq .Status "firing" }}&nbsp;·&nbsp;
+  <a href="${grafana_url}/alerting/silence/new?alertmanager=${alertmanager_datasource}{{ range .Labels.SortedPairs }}&matcher={{ printf "%s=%q" .Name .Value | urlquery }}{{ end }}" style="color: #348eda;">Silence</a>{{ end }}
+</td></tr>
+{{ end }}
+
+{{ define "homelab.email.html" }}
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head>
+<body style="margin: 0; padding: 16px; background-color: #f6f6f6; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; color: #222;">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width: 700px; margin: 0 auto; background-color: #fff; border: 1px solid #e9e9e9; border-radius: 3px;">
+  <tr><td style="padding: 16px; color: #fff; font-size: 16px; background-color: {{ if eq .Status "firing" }}#e45959{{ else }}#68b90f{{ end }};">
+    {{ .Alerts | len }} alert{{ if gt (len .Alerts) 1 }}s{{ end }} for {{ range .GroupLabels.SortedPairs }}{{ .Name }}={{ .Value }} {{ end }}{{ if eq .Status "firing" }}firing{{ else }}resolved{{ end }}
+  </td></tr>
+  <tr><td style="padding: 16px;">
+    <a href="${grafana_url}/alerting/groups?alertmanager=${alertmanager_datasource}&groupBy=namespace&queryString={{ range $i, $p := .GroupLabels.SortedPairs }}{{ if $i }}{{ "," | urlquery }}{{ end }}{{ printf "%s=%q" $p.Name $p.Value | urlquery }}{{ end }}" style="display: inline-block; padding: 8px 16px; color: #fff; background-color: #348eda; border-radius: 5px; font-weight: bold; text-decoration: none;">Open in Grafana</a>
+  </td></tr>
+  {{ if gt (len .Alerts.Firing) 0 }}
+  <tr><td style="padding: 8px 16px; background-color: #fafafa;"><strong>[{{ .Alerts.Firing | len }}] Firing</strong></td></tr>
+  {{ range .Alerts.Firing }}{{ template "homelab.email.alert" . }}{{ end }}
+  {{ end }}
+  {{ if gt (len .Alerts.Resolved) 0 }}
+  <tr><td style="padding: 8px 16px; background-color: #fafafa;"><strong>[{{ .Alerts.Resolved | len }}] Resolved</strong></td></tr>
+  {{ range .Alerts.Resolved }}{{ template "homelab.email.alert" . }}{{ end }}
+  {{ end }}
+</table>
+<p style="text-align: center; color: #999; font-size: 12px;">Sent by Alertmanager</p>
+</body>
+</html>
+{{ end }}

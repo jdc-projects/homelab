@@ -16,7 +16,8 @@
 # Content: SMTP email receiver for warning+ alerts. InfoInhibitor
 # (severity=none) is routed to a null receiver to prevent email noise from
 # internal framework alerts. Curated rules in prometheusrules.tf provide the
-# alert definitions. Alertmanager reloads when this Secret changes.
+# alert definitions. Alertmanager reloads when this Secret changes. The email
+# template is in a ConfigMap: alertmanager-templates.tf.
 #
 # A different name from the chart's own (`alertmanager-<release>-alertmanager`)
 # on purpose: Helm deletes the resources it stops rendering during the
@@ -92,8 +93,10 @@ resource "kubernetes_secret_v1" "alertmanager_config" {
           email_configs:
             - to: "${var.admin_email}"
               send_resolved: true
+              # Links to Grafana; see alertmanager-templates.tf.
+              html: '{{ template "homelab.email.html" . }}'
       templates:
-        - '/etc/alertmanager/config/*.tmpl'
+        - '${local.alertmanager_templates_dir}/*.tmpl'
     EOF
   }
 }
