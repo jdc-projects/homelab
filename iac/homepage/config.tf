@@ -115,9 +115,13 @@ resource "kubernetes_config_map_v1" "homepage_config_yamls" {
     EOF
     "docker.yaml"     = <<-EOF
     EOF
-    "custom.css"      = <<-EOF
+    # Every skeleton file (src/skeleton in the image) must be here: Homepage copies a missing
+    # one into /app/config, which is this read-only ConfigMap, and exits when that fails.
+    "proxmox.yaml" = <<-EOF
     EOF
-    "custom.js"       = <<-EOF
+    "custom.css"   = <<-EOF
+    EOF
+    "custom.js"    = <<-EOF
     EOF
   }
 }
