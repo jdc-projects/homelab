@@ -55,6 +55,9 @@ resource "kubernetes_deployment_v1" "homepage" {
       }
 
       spec {
+        service_account_name            = kubernetes_service_account_v1.homepage.metadata[0].name
+        automount_service_account_token = true
+
         container {
           image = "ghcr.io/gethomepage/homepage:v2.9.1"
           name  = "homepage"
@@ -171,4 +174,6 @@ module "homepage_ingress" {
   }
 
   auth_mode = "oidc-interactive"
+
+  homepage = null # the dashboard itself
 }

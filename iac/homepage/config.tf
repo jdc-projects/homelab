@@ -1,3 +1,9 @@
+locals {
+  grafana_url = "https://grafana.${var.server_base_domain}"
+  # In-cluster only (no ingress): the kube-prometheus-stack release in iac/prometheus.
+  prometheus_url = "http://kube-prometheus-stack-prometheus.prometheus.svc:9090"
+}
+
 resource "kubernetes_config_map_v1" "homepage_config_yamls" {
   metadata {
     name      = "homepage-config-yamls"
@@ -5,7 +11,7 @@ resource "kubernetes_config_map_v1" "homepage_config_yamls" {
   }
 
   data = {
-    "settings.yaml"   = <<-EOF
+    "settings.yaml"  = <<-EOF
       # https://gethomepage.dev/configs/settings/
       title: ${var.server_base_domain} apps
       description: Apps and services on ${var.server_base_domain}
@@ -20,7 +26,21 @@ resource "kubernetes_config_map_v1" "homepage_config_yamls" {
       # favicon: https://www.google.com/favicon.ico or ./favicon (path relative to /app/public)
       theme: dark
       color: slate
-      # layout: https://gethomepage.dev/configs/settings/#layout
+      # Groups come from the ingress module's `homepage` input (gethomepage.dev
+      # annotations on each IngressRoute). A group missing here still shows, after these.
+      layout:
+        - Apps:
+            style: row
+            columns: 4
+        - Observability:
+            style: row
+            columns: 4
+        - Infrastructure:
+            style: row
+            columns: 4
+        - Hardware:
+            style: row
+            columns: 4
       headerStyle: underlined
       # base: PLACEHOLDER
       language: en-gb
@@ -44,14 +64,54 @@ resource "kubernetes_config_map_v1" "homepage_config_yamls" {
       # instanceName: homepage # *****
       hideErrors: false
     EOF
-    "bookmarks.yaml"  = <<-EOF
+    "bookmarks.yaml" = <<-EOF
     EOF
-    "widgets.yaml"    = <<-EOF
+    "widgets.yaml"   = <<-EOF
+      # https://gethomepage.dev/widgets/info/kubernetes/ - one node, so the cluster figures are the node's.
+      - kubernetes:
+          cluster:
+            show: true
+            cpu: true
+            memory: true
+            showLabel: true
+            label: cluster
+          nodes:
+            show: false
     EOF
+    # Apps come from IngressRoute annotations (see kubernetes.yaml); this file is only for
+    # things without a route of their own. Same-named groups merge with the discovered ones.
     "services.yaml"   = <<-EOF
+      - Observability:
+          - Alerts:
+              icon: alertmanager.png
+              href: ${local.grafana_url}/alerting/groups?alertmanager=Prometheus%20Alertmanager
+              description: Firing alerts
+              widget:
+                type: prometheusmetric
+                url: ${local.prometheus_url}
+                refreshInterval: 60000
+                metrics:
+                  - label: Critical
+                    query: count(ALERTS{alertstate="firing",severity="critical",alertname!~"Trivy.*"}) or vector(0)
+                  - label: Warning
+                    query: count(ALERTS{alertstate="firing",severity="warning",alertname!~"Trivy.*"}) or vector(0)
+                  # Image CVEs wait on chart releases, so they are counted apart.
+                  - label: Image CVEs
+                    query: count(ALERTS{alertstate="firing",alertname=~"Trivy.*"}) or vector(0)
+          - Prometheus:
+              icon: prometheus.png
+              href: ${local.grafana_url}/explore
+              description: Metrics (scrape targets)
+              widget:
+                type: prometheus
+                url: ${local.prometheus_url}
     EOF
     "kubernetes.yaml" = <<-EOF
-      mode: disabled
+      # https://gethomepage.dev/configs/kubernetes/ - lists annotated IngressRoutes; RBAC in rbac.tf.
+      mode: cluster
+      ingress: false
+      traefik: true
+      gateway: false
     EOF
     "docker.yaml"     = <<-EOF
     EOF
