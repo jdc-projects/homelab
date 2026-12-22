@@ -105,6 +105,28 @@ resource "kubernetes_config_map_v1" "homepage_config_yamls" {
               widget:
                 type: prometheus
                 url: ${local.prometheus_url}
+      - Infrastructure:
+          # No route: in-cluster only, for the org runners (iac/github-org-runners/cache.tf).
+          - Actions cache:
+              icon: github.png
+              href: ${local.grafana_url}/d/actions-cache
+              description: GitHub Actions cache for the org runners
+              namespace: github-org-runners
+              app: actions-cache
+              podSelector: app.kubernetes.io/instance=actions-cache
+              widget:
+                type: prometheusmetric
+                url: ${local.prometheus_url}
+                refreshInterval: 60000
+                metrics:
+                  - label: Hit ratio (24h)
+                    query: 100 * sum(increase(cache_requests_total{namespace="github-org-runners",result="hit"}[24h])) / sum(increase(cache_requests_total{namespace="github-org-runners"}[24h]))
+                    format:
+                      type: percent
+                  - label: Stored
+                    query: sum(cache_storage_bytes{namespace="github-org-runners"})
+                    format:
+                      type: bytes
     EOF
     "kubernetes.yaml" = <<-EOF
       # https://gethomepage.dev/configs/kubernetes/ - lists annotated IngressRoutes; RBAC in rbac.tf.
