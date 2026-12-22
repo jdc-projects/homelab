@@ -277,6 +277,34 @@ resource "helm_release" "crowdsec" {
         tcpSocket:
           port: 7422
         periodSeconds: 5
+      rules:
+        # Tells CRS what normal OCIS traffic looks like. CRS runs out of band,
+        # so a false positive blocks nothing by itself, but six of them ban the
+        # user's IP from the whole edge for 4h (happened 2026-12-22 from just
+        # browsing folders). The Nextcloud plugin does not cover this: it knows
+        # /remote.php/..., and OCIS web uses /dav/spaces/... and /graph/...
+        #
+        # Must be listed before crowdsecurity/crs in outofband_rules: CRS only
+        # sets its default tx.allowed_methods when nothing has set it already.
+        ocis-crs-exclusions.yaml: |
+          name: custom/ocis-crs-exclusions
+          description: CRS exclusions for OCIS
+          seclang_rules:
+            # WebDAV methods (911100), on the WebDAV paths only. The content
+            # type there is the uploaded file's own, so 920420 cannot apply.
+            - |
+              SecRule REQUEST_HEADERS:Host "@streq files.${var.server_base_domain}" "id:10100,phase:1,pass,t:none,t:lowercase,nolog,chain"
+              SecRule REQUEST_FILENAME "@rx ^/(?:dav|remote\.php/(?:dav|webdav))(?:/|$)" "t:none,ctl:ruleRemoveById=920420,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT DELETE PROPFIND PROPPATCH MKCOL COPY MOVE LOCK UNLOCK REPORT SEARCH'"
+            # Resumable (TUS) uploads: PATCH with application/offset+octet-stream.
+            - |
+              SecRule REQUEST_HEADERS:Host "@streq files.${var.server_base_domain}" "id:10101,phase:1,pass,t:none,t:lowercase,nolog,chain"
+              SecRule REQUEST_FILENAME "@rx ^/data(?:/|$)" "t:none,ctl:ruleRemoveById=920420,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PATCH DELETE'"
+            # Graph API: REST methods, and OData's $orderby parameter, whose
+            # name looks like MongoDB's $or (942290). Only the name is exempt:
+            # its value and every other parameter are still inspected.
+            - |
+              SecRule REQUEST_HEADERS:Host "@streq files.${var.server_base_domain}" "id:10102,phase:1,pass,t:none,t:lowercase,nolog,chain"
+              SecRule REQUEST_FILENAME "@rx ^/graph/" "t:none,ctl:ruleRemoveTargetById=942290;ARGS_NAMES:$orderby,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"
       configs:
         custom-appsec-config.yaml: |
           name: crowdsecurity/custom-appsec-config
@@ -286,6 +314,7 @@ resource "helm_release" "crowdsec" {
             - crowdsecurity/vpatch-*
             - crowdsecurity/generic-*
           outofband_rules:
+            - custom/ocis-crs-exclusions
             - crowdsecurity/crs
           on_load:
             - apply:
@@ -314,6 +343,12 @@ resource "helm_release" "crowdsec" {
             - filter: req.Host == "files.${var.server_base_domain}" && (req.URL.Path startsWith "/dav/" || req.URL.Path startsWith "/remote.php/dav/" || req.URL.Path startsWith "/remote.php/webdav/")
               apply:
                 - DisableBodyInspection()
+            # ocis: this Dell UnityVSA patch blocks any path with /misc/ and a $
+            # in it. Every OCIS space ID has a $, so it 403s everything inside
+            # a folder named "Misc". OCIS is not a UnityVSA.
+            - filter: IsInBand && req.Host == "files.${var.server_base_domain}"
+              apply:
+                - RemoveInBandRuleByName("crowdsecurity/vpatch-CVE-2025-36604")
             # outline: rich-text document bodies (markdown/HTML-ish drafts) trip
             # the CRS OOB rules. It is served at notes.<domain> (see
             # local.outline_domain in iac/outline/outline.tf) - NOT
