@@ -58,6 +58,12 @@ locals {
   # jdc-projects/runner).
   runner_version = "2.339.1"
 
+  # Rebuilds of the same runner version get a suffix (the build workflow's
+  # tag_suffix input): the cluster pulls IfNotPresent, so a reused tag is never
+  # picked up. Reset to "" when runner_version changes.
+  # -r2: Runner.Worker.dll patched to keep ACTIONS_RESULTS_URL (cache.tf).
+  runner_image_suffix = "-r2"
+
   # Docker-in-Docker sidecar for the runner pods (scale-set.tf). Kept in step
   # with the docker CLI that ghcr.io/jdc-projects/runner inherits from
   # ghcr.io/actions/actions-runner (`docker --version` in a runner pod), so the

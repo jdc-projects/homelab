@@ -212,7 +212,7 @@ resource "helm_release" "runner_scale_set" {
     },
     {
       name  = "template.spec.containers[0].image"
-      value = "ghcr.io/jdc-projects/runner:${local.runner_version}"
+      value = "ghcr.io/jdc-projects/runner:${local.runner_version}${local.runner_image_suffix}"
     },
     {
       name  = "template.spec.containers[0].env[0].name"
@@ -262,6 +262,17 @@ resource "helm_release" "runner_scale_set" {
     {
       name  = "template.spec.containers[0].env[3].value"
       value = "unix:///var/run/docker.sock"
+    },
+    {
+      # The cache server in cache.tf. The stock runner overwrites this with
+      # GitHub's results service on every job; the image patches the runner so
+      # this value survives (see README.md). Must end in a slash.
+      name  = "template.spec.containers[0].env[4].name"
+      value = "ACTIONS_RESULTS_URL"
+    },
+    {
+      name  = "template.spec.containers[0].env[4].value"
+      value = "${local.actions_cache_url}/"
     },
     {
       name  = "template.spec.containers[0].volumeMounts[0].name"

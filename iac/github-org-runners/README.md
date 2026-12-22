@@ -14,7 +14,10 @@ after one job.
 - `scale-set.tf` — the `self-hosted` scale set: the runner pod template
   (`ghcr.io/jdc-projects/runner`, built in the `jdc-projects/runner` repo),
   its work volume, and the dind sidecar.
-- `main.tf` — version pins (`arc_version`, `runner_version`, `dind_version`).
+- `cache.tf` — the self-hosted Actions cache server, its ServiceMonitor and
+  dashboard (`dashboards/`).
+- `main.tf` — version pins (`arc_version`, `runner_version`,
+  `runner_image_suffix`, `dind_version`).
 
 ## How jobs run
 
@@ -90,8 +93,54 @@ changing any of this.
 - `uses: ./some-dir` with a `Dockerfile` from inside a job that has a
   `container:` — the k8s hooks can't build it. (Containerless jobs build it
   with docker, which works now.)
-- Cold cache: runners are ephemeral, so every job re-pulls its base images, the
-  same as GitHub-hosted runners.
+- Cold image cache: runners are ephemeral, so every job re-pulls its base
+  images, the same as GitHub-hosted runners. (The Actions cache below doesn't
+  cover image pulls.)
+
+## Actions cache
+
+`actions/cache`, `setup-*` actions with `cache:`, and BuildKit's `type=gha`
+cache all talk to GitHub's cache service, at the URL in `ACTIONS_RESULTS_URL`.
+Here they talk to [github-actions-cache-server][gacs] instead (`cache.tf`), in
+this namespace. Workflows don't change.
+
+- **How runners find it.** The runner sets `ACTIONS_RESULTS_URL` from the job
+  message on every job, overwriting anything set on the pod. The runner image
+  (`jdc-projects/runner`) patches `Runner.Worker.dll` so the runner writes
+  `ACTIONS_RESULTS_ORL` instead, and the pod's value (`scale-set.tf`, pointing
+  at the `actions-cache` Service) survives. The image build fails if a runner
+  release stops matching the patch. Auto-update would restore the stock
+  binary, but it is already off (see Versions).
+- **Silent fallback.** A runner without the patch doesn't fail: caches just go
+  to GitHub again. The smoke test checks the URL and that the server counted an
+  upload; the dashboard's lookup count staying at zero while cache steps run
+  means the same.
+- **Artifacts depend on it too.** Artifact uploads and downloads use the same
+  URL; the server forwards them to GitHub. While it is down (a restart is a
+  few seconds: one pod, `Recreate`, as SQLite has one writer), both cache and
+  artifact steps fail.
+- **Jobs with a `container:`** run in a pod of their own, which doesn't inherit
+  the runner's environment, and the patched runner no longer passes them
+  `ACTIONS_RESULTS_URL`: cache and artifact steps inside them won't work. No
+  workflow in the org uses `container:` (checked 2026-12-22). If one does, it
+  needs `env: ACTIONS_RESULTS_URL` set to the same URL.
+- **Storage.** Filesystem + SQLite on one 50Gi ZFS volume, not backed up.
+  Entries past the 40GiB budget are evicted least recently used first, and
+  anything older than 30 days goes.
+- **Scoping.** The server verifies each job's token and applies GitHub's own
+  rules: a job reads its branch's and the default branch's caches, and only
+  its own repository's. Any workflow on `self-hosted` can still write entries in
+  its own branch scope, which is fine for trusted workloads only (like the
+  runners themselves).
+- **BuildKit `type=gha`** needs a `docker-container` buildx builder
+  (`docker/setup-buildx-action` makes one); the dind daemon's default `docker`
+  builder can't export cache.
+- **Observability.** Metrics (`/metrics`, unauthenticated: lookups by hit/miss,
+  uploads, stored bytes) are scraped by a ServiceMonitor, and the "GitHub
+  Actions cache" dashboard shows them. No tracing or Sentry: it's a Rust
+  binary with neither OTel auto-instrumentation nor a Sentry SDK.
+
+[gacs]: https://github.com/falcondev-oss/github-actions-cache-server
 
 ## Versions
 
@@ -102,6 +151,10 @@ changing any of this.
   this: it's the legacy ARC image's env var, which that image's startup script
   turned into `config.sh --disableupdate`. Nothing in this image reads it.
 - `runner_version` — see the comment in `main.tf`; it is a hard deadline.
+  Building a new version means running `jdc-projects/runner`'s build workflow;
+  reset `runner_image_suffix` to `""` with it. Rebuilds of the same version
+  take a new suffix (`-r2`, `-r3`, ...), because the cluster pulls
+  `IfNotPresent`.
 - `dind_version` — keep it equal to the docker CLI in the runner image
   (`docker --version` in a runner pod), and bump them together.
 - `arc_version` — bump `main.tf`, re-vendor the CRDs (steps in
