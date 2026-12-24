@@ -71,7 +71,7 @@ resource "kubernetes_deployment_v1" "ldap_user_manager" {
 
       spec {
         container {
-          image = "wheelybird/luminary:v2.2.2"
+          image = "wheelybird/luminary:v2.3.3"
           name  = "ldap-user-manager"
 
           env_from {
