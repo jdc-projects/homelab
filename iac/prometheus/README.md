@@ -58,6 +58,7 @@ Both are pinned to the chart version defined in
 ```bash
 # Render the chart
 helm template kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+  --namespace prometheus \
   --version <NEW_VERSION> --set prometheusOperator.enabled=false \
   --set grafana.enabled=false --set defaultRules.create=true \
   --set kubeApiServer.enabled=true --set kubelet.enabled=true \
@@ -69,5 +70,10 @@ helm template kube-prometheus-stack prometheus-community/kube-prometheus-stack \
 # Extract dashboard JSONs from ConfigMaps (skip component-specific ones)
 # Diff against existing files in rules/ and dashboards/
 ```
+
+The rules select on the namespace the chart was rendered for, so rendering without
+`--namespace` leaves alerts that can never fire. The operator runs in its own namespace:
+after rendering, set `namespace="prometheus-operator"` in `prometheus-operator.yaml`, except in
+`PrometheusOperatorResourceError`, whose metrics carry the watched object's namespace.
 
 Also update the chart version in `iac/prometheus-operator/prometheus-operator.tf`.

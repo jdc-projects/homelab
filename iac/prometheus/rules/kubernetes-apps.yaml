@@ -131,7 +131,7 @@ spec:
         description: Job {{ $labels.namespace }}/{{ $labels.job_name }} is taking more than {{ "43200" | humanizeDuration }} to complete on cluster {{ $labels.cluster }}.
         runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubejobnotcompleted
         summary: Job did not complete in time
-      expr: "time() - max by (namespace, job_name, cluster) (kube_job_status_start_time{job=\"kube-state-metrics\", namespace=~\".*\"}\n  and\nkube_job_status_active{job=\"kube-state-metrics\", namespace=~\".*\"} > 0) > 43200"
+      expr: "time() - max by (namespace, job_name, cluster) (kube_job_status_start_time{job=\"kube-state-metrics\", namespace=~\".*\"}\n  and\nkube_job_status_active{job=\"kube-state-metrics\", namespace=~\".*\"} > 0) > 43200\n  unless on (namespace, job_name, cluster)\nmax by (namespace, job_name, cluster) (kube_job_labels{job=\"kube-state-metrics\", namespace=~\".*\",label_excluded_from_alerts=\"true\"} == 1)"
       labels:
         severity: warning
     - alert: KubeJobFailed
@@ -148,7 +148,7 @@ spec:
         description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler  }} has not matched the desired number of replicas for longer than 15 minutes on cluster {{ $labels.cluster }}.
         runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubehpareplicasmismatch
         summary: HPA has not matched desired number of replicas.
-      expr: "(kube_horizontalpodautoscaler_status_desired_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n  !=\nkube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"})\n  and\n(kube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n  >\nkube_horizontalpodautoscaler_spec_min_replicas{job=\"kube-state-metrics\", namespace=~\".*\"})\n  and\n(kube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n  <\nkube_horizontalpodautoscaler_spec_max_replicas{job=\"kube-state-metrics\", namespace=~\".*\"})\n  and\nchanges(kube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}[15m]) == 0"
+      expr: "(kube_horizontalpodautoscaler_status_desired_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n  !=\nkube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"})\n  and\n(kube_horizontalpodautoscaler_status_desired_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n  >=\nkube_horizontalpodautoscaler_spec_min_replicas{job=\"kube-state-metrics\", namespace=~\".*\"})\n  and\n(kube_horizontalpodautoscaler_status_desired_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n  <=\nkube_horizontalpodautoscaler_spec_max_replicas{job=\"kube-state-metrics\", namespace=~\".*\"})\n  and\nchanges(kube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}[15m]) == 0"
       for: 15m
       labels:
         severity: warning
@@ -157,7 +157,7 @@ spec:
         description: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler  }} has been running at max replicas for longer than 15 minutes on cluster {{ $labels.cluster }}.
         runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubehpamaxedout
         summary: HPA is running at max replicas
-      expr: "(\n  kube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n    ==\n  kube_horizontalpodautoscaler_spec_max_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n)\nand on (namespace, horizontalpodautoscaler, cluster) (\n  kube_horizontalpodautoscaler_spec_max_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n    !=\n  kube_horizontalpodautoscaler_spec_min_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n)"
+      expr: "(\n  kube_horizontalpodautoscaler_status_current_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n    ==\n  kube_horizontalpodautoscaler_spec_max_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n)\nand on (namespace, horizontalpodautoscaler, cluster) (\n  kube_horizontalpodautoscaler_spec_max_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n    !=\n  kube_horizontalpodautoscaler_spec_min_replicas{job=\"kube-state-metrics\", namespace=~\".*\"}\n)\nand on (namespace, horizontalpodautoscaler, cluster) (\n  kube_horizontalpodautoscaler_status_condition{condition=\"ScalingLimited\", status=\"true\", job=\"kube-state-metrics\", namespace=~\".*\"}\n    ==\n  1\n)"
       for: 15m
       labels:
         severity: warning
@@ -166,7 +166,7 @@ spec:
         description: PDB {{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.poddisruptionbudget }} expects {{ $value }} more healthy pods. The desired number of healthy pods has not been met for at least 15m.
         runbook_url: https://runbooks.prometheus-operator.dev/runbooks/kubernetes/kubepdbnotenoughhealthypods
         summary: PDB does not have enough healthy pods.
-      expr: "(\n  kube_poddisruptionbudget_status_desired_healthy{job=\"kube-state-metrics\", namespace=~\".*\"}\n  -\n  kube_poddisruptionbudget_status_current_healthy{job=\"kube-state-metrics\", namespace=~\".*\"}\n)\n> 0"
+      expr: "(\n  kube_poddisruptionbudget_status_desired_healthy{job=\"kube-state-metrics\", namespace=~\".*\"}\n  -\n  kube_poddisruptionbudget_status_current_healthy{job=\"kube-state-metrics\", namespace=~\".*\"}\n)\n> 0\nand\nkube_poddisruptionbudget_status_expected_pods{job=\"kube-state-metrics\", namespace=~\".*\"}\n> 0"
       for: 15m
       labels:
         severity: warning
