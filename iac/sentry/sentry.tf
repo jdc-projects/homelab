@@ -141,6 +141,20 @@ resource "helm_release" "sentry" {
         kafka:
           enabled: false
 
+    # Start from the oldest message Kafka still has when a saved offset has
+    # expired. Every other consumer does this by chart default; without it these
+    # crash-loop after a restart if their commit log has been idle for longer
+    # than its retention.
+    snuba:
+      subscriptionConsumerEapItems:
+        noStrictOffsetReset: true
+      subscriptionConsumerEvents:
+        noStrictOffsetReset: true
+      subscriptionConsumerMetrics:
+        noStrictOffsetReset: true
+      subscriptionConsumerTransactions:
+        noStrictOffsetReset: true
+
     sentry:
       singleOrganization: true
       web:
