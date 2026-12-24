@@ -31,6 +31,7 @@
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 700px; margin: 0 auto; background-color: #fff; border: 1px solid #e9e9e9; border-radius: 3px;">
   <tr><td style="padding: 16px; color: #fff; font-size: 16px; background-color: {{ if eq .Status "firing" }}#e45959{{ else }}#68b90f{{ end }};">
     {{ .Alerts | len }} alert{{ if gt (len .Alerts) 1 }}s{{ end }} for {{ range .GroupLabels.SortedPairs }}{{ .Name }}={{ .Value }} {{ end }}{{ if eq .Status "firing" }}firing{{ else }}resolved{{ end }}
+    <div style="margin-top: 4px; font-size: 13px;">Email generated {{ now.UTC.Format "Mon 2 Jan 2006, 15:04:05 UTC" }}</div>
   </td></tr>
   <tr><td style="padding: 16px;">
     <a href="${grafana_url}/alerting/groups?alertmanager=${alertmanager_datasource}&groupBy=namespace&queryString={{ range $i, $p := .GroupLabels.SortedPairs }}{{ if $i }}{{ "," | urlquery }}{{ end }}{{ printf "%s=%q" $p.Name $p.Value | urlquery }}{{ end }}" style="display: inline-block; padding: 8px 16px; color: #fff; background-color: #348eda; border-radius: 5px; font-weight: bold; text-decoration: none;">Open in Grafana</a>
