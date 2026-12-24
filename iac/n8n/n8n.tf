@@ -132,11 +132,10 @@ resource "kubernetes_deployment_v1" "n8n" {
         }
 
         container {
-          # 3.5.5 (n8n 3.x, stable since 3.4.1 on 26 Nov 2026) leaves one critical CVE in the
-          # image, the mongodb driver one (CVE-2026-126837) that no n8n release has fixed;
-          # 2.44.7 had seven. Starting on 3.x needs the HooksService-based hooks.js: n8n 2.50+
+          # 3.7.6 moves the mongodb driver to 7.9.1, clearing the last critical CVE in the image
+          # (CVE-2026-126837). Starting on 3.x needs the HooksService-based hooks.js: n8n 2.50+
           # moved the module the old hook loaded, and a failing n8n.ready hook stops n8n starting.
-          image = "n8nio/n8n:3.5.5"
+          image = "n8nio/n8n:3.7.6"
           name  = "n8n"
 
           env_from {
