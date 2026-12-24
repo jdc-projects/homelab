@@ -67,7 +67,7 @@ resource "kubernetes_manifest" "installation" {
                 resources = local.res.calico_node
               }]
               initContainers = [
-                for n in ["install-cni", "flexvol-driver", "ebpf-bootstrap"] : {
+                for n in ["install-cni", "cni-plugins", "flexvol-driver", "ebpf-bootstrap"] : {
                   name      = n
                   resources = local.res.init
                 }

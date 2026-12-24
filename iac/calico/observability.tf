@@ -16,7 +16,7 @@
 # FelixConfiguration. Re-runs on Calico version bumps.
 resource "null_resource" "enable_felix_metrics" {
   triggers = {
-    calico_version = "v3.32.4"
+    calico_version = "v3.33.1"
   }
 
   provisioner "local-exec" {
