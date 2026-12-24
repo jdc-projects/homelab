@@ -225,6 +225,11 @@ resource "helm_release" "kube_prometheus_stack" {
   values = [
     yamlencode({
       prometheus = {
+        # The kubelet ScrapeConfigs use our own token Secret (scrapeconfigs.tf),
+        # so skip the chart's extra non-expiring one.
+        serviceAccount = {
+          createTokenSecret = false
+        }
         prometheusSpec = {
           resources = {
             requests = { cpu = "500m", memory = "6Gi" }
