@@ -44,9 +44,8 @@ locals {
   # CR-based application versions
   # =========================================================================
 
-  # Kafka version (Strimzi Kafka CR spec.kafka.version). Strimzi 1.3.1 supports
-  # 4.2.0-4.3.2; 4.1.x is no longer supported, and the 0.51.0-kafka-4.2.0 image
-  # still carried four criticals where 1.3.1-kafka-4.2.2 has none.
+  # Kafka version (Strimzi Kafka CR spec.kafka.version). Strimzi 1.4.0 supports
+  # 4.3.0-4.4.0; 4.2.x is no longer supported.
   # Releases: https://kafka.apache.org/downloads
-  kafka_version = "4.2.2"
+  kafka_version = "4.3.2"
 }
