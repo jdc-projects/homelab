@@ -1,4 +1,4 @@
-# tigera-operator installed via the vendored upstream manifest (v3.32.4,
+# tigera-operator installed via the vendored upstream manifest (v3.33.1,
 # projectcalico/calico). The manifest form is used instead of the Helm chart:
 # the chart creates default Installation/Goldmane/Whisker instances in the same
 # release as the CRDs those reference, racing CRD establishment under Helm and
@@ -24,9 +24,17 @@ resource "null_resource" "tigera_operator" {
   provisioner "local-exec" {
     command = "kubectl --kubeconfig=${path.module}/../cluster.yml apply -f ${path.module}/tigera-operator.yaml"
   }
+}
 
+# Deletes the operator on a real teardown only. Kept apart from the resource above
+# because that one is replaced on every manifest change, and a destroy step there
+# would delete the tigera-operator namespace, and Calico's CA with it, before each
+# upgrade.
+resource "null_resource" "tigera_operator_teardown" {
   provisioner "local-exec" {
     when    = destroy
     command = "kubectl --kubeconfig=${path.module}/../cluster.yml delete -f ${path.module}/tigera-operator.yaml"
   }
+
+  depends_on = [null_resource.tigera_operator]
 }
