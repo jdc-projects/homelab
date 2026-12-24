@@ -6,7 +6,7 @@ locals {
   # OpenBao server image. Also used for the unseal sidecar (needs the `bao`
   # CLI) and the bootstrap job's init probe.
   # https://quay.io/repository/openbao/openbao
-  openbao_image_tag = "2.7.2"
+  openbao_image_tag = "2.7.4"
 
   # =========================================================================
   # Infrastructure images
@@ -24,5 +24,5 @@ locals {
 
   # OpenBao chart.
   # https://github.com/openbao/openbao-helm
-  openbao_chart_version = "0.30.6"
+  openbao_chart_version = "0.30.9"
 }
