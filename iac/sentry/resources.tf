@@ -5,6 +5,9 @@
 # Exceptions:
 # - snuba-api's memory limit is 1Gi, not the 30-day peak: one of its pods ran
 #   away to 40Gi (its successors sit at ~130Mi), which a limit should stop.
+#   workersMaxRss (MiB) stays below it, so a growing worker is replaced first.
+# - launchpad's CPU limit is 1 core: its liveness probe starts Python (the image
+#   has no shell), which takes over 5s at 250m, so it was restarted repeatedly.
 # - memcached's cache is cut from the chart's 2048MB to 256MB (its 30-day peak
 #   is ~85Mi), so its memory limit can stay small.
 locals {
@@ -40,7 +43,7 @@ locals {
       }
     }
     snuba = {
-      api                              = { resources = { requests = { cpu = "10m", memory = "192Mi" }, limits = { cpu = "750m", memory = "1Gi" } } }
+      api                              = { workersMaxRss = 768, resources = { requests = { cpu = "10m", memory = "192Mi" }, limits = { cpu = "750m", memory = "1Gi" } } }
       consumer                         = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "750m", memory = "192Mi" } } }
       eapItemsConsumer                 = { resources = { requests = { cpu = "20m", memory = "96Mi" }, limits = { cpu = "600m", memory = "192Mi" } } }
       outcomesConsumer                 = { resources = { requests = { cpu = "15m", memory = "96Mi" }, limits = { cpu = "4", memory = "192Mi" } } }
@@ -61,7 +64,7 @@ locals {
       resources = { requests = { cpu = "300m", memory = "384Mi" }, limits = { cpu = "2500m", memory = "1536Mi" } }
       init      = { resources = { requests = { cpu = "10m", memory = "32Mi" }, limits = { cpu = "500m", memory = "256Mi" } } }
     }
-    launchpadTaskWorker = { resources = { requests = { cpu = "40m", memory = "768Mi" }, limits = { cpu = "250m", memory = "1536Mi" } } }
+    launchpadTaskWorker = { resources = { requests = { cpu = "40m", memory = "768Mi" }, limits = { cpu = "1", memory = "1536Mi" } } }
     memcached = {
       config    = { memoryLimit = 256 }
       resources = { requests = { cpu = "10m", memory = "48Mi" }, limits = { cpu = "200m", memory = "320Mi" } }

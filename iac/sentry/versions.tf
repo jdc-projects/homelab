@@ -8,7 +8,7 @@ locals {
   # Source: https://github.com/jdc-projects/sentry-oidc
   # The tag is `<Sentry version>-oidc-<plugin version>`, and the Sentry version
   # has to be the chart's appVersion: every other component runs on that.
-  sentry_image = "ghcr.io/jdc-projects/sentry-oidc:sentry-26.11.0-oidc-9.1.1"
+  sentry_image = "ghcr.io/jdc-projects/sentry-oidc:sentry-26.12.2-oidc-9.1.1"
 
   # =========================================================================
   # Infrastructure images
@@ -16,9 +16,11 @@ locals {
 
   # ClickHouse SSE2-baseline build for Ivy Bridge nodes (no AVX2).
   # The upstream ClickHouse binary requires AVX2; this image provides a
-  # compatible build of the same version.
+  # compatible build of the 26.8 LTS branch (this one is 26.8.76.4). Snuba checks
+  # for a minimum version, 26.8.36.3 as of 26.12: see CLICKHOUSE_SERVER_MIN_VERSION
+  # in getsentry/snuba before bumping Sentry.
   # Source: https://github.com/jdc-projects/clickhouse-compat
-  clickhouse_compat_image = "ghcr.io/jdc-projects/clickhouse-compat:compat-2c267f1f2f48-img-1.0.0"
+  clickhouse_compat_image = "ghcr.io/jdc-projects/clickhouse-compat:compat-1574bb24eb1b-img-1.0.0"
 
   # kubectl image for ClickHouse provisioning job.
   # https://hub.docker.com/r/alpine/kubectl/tags
@@ -32,13 +34,11 @@ locals {
 
   # Sentry chart (sentry-kubernetes/charts).
   # https://github.com/sentry-kubernetes/charts
-  # 37.0.1 is appVersion 26.11.0, which every component but the Django image
-  # takes by default: snuba has nine fixable criticals at 26.7.1 and none from
-  # 26.10.1, and the memcached subchart moves to 1.6.45. None of the breaking
-  # changes between 33 and 37 touch this module (bundled Kafka, Redis and
-  # PgBouncer images, plaintext credentials), and 26.7.0 is the last hard stop
-  # in Sentry's upgrade list, so 26.7.1 -> 26.11.0 crosses none.
-  sentry_chart_version = "37.0.1"
+  # 37.3.0 is appVersion 26.12.2, which every component but the Django image
+  # takes by default. It fixes an SSRF in Symbolicator and a file disclosure in
+  # SAML SSO, and launchpad moves to a distroless image. 26.7.0 is the last hard
+  # stop in Sentry's upgrade list.
+  sentry_chart_version = "37.3.0"
 
   # =========================================================================
   # CR-based application versions
