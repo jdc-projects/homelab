@@ -13,7 +13,7 @@ resource "helm_release" "keycloak" {
 
   repository = "https://codecentric.github.io/helm-charts"
   chart      = "keycloakx"
-  version    = "7.4.0"
+  version    = "7.4.1"
 
   timeout = 300
 
