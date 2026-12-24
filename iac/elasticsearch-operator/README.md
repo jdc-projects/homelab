@@ -6,7 +6,7 @@ on Kubernetes. Cluster-scoped (single operator reconciles `Elasticsearch` CRs
 in any namespace), matching how `opensearch-operator` and `kafka-operator`
 are wired.
 
-Pinned to **ECK 3.5.0**. See `elasticsearch-operator.tf` for the rationale.
+Pinned to **ECK 3.6.0**. See `elasticsearch-operator.tf` for the rationale.
 
 ## Consuming from another module
 
@@ -124,8 +124,8 @@ Just leave `count: 1` and let ECK handle discovery.
 ECK 3.3.0 (PR [#9038](https://github.com/elastic/cloud-on-k8s/pull/9038))
 removed ES 7.17 from the supported-versions **docs and test matrix**, but the
 actual version gate in
-[`pkg/controller/elasticsearch/version/supported_versions.go`](https://github.com/elastic/cloud-on-k8s/blob/v3.5.0/pkg/controller/elasticsearch/version/supported_versions.go)
-still accepts any `7.0.0`–`7.99.99` (`case 7` branch verified in v3.5.0).
+[`pkg/controller/elasticsearch/version/supported_versions.go`](https://github.com/elastic/cloud-on-k8s/blob/v3.6.0/pkg/controller/elasticsearch/version/supported_versions.go)
+still accepts any `7.0.0`–`7.99.99` (`case 7` branch verified in v3.6.0).
 
 Behaviour on `spec.version: 7.17.x`:
 - Hard validation gate: ✅ accepted (resource applies cleanly)

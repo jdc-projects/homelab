@@ -20,7 +20,7 @@ resource "helm_release" "elastic_operator" {
 
   repository = "https://helm.elastic.co"
   chart      = "eck-operator"
-  version    = "3.5.0"
+  version    = "3.6.0"
 
   timeout = 300
 
