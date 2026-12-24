@@ -20,7 +20,7 @@ resource "helm_release" "loki" {
 
   repository = "https://grafana-community.github.io/helm-charts"
   chart      = "loki"
-  version    = "21.6.6"
+  version    = "22.6.1"
 
   namespace = kubernetes_namespace_v1.loki.metadata[0].name
 
