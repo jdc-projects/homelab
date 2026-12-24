@@ -106,15 +106,6 @@ resource "helm_release" "traefik" {
       name  = "experimental.abortOnPluginFailure"
       value = "true"
     },
-    # Enable the experimental Knative provider (the provider itself is additionally
-    # gated by providers.knative.enabled below; the chart fails if one is set
-    # without the other). Knative Serving points at Traefik via the ingress class
-    # "traefik.ingress.networking.knative.dev". namespaces is left empty so the
-    # provider watches all namespaces (functions live in app namespaces).
-    {
-      name  = "experimental.knative"
-      value = "true"
-    },
     {
       name  = "experimental.plugins.cloudflare.moduleName"
       value = "github.com/agence-gaya/traefik-plugin-cloudflare"
@@ -171,33 +162,9 @@ resource "helm_release" "traefik" {
       name  = "providers.kubernetesIngress.allowExternalNameServices"
       value = "true"
     },
-    # Knative provider: watches Knative internal Ingress resources
-    # (networking.internal.knative.dev) produced by Knative Serving and renders
-    # them as Traefik routes (Tier-1 routing for cluster-local/internal functions).
-    {
-      name  = "providers.knative.enabled"
-      value = "true"
-    },
     {
       name  = "additionalArguments[0]"
       value = "--serverstransport.insecureskipverify=true"
-    },
-    # Knative provider config not exposed by the chart values schema, so passed
-    # as CLI flags. privateEntrypoints MUST be set — without it the provider
-    # silently skips ALL cluster-local Kingress rules (the root cause of the
-    # empty-configuration bug). privateService is written into each Kingress's
-    # status.loadBalancer so Serving creates the correct ExternalName target.
-    {
-      name  = "additionalArguments[1]"
-      value = "--providers.knative.privateEntrypoints=knative"
-    },
-    {
-      name  = "additionalArguments[2]"
-      value = "--providers.knative.privateService.name=${kubernetes_service_v1.traefik_internal.metadata[0].name}"
-    },
-    {
-      name  = "additionalArguments[3]"
-      value = "--providers.knative.privateService.namespace=${kubernetes_service_v1.traefik_internal.metadata[0].namespace}"
     },
     {
       name  = "ports.traefik.port"
@@ -246,13 +213,6 @@ resource "helm_release" "traefik" {
     {
       name  = "ports.metrics.port"
       value = "9500"
-    },
-    # Knative internal entrypoint: plain HTTP on port 8080. No web→websecure
-    # redirect (unlike the "web" entrypoint) so cluster-local functions are
-    # reachable from inside the cluster without TLS friction.
-    {
-      name  = "ports.knative.port"
-      value = "8080"
     },
     {
       name  = "metrics.prometheus.service.enabled"
@@ -319,29 +279,6 @@ resource "helm_release" "traefik" {
       }
     }),
   ]
-}
-
-# ClusterIP Service that selects the Traefik pods on the "knative" container
-# port (8080). This is the gateway that Knative Serving's
-# ExternalName Services resolve to for cluster-local ksvcs.
-resource "kubernetes_service_v1" "traefik_internal" {
-  metadata {
-    name      = "traefik-internal"
-    namespace = kubernetes_namespace_v1.traefik.metadata[0].name
-  }
-
-  spec {
-    selector = {
-      "app.kubernetes.io/name"     = "traefik"
-      "app.kubernetes.io/instance" = "traefik-traefik"
-    }
-
-    port {
-      name        = "knative"
-      port        = 80
-      target_port = "knative"
-    }
-  }
 }
 
 # The dashboard, API and ping, for the authenticated ingress in
