@@ -10,7 +10,7 @@
 locals {
   # Operator 1.3.1. Supports Kafka 4.2.0-4.3.2 (0.51.0 supported 4.1.0-4.2.0),
   # so a cluster's spec.kafka.version has to move to 4.2.x in the same deploy.
-  strimzi_version = "1.3.1"
+  strimzi_version = "1.4.0"
 
   strimzi_crds_dir = "${path.module}/crds"
 
@@ -48,11 +48,11 @@ resource "terraform_data" "strimzi_v1_api_conversion" {
       # v1beta2 still in status.storedVersions (objects converted by an
       # earlier run, crd-upgrade not yet run).
       storage="$(kubectl get crd kafkas.kafka.strimzi.io -o jsonpath='{.spec.versions[?(@.storage==true)].name}' 2>/dev/null || true)"
-      stored="$(kubectl get crd kafkas.kafka.strimzi.io -o jsonpath='{.status.storedVersions}' 2>/dev/null || true)"
+      stored="$(kubectl get crd kafkas.kafka.strimzi.io -o jsonpath='{.status.storedVersions[*]}' 2>/dev/null || true)"
       if [ -z "$storage" ] && [ -z "$stored" ]; then
         echo "No Strimzi CRDs installed yet: nothing to convert"; exit 0
       fi
-      if [ "$storage" = "v1" ] && [ "$stored" = "[v1]" ]; then
+      if [ "$storage" = "v1" ] && [ "$stored" = "v1" ]; then
         echo "Strimzi CRDs already store their objects as v1: nothing to convert"; exit 0
       fi
       echo "Strimzi CRDs: storage version $storage, stored versions $stored: converting to v1"

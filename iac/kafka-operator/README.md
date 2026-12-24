@@ -62,7 +62,7 @@ add or restate fields need nothing.
 
 1. Kafka clusters' `spec.kafka.version` has to be supported by the new
    operator, or it reports `UnsupportedKafkaVersionException` and reconciles
-   nothing. Move those in the same deploy; 1.3.1 supports Kafka 4.2.0-4.3.2.
+   nothing. Move those in the same deploy; 1.4.0 supports Kafka 4.3.0-4.4.0.
 2. Update `strimzi_version` in `kafka-operator.tf`.
 3. Refresh the CRDs:
    ```bash
