@@ -59,7 +59,7 @@ resource "kubernetes_deployment_v1" "cloudflare_ddns_deployment" {
       spec {
         container {
           # No probes: a timer loop with no endpoint; it exits (and restarts) on failure.
-          image = "favonia/cloudflare-ddns:1.16.2"
+          image = "favonia/cloudflare-ddns:1.18.0"
           name  = "cloudflare-ddns"
 
           env_from {
