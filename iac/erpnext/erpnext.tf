@@ -9,8 +9,8 @@ locals {
   #
   # Bumping the image runs the database migration first, then the rollout, then
   # reopens the site: see migrate.tf.
-  erpnext_chart_version = "8.0.95"
-  erpnext_image_tag     = "erpnext-v16.62.0-oidc-v0.4.0"
+  erpnext_chart_version = "8.0.98"
+  erpnext_image_tag     = "erpnext-v16.64.1-oidc-v0.4.0"
 
   # Change to restart the queue workers. They only add themselves to Frappe's
   # worker list at startup, so losing Valkey's data leaves that list empty (jobs
@@ -108,6 +108,23 @@ resource "helm_release" "erpnext" {
         enabled: false
 
       jobs:
+        # The chart's own commands plus the two webserver settings: the v16.64
+        # image won't start socketio without them, and the chart (8.0.98) doesn't
+        # write them yet. Drop this once it does.
+        configure:
+          args:
+            - |
+              set -e
+              ls -1 apps > sites/apps.txt
+              [ -f sites/common_site_config.json ] || echo "{}" > sites/common_site_config.json
+              bench set-config -gp db_port "$DB_PORT"
+              bench set-config -g db_host "$DB_HOST"
+              bench set-config -g redis_cache "$REDIS_CACHE"
+              bench set-config -g redis_queue "$REDIS_QUEUE"
+              bench set-config -g redis_socketio "$REDIS_QUEUE"
+              bench set-config -gp socketio_port "$SOCKETIO_PORT"
+              bench set-config -g webserver_host erpnext-gunicorn
+              bench set-config -gp webserver_port 8000
         createSite:
           enabled: true
           siteName: "${local.erpnext_domain}"
