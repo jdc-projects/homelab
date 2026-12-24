@@ -28,6 +28,10 @@ resource "kubernetes_config_map_v1" "idrac_fan_controller_env" {
     CPU_TEMPERATURE_THRESHOLD                                   = "60"
     CHECK_INTERVAL                                              = "60"
     DISABLE_THIRD_PARTY_PCIE_CARD_DELL_DEFAULT_COOLING_RESPONSE = "false"
+
+    # It exits (and restarts) after this long without reaching the iDRAC. The
+    # default, 60s, is a single check at our interval, so one blip would do it.
+    MAXIMUM_IPMI_UNREACHABLE_DURATION = "5m"
   }
 }
 
@@ -69,7 +73,7 @@ resource "kubernetes_deployment_v1" "idrac_fan_controller_deployment" {
           # No probes: the image's healthcheck.sh only tests that the iDRAC answers,
           # and restarting this pod doesn't fix an unreachable iDRAC.
           # open issue for versioning on image tag: https://github.com/tigerblue77/Dell_iDRAC_fan_controller_Docker/issues/77
-          image = "ghcr.io/tigerblue77/dell_idrac_fan_controller:v1.12"
+          image = "ghcr.io/tigerblue77/dell_idrac_fan_controller:v1.117"
           name  = "idrac-fan-controller"
 
           env_from {
