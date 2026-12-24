@@ -10,7 +10,7 @@
 # against).
 
 locals {
-  kube_prometheus_stack_version = "88.1.2"
+  kube_prometheus_stack_version = "96.9.5"
 }
 
 resource "helm_release" "kube_prometheus_stack_operator" {
@@ -97,6 +97,17 @@ resource "helm_release" "kube_prometheus_stack_operator" {
   # Requests ~ 7-day p95, limits ~ 1.5x the 30-day peak.
   values = [
     yamlencode({
+      # Helm never upgrades CRDs, so without this hook Job they stay at the
+      # version first installed. It applies them before the operator rolls.
+      crds = {
+        upgradeJob = {
+          enabled = true
+          resources = {
+            requests = { cpu = "50m", memory = "128Mi" }
+            limits   = { cpu = "1", memory = "512Mi" }
+          }
+        }
+      }
       prometheusOperator = {
         resources = {
           requests = { cpu = "15m", memory = "64Mi" }
