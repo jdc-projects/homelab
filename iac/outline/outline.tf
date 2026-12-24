@@ -110,8 +110,8 @@ resource "kubernetes_deployment_v1" "outline" {
 
       spec {
         container {
-          # 1.12.0 bundles Node 26.12.1 (CVE-2026-111497 / Node2Shell fix).
-          image = "outlinewiki/outline:1.12.0"
+          # Bundles Node 26.15.1 (1.12.0 and up have the CVE-2026-111497 / Node2Shell fix).
+          image = "outlinewiki/outline:1.14.1"
           name  = "outline"
 
           env_from {
