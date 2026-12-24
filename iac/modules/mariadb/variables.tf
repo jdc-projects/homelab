@@ -27,7 +27,7 @@ variable "replicas" {
 
 variable "image" {
   type        = string
-  default     = "mariadb:12.3.2"
+  default     = "mariadb:12.3.4"
   description = "MariaDB image."
 }
 
