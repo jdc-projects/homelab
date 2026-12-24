@@ -224,7 +224,7 @@ resource "helm_release" "alloy" {
 
   repository = "https://grafana.github.io/helm-charts"
   chart      = "alloy"
-  version    = "1.14.3"
+  version    = "1.17.0"
 
   namespace = kubernetes_namespace_v1.loki.metadata[0].name
 
