@@ -62,7 +62,7 @@ resource "kubernetes_deployment_v1" "web_check" {
 
       spec {
         container {
-          image = "lissy93/web-check:2.4.7"
+          image = "lissy93/web-check:2.4.10"
           name  = "web-check"
 
           env_from {
