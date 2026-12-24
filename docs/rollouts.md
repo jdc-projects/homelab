@@ -22,7 +22,7 @@ Applying a module should not cause an outage. For anything that serves traffic:
   resources a chart installs as hooks. Hooks are also deleted and recreated on every
   upgrade, so turn that off if the chart allows (Sentry's `asHook`).
 - **Custom resources**: add a `wait` block to any `kubernetes_manifest` whose operator
-  starts something (databases, Kafka, Knative, certificates), normally `condition { type =
+  starts something (databases, Kafka, certificates), normally `condition { type =
   "Ready", status = "True" }`. Not needed for config-only objects (ServiceMonitors,
   middlewares, dashboards).
 
@@ -50,5 +50,5 @@ are tuned to keep it short; only replication would remove it.
 - **OpenBao** has readiness only: its health endpoint can fail while its database is away, and
   a liveness restart would leave it sealed or looping.
 - **Operators whose chart has no setting for it**: cert-manager controller and cainjector, ECK,
-  mariadb-operator, OpenEBS, the GitHub runner controller, Knative, KubeVirt/CDI, Tigera. They serve no
+  mariadb-operator, OpenEBS, the GitHub runner controller, KubeVirt/CDI, Tigera. They serve no
   user traffic.

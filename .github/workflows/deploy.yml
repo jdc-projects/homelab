@@ -41,8 +41,7 @@ jobs:
   deploy-calico-operator:
     # CNI operator — installs the tigera-operator + its CRDs. Split from
     # deploy-calico so the Installation CR applies only once the CRDs are
-    # Established (mirrors knative-operator -> knative). Runs as early as
-    # possible, in parallel with the runner job.
+    # Established. Runs as early as possible, in parallel with the runner job.
     needs: [
       deploy-tf-state-namespace,
     ]
@@ -155,17 +154,6 @@ jobs:
     with:
       iac-dir: ./iac/kafka-operator
       needs-kubectl: true
-
-  deploy-knative-operator:
-    needs: [
-      deploy-github-org-runner,
-      deploy-calico,
-    ]
-    uses: ./.github/workflows/kubernetes-iac-deploy.yml
-    secrets: inherit
-
-    with:
-      iac-dir: ./iac/knative-operator
 
   deploy-opensearch-operator:
     needs: [
@@ -479,28 +467,3 @@ jobs:
 
     with:
       iac-dir: ./iac/otel-collector
-
-  deploy-knative:
-    # Knative Serving + Eventing (full eventing) + live test functions.
-    # Dependencies:
-    #   - knative-operator  : KnativeServing/KnativeEventing CRDs
-    #   - traefik           : Knative provider (Tier-1) + shared-middleware
-    #                         remote_state for the Tier-2 ingress test fn
-    #   - kafka-operator    : Strimzi CRDs for the in-module test Kafka
-    #   - prometheus-operator / grafana-operator : ServiceMonitor /
-    #                         GrafanaDashboard CRDs (observability)
-    #   - keycloak-config   : the ingress module's keycloak provider reads its
-    #                         state (even for auth_mode=none)
-    needs: [
-      deploy-knative-operator,
-      deploy-traefik,
-      deploy-kafka-operator,
-      deploy-prometheus-operator,
-      deploy-grafana-operator,
-      deploy-keycloak-config,
-    ]
-    uses: ./.github/workflows/kubernetes-iac-deploy.yml
-    secrets: inherit
-
-    with:
-      iac-dir: ./iac/knative

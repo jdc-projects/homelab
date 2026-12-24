@@ -2,7 +2,7 @@
 # iac/calico-operator) how to deploy Calico. Split into its own module so it
 # applies only after the operator.tigera.io CRDs are Established (the Helm
 # release in the operator module creates the CRDs but doesn't guarantee they're
-# Established mid-apply — same race that knative-operator -> knative avoids).
+# Established mid-apply).
 
 locals {
   # Kept on the existing k3s cluster-cidr so firewall/opnsense routes and the
