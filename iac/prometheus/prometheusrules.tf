@@ -17,6 +17,12 @@
 #   kubernetes-system-kube-proxy      KubeProxyDown + unreachable. Same.
 #   kubernetes-system-scheduler       KubeSchedulerDown + unreachable. Same.
 #
+# One alert is removed from prometheus.yaml:
+#   PrometheusDuplicateTimestamps     Would fire constantly and harmlessly: the
+#                                     outline-db-2 PVC lists ReadWriteOnce
+#                                     twice, so kube-state-metrics exports
+#                                     duplicate series for it.
+#
 # To update: re-render the chart, diff against existing files, and replace.
 
 locals {

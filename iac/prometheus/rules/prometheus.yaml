@@ -105,18 +105,6 @@ spec:
       for: 10m
       labels:
         severity: warning
-    - alert: PrometheusDuplicateTimestamps
-      annotations:
-        description: Prometheus {{$labels.namespace}}/{{$labels.pod}} is dropping {{ printf "%.4g" $value  }} samples/s with different values but duplicated timestamp.
-        runbook_url: https://runbooks.prometheus-operator.dev/runbooks/prometheus/prometheusduplicatetimestamps
-        summary: Prometheus is dropping samples with duplicate timestamps.
-      # Still on the wrong namespace, so it never fires. Corrected, it fires
-      # constantly: the outline-db-2 PVC lists ReadWriteOnce twice, which makes
-      # kube-state-metrics export duplicate series.
-      expr: rate(prometheus_target_scrapes_sample_duplicate_timestamp_total{job="kube-prometheus-stack-prometheus",namespace="default"}[5m]) > 0
-      for: 10m
-      labels:
-        severity: warning
     - alert: PrometheusOutOfOrderTimestamps
       annotations:
         description: Prometheus {{$labels.namespace}}/{{$labels.pod}} is dropping {{ printf "%.4g" $value  }} samples/s with timestamps arriving out of order.
