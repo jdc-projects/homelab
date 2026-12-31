@@ -326,13 +326,32 @@ resource "helm_release" "crowdsec" {
             # Each filter MUST be scoped to the app hostname via req.Host so it
             # does not leak to other apps sharing the same AppSec engine. Add
             # new entries when an app has request bodies that trip CRS rules.
+            #
+            # Root cause of that whole class, for whoever adds the next entry:
+            # CRS 901340 sets forceRequestBodyVariable on any body whose
+            # Content-Type is not form/multipart/XML/JSON, and Coraza - which
+            # has no processor for such a type - then forces the URLENCODED
+            # one (ProcessRequestBody in internal/corazawaf/transaction.go,
+            # same in CrowdSec's fork). The raw bytes are split on & and = into
+            # ARGS and scored as form fields, so every binary or text/plain
+            # body on every app is a false positive waiting to happen; the
+            # per-app entries below are the symptoms. If they keep growing, the
+            # option is to drop 901340 for all traffic instead (a host-agnostic
+            # pre_eval: RemoveOutBandRuleByID(901340)): bodies of unrecognised
+            # types are then not parsed at all. Form/JSON/XML/multipart are
+            # unaffected. Trade-off: that parsing is also accidental coverage
+            # of odd-content-type text bodies (a Next.js server action becomes
+            # one big arg name that CRS scans), so it narrows cover on purpose,
+            # and it breaks the pin-req.Host rule above by design. Do it as its
+            # own change, watching the Overview dashboard's rule-hit panel.
             # ocis: WebDAV/file-upload surface, served at files.<domain> (see
             # local.ocis_domain in iac/ocis/ocis.tf - NOT ocis.<domain>; an
             # earlier revision of this filter matched the wrong hostname, so
             # the exemption never fired for any request). The web client
-            # uploads via POST /remote.php/dav/spaces/... and desktop/legacy
-            # clients via /remote.php/dav or /remote.php/webdav (plus the
-            # short /dav/ alias), so ALL of those prefixes must be matched.
+            # creates uploads with POST /dav/spaces/... (older builds:
+            # /remote.php/dav/spaces/...) and desktop/legacy clients via
+            # /remote.php/dav or /remote.php/webdav (plus the short /dav/
+            # alias), so ALL of those prefixes must be matched.
             # Bodies are raw file bytes: CRS inspection adds nothing there and
             # its OOB scan of a binary upload stalled the appsec runner past
             # the bouncer's timeout, fail-closing (403) ALL edge traffic for
@@ -340,7 +359,19 @@ resource "helm_release" "crowdsec" {
             # (reproduced 2026-10-29, X-Request-Id
             # 0c7ef6b7-b6ec-410d-ba20-a502529024ef). The surface is protected
             # by OCIS's own OIDC bearer auth.
-            - filter: req.Host == "files.${var.server_base_domain}" && (req.URL.Path startsWith "/dav/" || req.URL.Path startsWith "/remote.php/dav/" || req.URL.Path startsWith "/remote.php/webdav/")
+            #
+            # /data too (2026-12-31): the creation POST returns a Location of
+            # /data/<jwt> and that is where the file bytes actually go - PATCH,
+            # Content-Type application/offset+octet-stream, one per file or
+            # chunk. It was missing here, so 22 payslip PDFs uploaded via the
+            # web client scored on every chunk (920270/921150/932130: see the
+            # root-cause note above) and the 6th banned the home IP for 4h -
+            # the 403 only showed up ~50s later, on the next page load. The
+            # 10101 CRS exclusion already knows /data, but it only fixes
+            # method/content-type scoring, not the body parsing. The bare /data
+            # is matched too, for parity with 10101's ^/data(?:/|$); a bodyless
+            # GET is unaffected either way.
+            - filter: req.Host == "files.${var.server_base_domain}" && (req.URL.Path startsWith "/dav/" || req.URL.Path startsWith "/remote.php/dav/" || req.URL.Path startsWith "/remote.php/webdav/" || req.URL.Path == "/data" || req.URL.Path startsWith "/data/")
               apply:
                 - DisableBodyInspection()
             # ocis: this Dell UnityVSA patch blocks any path with /misc/ and a $
