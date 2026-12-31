@@ -7,9 +7,9 @@
 # (see iac/modules/README.md coupling notes).
 
 locals {
-  # Has to be one the operator in iac/kafka-operator supports: Strimzi 1.3.1
-  # takes 4.2.0-4.3.2.
-  test_kafka_version = "4.2.2"
+  # Has to be one the operator in iac/kafka-operator supports: Strimzi 1.4.0
+  # takes 4.3.0-4.4.0.
+  test_kafka_version = "4.3.2"
   test_kafka_topic   = "knative-test"
 }
 
